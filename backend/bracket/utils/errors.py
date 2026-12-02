@@ -22,6 +22,7 @@ class UniqueIndex(EnumAutoStr):
     tournament_players_pkey = auto()
     tournament_teams_pkey = auto()
     uq_stage_item_inputs_slot = auto()
+    uq_players_steam_id64 = auto()
 
 
 class ForeignKey(EnumAutoStr):
@@ -61,6 +62,7 @@ unique_index_violation_error_lookup = {
     UniqueIndex.uq_stage_item_inputs_slot: gettext_noop(
         "This slot is already part of this stage item"
     ),
+    UniqueIndex.uq_players_steam_id64: gettext_noop("This SteamID belongs to another player"),
 }
 
 

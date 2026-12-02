@@ -15,6 +15,7 @@ import {
   addTournamentOrganizerApiTournamentsTournamentIdOrganizersPost,
   addTournamentTeamsApiTournamentsTournamentIdTeamsPost,
   changeStatusApiTournamentsTournamentIdChangeStatusPost,
+  confirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPost,
   createMatchApiTournamentsTournamentIdMatchesPost,
   createPlayerApiPlayersPost,
   createPlayersApiPlayersMultiPost,
@@ -34,11 +35,19 @@ import {
   deleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDelete,
   deleteTeamApiTeamsTeamIdDelete,
   deleteTournamentApiTournamentsTournamentIdDelete,
+  disableMatchzyApiTournamentsTournamentIdMatchzyDelete,
+  downloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGet,
   getAllPlayersApiPlayersGet,
   getAuthFeaturesApiAuthFeaturesGet,
   getAvailableInputsApiTournamentsTournamentIdAvailableInputsGet,
+  getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGet,
+  getMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGet,
+  getMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGet,
+  getMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGet,
+  getMatchzySettingsApiTournamentsTournamentIdMatchzyGet,
   getMeApiUsersUserIdGet,
   getNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGet,
+  getPlayerStatsApiTournamentsTournamentIdPlayerStatsGet,
   getRankingsApiTournamentsTournamentIdRankingsGet,
   getStagesApiTournamentsTournamentIdStagesGet,
   getStandingsApiTournamentsTournamentIdStandingsGet,
@@ -54,19 +63,28 @@ import {
   getTournamentTeamsApiTournamentsTournamentIdTeamsGet,
   getTournamentWorkspaceApiTournamentsTournamentIdWorkspaceGet,
   getUserApiUsersMeGet,
+  issueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPost,
+  loadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGet,
   loginForAccessTokenApiTokenPost,
   logoutApiLogoutPost,
   type Options,
   pingApiPingGet,
   putUserPasswordApiUsersUserIdPasswordPut,
+  receiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPost,
   regenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePost,
   registerUserApiUsersRegisterPost,
+  removeMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDelete,
   removeTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDelete,
   removeTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDelete,
-  renamePlayerApiPlayersPlayerIdPut,
+  retractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDelete,
+  rotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPost,
+  saveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPut,
+  saveMatchzySettingsApiTournamentsTournamentIdMatchzyPut,
   scheduleMatchesApiTournamentsTournamentIdScheduleMatchesPost,
   transferTournamentOwnershipApiTournamentsTournamentIdOwnerPut,
   updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPut,
+  updateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPut,
+  updatePlayerApiPlayersPlayerIdPut,
   updateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPut,
   updateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPut,
   updateStageApiTournamentsTournamentIdStagesStageIdPut,
@@ -92,6 +110,9 @@ import type {
   ChangeStatusApiTournamentsTournamentIdChangeStatusPostData,
   ChangeStatusApiTournamentsTournamentIdChangeStatusPostError,
   ChangeStatusApiTournamentsTournamentIdChangeStatusPostResponse,
+  ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostData,
+  ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostError,
+  ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostResponse,
   CreateMatchApiTournamentsTournamentIdMatchesPostData,
   CreateMatchApiTournamentsTournamentIdMatchesPostError,
   CreateMatchApiTournamentsTournamentIdMatchesPostResponse,
@@ -149,6 +170,11 @@ import type {
   DeleteTournamentApiTournamentsTournamentIdDeleteData,
   DeleteTournamentApiTournamentsTournamentIdDeleteError,
   DeleteTournamentApiTournamentsTournamentIdDeleteResponse,
+  DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteData,
+  DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteError,
+  DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteResponse,
+  DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetData,
+  DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetError,
   GetAllPlayersApiPlayersGetData,
   GetAllPlayersApiPlayersGetResponse,
   GetAuthFeaturesApiAuthFeaturesGetData,
@@ -156,12 +182,30 @@ import type {
   GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetData,
   GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetError,
   GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetResponse,
+  GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetData,
+  GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetError,
+  GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponse,
+  GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetData,
+  GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetError,
+  GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetResponse,
+  GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetData,
+  GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetError,
+  GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetResponse,
+  GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetData,
+  GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetError,
+  GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetResponse,
+  GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetData,
+  GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetError,
+  GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetResponse,
   GetMeApiUsersUserIdGetData,
   GetMeApiUsersUserIdGetError,
   GetMeApiUsersUserIdGetResponse,
   GetNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetData,
   GetNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetError,
   GetNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetResponse,
+  GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetData,
+  GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetError,
+  GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetResponse,
   GetRankingsApiTournamentsTournamentIdRankingsGetData,
   GetRankingsApiTournamentsTournamentIdRankingsGetError,
   GetRankingsApiTournamentsTournamentIdRankingsGetResponse,
@@ -203,6 +247,11 @@ import type {
   GetTournamentWorkspaceApiTournamentsTournamentIdWorkspaceGetResponse,
   GetUserApiUsersMeGetData,
   GetUserApiUsersMeGetResponse,
+  IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostData,
+  IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostError,
+  IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostResponse,
+  LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetData,
+  LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetError,
   LoginForAccessTokenApiTokenPostData,
   LoginForAccessTokenApiTokenPostError,
   LoginForAccessTokenApiTokenPostResponse,
@@ -213,21 +262,36 @@ import type {
   PutUserPasswordApiUsersUserIdPasswordPutData,
   PutUserPasswordApiUsersUserIdPasswordPutError,
   PutUserPasswordApiUsersUserIdPasswordPutResponse,
+  ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostData,
+  ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostError,
+  ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostResponse,
   RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostData,
   RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostError,
   RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostResponse,
   RegisterUserApiUsersRegisterPostData,
   RegisterUserApiUsersRegisterPostError,
   RegisterUserApiUsersRegisterPostResponse,
+  RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteData,
+  RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteError,
+  RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteResponse,
   RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteData,
   RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteError,
   RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteResponse,
   RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteData,
   RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteError,
   RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteResponse,
-  RenamePlayerApiPlayersPlayerIdPutData,
-  RenamePlayerApiPlayersPlayerIdPutError,
-  RenamePlayerApiPlayersPlayerIdPutResponse,
+  RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteData,
+  RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteError,
+  RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteResponse,
+  RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostData,
+  RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostError,
+  RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostResponse,
+  SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutData,
+  SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutError,
+  SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutResponse,
+  SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutData,
+  SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutError,
+  SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutResponse,
   ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostData,
   ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostError,
   ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostResponse,
@@ -237,6 +301,12 @@ import type {
   UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutData,
   UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutError,
   UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutResponse,
+  UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutData,
+  UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutError,
+  UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutResponse,
+  UpdatePlayerApiPlayersPlayerIdPutData,
+  UpdatePlayerApiPlayersPlayerIdPutError,
+  UpdatePlayerApiPlayersPlayerIdPutResponse,
   UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutData,
   UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutError,
   UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutResponse,
@@ -369,6 +439,39 @@ export const logoutApiLogoutPostMutation = (
   return mutationOptions;
 };
 
+export const loadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetQueryKey = (
+  options: Options<LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetData>,
+) =>
+  createQueryKey('loadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGet', options);
+
+/**
+ * Load Matchzy Config
+ *
+ * The issued config, for a game server that sends the config's read token. It can be loaded
+ * until a game of the match is confirmed or its result recorded, and while it is the match's
+ * current config.
+ */
+export const loadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetOptions = (
+  options: Options<LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetData>,
+) =>
+  queryOptions<
+    unknown,
+    AxiosError<LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetError>,
+    unknown,
+    ReturnType<typeof loadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await loadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: loadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetQueryKey(options),
+  });
+
 export const pingApiPingGetQueryKey = (options?: Options<PingApiPingGetData>) =>
   createQueryKey('pingApiPingGet', options);
 
@@ -401,7 +504,9 @@ export const getAllPlayersApiPlayersGetQueryKey = (
 /**
  * Get All Players
  *
- * Every player by name. The teams they are in come with the teams.
+ * Every player by name. The teams they are in come with the teams. A player's SteamID goes only
+ * to the organizers of the tournaments they play in; others learn that they have one, and the
+ * pages of tournaments show neither.
  */
 export const getAllPlayersApiPlayersGetOptions = (
   options?: Options<GetAllPlayersApiPlayersGetData>,
@@ -481,22 +586,25 @@ export const deletePlayerApiPlayersPlayerIdDeleteMutation = (
 };
 
 /**
- * Rename Player
+ * Update Player
+ *
+ * Rename the player, or change their SteamID. Left out, the SteamID stays: an organizer who
+ * doesn't see it can still replace it.
  */
-export const renamePlayerApiPlayersPlayerIdPutMutation = (
-  options?: Partial<Options<RenamePlayerApiPlayersPlayerIdPutData>>,
+export const updatePlayerApiPlayersPlayerIdPutMutation = (
+  options?: Partial<Options<UpdatePlayerApiPlayersPlayerIdPutData>>,
 ): UseMutationOptions<
-  RenamePlayerApiPlayersPlayerIdPutResponse,
-  AxiosError<RenamePlayerApiPlayersPlayerIdPutError>,
-  Options<RenamePlayerApiPlayersPlayerIdPutData>
+  UpdatePlayerApiPlayersPlayerIdPutResponse,
+  AxiosError<UpdatePlayerApiPlayersPlayerIdPutError>,
+  Options<UpdatePlayerApiPlayersPlayerIdPutData>
 > => {
   const mutationOptions: UseMutationOptions<
-    RenamePlayerApiPlayersPlayerIdPutResponse,
-    AxiosError<RenamePlayerApiPlayersPlayerIdPutError>,
-    Options<RenamePlayerApiPlayersPlayerIdPutData>
+    UpdatePlayerApiPlayersPlayerIdPutResponse,
+    AxiosError<UpdatePlayerApiPlayersPlayerIdPutError>,
+    Options<UpdatePlayerApiPlayersPlayerIdPutData>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await renamePlayerApiPlayersPlayerIdPut({
+      const { data } = await updatePlayerApiPlayersPlayerIdPut({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -509,6 +617,8 @@ export const renamePlayerApiPlayersPlayerIdPutMutation = (
 
 /**
  * Create Players
+ *
+ * One player per line. With `with_steam_ids`, each line also has the player's SteamID.
  */
 export const createPlayersApiPlayersMultiPostMutation = (
   options?: Partial<Options<CreatePlayersApiPlayersMultiPostData>>,
@@ -1137,6 +1247,9 @@ export const deleteMatchApiTournamentsTournamentIdMatchesMatchIdDeleteMutation =
 
 /**
  * Update Match By Id
+ *
+ * Save a match's score and custom timing. A match scored per game takes its result from its
+ * games: its score here is an awarded walkover (`intent`), or 0-0 to take the award back.
  */
 export const updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutMutation = (
   options?: Partial<Options<UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutData>>,
@@ -1152,6 +1265,551 @@ export const updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutMutation 
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPut({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Retract Match Game
+ *
+ * Take back the last confirmed game, with the series result it decided.
+ */
+export const retractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteMutation =
+  (
+    options?: Partial<
+      Options<RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteData>
+    >,
+  ): UseMutationOptions<
+    RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteResponse,
+    AxiosError<RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteError>,
+    Options<RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteData>
+  > => {
+    const mutationOptions: UseMutationOptions<
+      RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteResponse,
+      AxiosError<RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteError>,
+      Options<RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteData>
+    > = {
+      mutationFn: async (fnOptions) => {
+        const { data } =
+          await retractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDelete({
+            ...options,
+            ...fnOptions,
+            throwOnError: true,
+          });
+        return data;
+      },
+    };
+    return mutationOptions;
+  };
+
+/**
+ * Save Match Game
+ *
+ * Confirm the next game of the match's series with its final score, or correct a confirmed one.
+ * The series result follows from the games.
+ */
+export const saveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutMutation = (
+  options?: Partial<
+    Options<SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutData>
+  >,
+): UseMutationOptions<
+  SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutResponse,
+  AxiosError<SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutError>,
+  Options<SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutResponse,
+    AxiosError<SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutError>,
+    Options<SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } =
+        await saveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPut({
+          ...options,
+          ...fnOptions,
+          throwOnError: true,
+        });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Confirm Matchzy Game
+ *
+ * Confirm a game with its score and its statistics file, or give a confirmed game its file. The
+ * score and the statistics are saved together, or not at all. Other statistics of the game are
+ * only replaced with `replace`.
+ */
+export const confirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostMutation =
+  (
+    options?: Partial<
+      Options<ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostData>
+    >,
+  ): UseMutationOptions<
+    ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostResponse,
+    AxiosError<ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostError>,
+    Options<ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostData>
+  > => {
+    const mutationOptions: UseMutationOptions<
+      ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostResponse,
+      AxiosError<ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostError>,
+      Options<ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostData>
+    > = {
+      mutationFn: async (fnOptions) => {
+        const { data } =
+          await confirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPost(
+            {
+              ...options,
+              ...fnOptions,
+              throwOnError: true,
+            },
+          );
+        return data;
+      },
+    };
+    return mutationOptions;
+  };
+
+/**
+ * Remove Matchzy Stats
+ *
+ * Drop the statistics of a game, confirmed or not. The game's score and the series stay.
+ */
+export const removeMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteMutation =
+  (
+    options?: Partial<
+      Options<RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteData>
+    >,
+  ): UseMutationOptions<
+    RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteResponse,
+    AxiosError<RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteError>,
+    Options<RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteData>
+  > => {
+    const mutationOptions: UseMutationOptions<
+      RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteResponse,
+      AxiosError<RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteError>,
+      Options<RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteData>
+    > = {
+      mutationFn: async (fnOptions) => {
+        const { data } =
+          await removeMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDelete(
+            {
+              ...options,
+              ...fnOptions,
+              throwOnError: true,
+            },
+          );
+        return data;
+      },
+    };
+    return mutationOptions;
+  };
+
+export const getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetQueryKey = (
+  options: Options<GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetData>,
+) => createQueryKey('getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGet', options);
+
+/**
+ * Get Match Matchzy
+ *
+ * Whether the match is ready for a config, what that config would list, and the config issued
+ * for it, if any.
+ */
+export const getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetOptions = (
+  options: Options<GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetData>,
+) =>
+  queryOptions<
+    GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponse,
+    AxiosError<GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetError>,
+    GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponse,
+    ReturnType<typeof getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetQueryKey(options),
+  });
+
+/**
+ * Issue Matchzy Run
+ *
+ * Issue the config that was reviewed, under a new run id. The same config again returns the one
+ * issued; replacing it with another needs `replace`, and is only possible before play starts.
+ */
+export const issueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostMutation = (
+  options?: Partial<
+    Options<IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostData>
+  >,
+): UseMutationOptions<
+  IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostResponse,
+  AxiosError<IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostError>,
+  Options<IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostResponse,
+    AxiosError<IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostError>,
+    Options<IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await issueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPost(
+        {
+          ...options,
+          ...fnOptions,
+          throwOnError: true,
+        },
+      );
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetQueryKey =
+  (
+    options: Options<GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetData>,
+  ) =>
+    createQueryKey(
+      'getMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGet',
+      options,
+    );
+
+/**
+ * Get Matchzy Command
+ *
+ * The console command that makes a server load the match's current config.
+ */
+export const getMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetOptions =
+  (
+    options: Options<GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetData>,
+  ) =>
+    queryOptions<
+      GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetResponse,
+      AxiosError<GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetError>,
+      GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetResponse,
+      ReturnType<
+        typeof getMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetQueryKey
+      >
+    >({
+      queryFn: async ({ queryKey, signal }) => {
+        const { data } =
+          await getMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGet(
+            {
+              ...options,
+              ...queryKey[0],
+              signal,
+              throwOnError: true,
+            },
+          );
+        return data;
+      },
+      queryKey:
+        getMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetQueryKey(
+          options,
+        ),
+    });
+
+export const downloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetQueryKey =
+  (
+    options: Options<DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetData>,
+  ) =>
+    createQueryKey(
+      'downloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGet',
+      options,
+    );
+
+/**
+ * Download Matchzy Config
+ *
+ * The config exactly as issued, as a file to load on a server with `matchzy_loadmatch`.
+ */
+export const downloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetOptions =
+  (
+    options: Options<DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetData>,
+  ) =>
+    queryOptions<
+      unknown,
+      AxiosError<DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetError>,
+      unknown,
+      ReturnType<
+        typeof downloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetQueryKey
+      >
+    >({
+      queryFn: async ({ queryKey, signal }) => {
+        const { data } =
+          await downloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGet(
+            {
+              ...options,
+              ...queryKey[0],
+              signal,
+              throwOnError: true,
+            },
+          );
+        return data;
+      },
+      queryKey:
+        downloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetQueryKey(
+          options,
+        ),
+    });
+
+export const getMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetQueryKey = (
+  options: Options<GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetData>,
+) =>
+  createQueryKey(
+    'getMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGet',
+    options,
+  );
+
+/**
+ * Get Match Scoreboard
+ *
+ * The players' statistics of every confirmed game of a published match. Many visitors share one
+ * computation of it, until a score, statistics or a round's publication changes.
+ */
+export const getMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetOptions = (
+  options: Options<GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetData>,
+) =>
+  queryOptions<
+    GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetResponse,
+    AxiosError<GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetError>,
+    GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetResponse,
+    ReturnType<
+      typeof getMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetQueryKey
+    >
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } =
+        await getMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGet({
+          ...options,
+          ...queryKey[0],
+          signal,
+          throwOnError: true,
+        });
+      return data;
+    },
+    queryKey:
+      getMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetQueryKey(options),
+  });
+
+/**
+ * Update Match Series
+ *
+ * Give the match a series length of its own, or `null` for its stage item's. Once the match is
+ * being played, it keeps the length it is played with.
+ */
+export const updateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutMutation = (
+  options?: Partial<
+    Options<UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutData>
+  >,
+): UseMutationOptions<
+  UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutResponse,
+  AxiosError<UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutError>,
+  Options<UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutResponse,
+    AxiosError<UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutError>,
+    Options<UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPut({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Disable Matchzy
+ *
+ * Disable MatchZy: servers can no longer load configs or send statistics, with any credential.
+ * Settings, configs and statistics stay.
+ */
+export const disableMatchzyApiTournamentsTournamentIdMatchzyDeleteMutation = (
+  options?: Partial<Options<DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteData>>,
+): UseMutationOptions<
+  DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteResponse,
+  AxiosError<DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteError>,
+  Options<DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteResponse,
+    AxiosError<DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteError>,
+    Options<DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await disableMatchzyApiTournamentsTournamentIdMatchzyDelete({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getMatchzySettingsApiTournamentsTournamentIdMatchzyGetQueryKey = (
+  options: Options<GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetData>,
+) => createQueryKey('getMatchzySettingsApiTournamentsTournamentIdMatchzyGet', options);
+
+/**
+ * Get Matchzy Settings
+ */
+export const getMatchzySettingsApiTournamentsTournamentIdMatchzyGetOptions = (
+  options: Options<GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetData>,
+) =>
+  queryOptions<
+    GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetResponse,
+    AxiosError<GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetError>,
+    GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetResponse,
+    ReturnType<typeof getMatchzySettingsApiTournamentsTournamentIdMatchzyGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getMatchzySettingsApiTournamentsTournamentIdMatchzyGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getMatchzySettingsApiTournamentsTournamentIdMatchzyGetQueryKey(options),
+  });
+
+/**
+ * Save Matchzy Settings
+ *
+ * Save the settings and enable MatchZy. Enabling it issues new credentials; configs issued before
+ * keep the settings they were issued with.
+ */
+export const saveMatchzySettingsApiTournamentsTournamentIdMatchzyPutMutation = (
+  options?: Partial<Options<SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutData>>,
+): UseMutationOptions<
+  SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutResponse,
+  AxiosError<SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutError>,
+  Options<SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutResponse,
+    AxiosError<SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutError>,
+    Options<SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await saveMatchzySettingsApiTournamentsTournamentIdMatchzyPut({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetQueryKey = (
+  options: Options<GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetData>,
+) => createQueryKey('getMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGet', options);
+
+/**
+ * Get Matchzy Server Key
+ *
+ * The key that the tournament's servers send statistics files with, and where to.
+ */
+export const getMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetOptions = (
+  options: Options<GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetData>,
+) =>
+  queryOptions<
+    GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetResponse,
+    AxiosError<GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetError>,
+    GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetResponse,
+    ReturnType<typeof getMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetQueryKey(options),
+  });
+
+/**
+ * Rotate Matchzy Server Key
+ *
+ * Replace every credential of the tournament's servers: the upload key, and the read tokens of
+ * the copied load commands.
+ */
+export const rotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostMutation = (
+  options?: Partial<
+    Options<RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostData>
+  >,
+): UseMutationOptions<
+  RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostResponse,
+  AxiosError<RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostError>,
+  Options<RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostResponse,
+    AxiosError<RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostError>,
+    Options<RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await rotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPost({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Receive Matchzy Stats
+ *
+ * A statistics file that MatchZy wrote after a map, from a game server. It becomes the
+ * statistics of its game at once, which visitors see when the game's score is confirmed. The
+ * file names its match and map, so this needs nothing else. The same file again changes nothing;
+ * another file for a game that has statistics is refused, and so is one for a game whose score
+ * is confirmed: organizers send that with the score.
+ */
+export const receiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostMutation = (
+  options?: Partial<Options<ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostData>>,
+): UseMutationOptions<
+  ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostResponse,
+  AxiosError<ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostError>,
+  Options<ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostResponse,
+    AxiosError<ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostError>,
+    Options<ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await receiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPost({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -1316,6 +1974,37 @@ export const transferTournamentOwnershipApiTournamentsTournamentIdOwnerPutMutati
   };
   return mutationOptions;
 };
+
+export const getPlayerStatsApiTournamentsTournamentIdPlayerStatsGetQueryKey = (
+  options: Options<GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetData>,
+) => createQueryKey('getPlayerStatsApiTournamentsTournamentIdPlayerStatsGet', options);
+
+/**
+ * Get Player Stats
+ *
+ * Every player's totals over the tournament's published games with statistics. Shared by many
+ * visitors like the scoreboards.
+ */
+export const getPlayerStatsApiTournamentsTournamentIdPlayerStatsGetOptions = (
+  options: Options<GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetData>,
+) =>
+  queryOptions<
+    GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetResponse,
+    AxiosError<GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetError>,
+    GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetResponse,
+    ReturnType<typeof getPlayerStatsApiTournamentsTournamentIdPlayerStatsGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPlayerStatsApiTournamentsTournamentIdPlayerStatsGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPlayerStatsApiTournamentsTournamentIdPlayerStatsGetQueryKey(options),
+  });
 
 export const getTournamentPlayersApiTournamentsTournamentIdPlayersGetQueryKey = (
   options: Options<GetTournamentPlayersApiTournamentsTournamentIdPlayersGetData>,
@@ -1758,6 +2447,9 @@ export const deleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDelet
 
 /**
  * Update Stage Item
+ *
+ * Rename the stage item, or change the series length of its matches and how they are scored.
+ * A match that is being played keeps the length it is played with.
  */
 export const updateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPutMutation = (
   options?: Partial<Options<UpdateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPutData>>,

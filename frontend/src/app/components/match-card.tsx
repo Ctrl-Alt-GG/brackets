@@ -1,14 +1,29 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import * as OpenApi from '../../openapi';
 import { useTournamentContext } from '../tournament-context';
 import type { FlattenedMatch } from '../types';
 import { formatMatchTime } from '../format';
-import { inputLabel, inputTeamId, matchWinner, roundName, stageItemName } from '../matches';
+import {
+  inputLabel,
+  inputTeamId,
+  isScoredPerGame,
+  isSeriesUnderway,
+  matchWinner,
+  roundName,
+  seriesLength,
+  seriesState,
+  stageItemName,
+} from '../matches';
 import { matchStatus, type MatchStatus } from '../tournament-rules';
 import { cx } from '../utils';
 import { TeamLink } from './team-link';
+
+// Players' statistics load when someone opens them.
+const ScoreboardDialog = lazy(() =>
+  import('./scoreboard').then((module) => ({ default: module.ScoreboardDialog })),
+);
 
 const STATUS_BADGES: Record<MatchStatus, string> = {
   awaiting: 'badge-warning',
@@ -75,6 +90,61 @@ function Side({
   );
 }
 
+/** A series' games and their scores, such as "de_nuke 13–7 · de_mirage 9–13". */
+export function SeriesGames({ entry, className }: { entry: FlattenedMatch; className?: string }) {
+  const { t } = useTranslation();
+  const { match, stageItem } = entry;
+  if (!isScoredPerGame(stageItem)) return null;
+  if (match.played && match.games.length === 0) {
+    return <p className={cx('text-xs text-base-content/70', className)}>{t('series.walkover')}</p>;
+  }
+  if (match.games.length === 0) return null;
+  return (
+    <p className={cx('text-xs text-base-content/70', className)}>
+      <span className="sr-only">{t('series.games')}: </span>
+      {match.games
+        .map(
+          (game) =>
+            `${game.map_name ?? t('series.game', { number: game.game_number })} ${game.score1}–${game.score2}`,
+        )
+        .join(' · ')}
+    </p>
+  );
+}
+
+/** Opens the players' statistics of a match whose games have some. */
+function ScoreboardButton({
+  entry,
+  stageItemsById,
+}: {
+  entry: FlattenedMatch;
+  stageItemsById: Map<number, OpenApi.StageItemWithRounds>;
+}) {
+  const { t } = useTranslation();
+  const { tournamentId } = useTournamentContext();
+  const [open, setOpen] = useState(false);
+  const { match } = entry;
+
+  return (
+    <>
+      <button className="btn btn-ghost btn-xs" onClick={() => setOpen(true)} type="button">
+        {t('series.scoreboard')}
+      </button>
+      {open ? (
+        <Suspense fallback={null}>
+          <ScoreboardDialog
+            matchId={match.id}
+            onClose={() => setOpen(false)}
+            team1={inputLabel(match.stage_item_input1, stageItemsById, t)}
+            team2={inputLabel(match.stage_item_input2, stageItemsById, t)}
+            tournamentId={tournamentId}
+          />
+        </Suspense>
+      ) : null}
+    </>
+  );
+}
+
 export function MatchCard({
   editor,
   entry,
@@ -93,12 +163,16 @@ export function MatchCard({
   stageItemsById: Map<number, OpenApi.StageItemWithRounds>;
 }) {
   const { t } = useTranslation();
-  const { myTeamId } = useTournamentContext();
+  const { isBigScreen, myTeamId } = useTournamentContext();
   const { match, round, stageItem } = entry;
   const status = matchStatus(match);
   const winner = matchWinner(match);
-  // A match in progress has no score yet: its 0-0 would read as the score so far.
-  const showScore = status === 'finished';
+  const bestOf = seriesLength(match, stageItem);
+  // A series that is underway shows the games won so far. Another match in progress has no
+  // score yet: its 0-0 would read as the score so far.
+  const underway = isSeriesUnderway(match);
+  const sofar = underway ? seriesState(match.games, bestOf) : null;
+  const showScore = status === 'finished' || underway;
   const isMine1 = myTeamId != null && inputTeamId(match.stage_item_input1) === myTeamId;
   const isMine2 = myTeamId != null && inputTeamId(match.stage_item_input2) === myTeamId;
 
@@ -112,6 +186,7 @@ export function MatchCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-base-content/70">
           {stageItemName(stageItem, t)} · {roundName(round, t)}
+          {bestOf > 1 ? ` · ${t('series.bestOf', { count: bestOf })}` : null}
         </p>
         <span className={cx('badge badge-soft badge-sm', STATUS_BADGES[status])}>
           {status === 'live' ? (
@@ -130,7 +205,7 @@ export function MatchCard({
             isLoser={winner === 2}
             isMine={isMine1}
             isWinner={winner === 1}
-            score={match.stage_item_input1_score}
+            score={sofar?.wins1 ?? match.stage_item_input1_score}
             showScore={showScore}
             size={size}
             stageItemsById={stageItemsById}
@@ -140,11 +215,20 @@ export function MatchCard({
             isLoser={winner === 1}
             isMine={isMine2}
             isWinner={winner === 2}
-            score={match.stage_item_input2_score}
+            score={sofar?.wins2 ?? match.stage_item_input2_score}
             showScore={showScore}
             size={size}
             stageItemsById={stageItemsById}
           />
+          {sofar ? <p className="px-3 text-xs text-base-content/70">{t('series.soFar')}</p> : null}
+        </div>
+      )}
+      {editor ? null : (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-3">
+          <SeriesGames className={size === 'lg' ? 'text-sm' : undefined} entry={entry} />
+          {!isBigScreen && match.games.some((game) => game.has_stats) ? (
+            <ScoreboardButton entry={entry} stageItemsById={stageItemsById} />
+          ) : null}
         </div>
       )}
 

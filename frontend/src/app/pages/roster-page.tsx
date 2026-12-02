@@ -60,7 +60,9 @@ function PlayersList({ pool }: { pool: Pool }) {
                 <>
                   <span className="font-semibold">{player.name}</span>
                   <span className="block text-sm text-base-content/70">
-                    {teams.join(', ') || t('roster.inNoTeam')}
+                    {teams.join(', ') || t('roster.inNoTeam')} ·{' '}
+                    {player.steam_id64 ??
+                      (player.has_steam_id ? t('roster.steamIdSaved') : t('roster.noSteamId'))}
                   </span>
                 </>
               }

@@ -24,6 +24,7 @@ from starlette import status
 from bracket.logic.ranking.team_totals import get_team_totals, with_totals
 from bracket.logic.subscriptions import Limit, check_requirement
 from bracket.models.db.participation import TournamentTeam, TournamentTeamWithPlayers
+from bracket.models.db.player import PlayerEntry
 from bracket.models.db.team import TeamMultiBody
 from bracket.models.db.tournament import Tournament
 from bracket.models.db.user import UserPublic
@@ -203,7 +204,7 @@ async def _players_named(session: AsyncSession, names: list[str]) -> dict[str, P
         )
 
     new_names = [name for name in names if name.lower() not in existing]
-    new_ids = await insert_players(session, new_names)
+    new_ids = await insert_players(session, [PlayerEntry(name=name) for name in new_names])
     return {name: players[0].id for name, players in existing.items()} | {
         name.lower(): player_id for name, player_id in zip(new_names, new_ids, strict=True)
     }

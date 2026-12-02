@@ -19,7 +19,7 @@ import {
   deleteTeamApiTeamsTeamIdDeleteMutation,
   getAllPlayersApiPlayersGetOptions,
   getTeamsApiTeamsGetOptions,
-  renamePlayerApiPlayersPlayerIdPutMutation,
+  updatePlayerApiPlayersPlayerIdPutMutation,
   updateTeamApiTeamsTeamIdPutMutation,
   updateTeamLogoApiTeamsTeamIdLogoPostMutation,
 } from '../../openapi/@tanstack/react-query.gen';
@@ -28,7 +28,7 @@ import { confirm } from '../confirm';
 import { useCreateForm } from '../create-form';
 import { useOrganizerTranslation } from '../organizer-locales';
 import { useSavedForm } from '../saved-form';
-import { Field, SaveButton } from '../ui';
+import { CheckboxField, Field, SaveButton } from '../ui';
 import { teamLogoUrl } from '../urls';
 import { cx, groupBy } from '../utils';
 import { LogoField } from './logo-field';
@@ -89,9 +89,39 @@ export function ActiveBadge({ active }: { active: boolean }) {
 
 /** The players and teams that every tournament shares. */
 export type Pool = {
-  players: OpenApi.Player[];
+  players: OpenApi.PlayerWithSteamId[];
   teams: OpenApi.TeamWithMembers[];
 };
+
+// A player's name, and their SteamID in any form Steam shows it, or none.
+const playerSchema = z.object({
+  name: zPlayerBody.shape.name,
+  steam_id64: z.string().trim().max(200),
+});
+
+/** The SteamID field of a player's form. */
+function SteamIdField({
+  error,
+  registration,
+  unseen = false,
+}: {
+  error?: string;
+  registration: UseFormRegisterReturn<'steam_id64'>;
+  /** The player has a SteamID that only the organizers of their tournaments see. */
+  unseen?: boolean;
+}) {
+  const { t } = useOrganizerTranslation();
+  return (
+    <Field error={error} hint={t('roster.steamIdHint')} label={t('roster.steamId')}>
+      <input
+        autoComplete="off"
+        className="input w-full"
+        placeholder={unseen ? t('roster.steamIdReplace') : '76561197960287930'}
+        {...registration}
+      />
+    </Field>
+  );
+}
 
 /** Loads the pool, for an organizer who is signed in. `pool` is there once both lists are. */
 export function usePool({ enabled = true }: { enabled?: boolean } = {}) {
@@ -372,8 +402,8 @@ export function DeleteTeamButton({ team }: { team: OpenApi.TeamWithMembers }) {
 export function NewPlayerForm() {
   const { t } = useOrganizerTranslation();
   const form = useCreateForm({
-    defaultValues: { name: '' },
-    resolver: zodResolver(zPlayerBody),
+    defaultValues: { name: '', steam_id64: '' },
+    resolver: zodResolver(playerSchema),
   });
   const create = useMutation({
     ...createPlayerApiPlayersPostMutation(),
@@ -381,7 +411,11 @@ export function NewPlayerForm() {
   });
 
   return (
-    <form onSubmit={form.submitWith((body) => create.mutateAsync({ body }))}>
+    <form
+      onSubmit={form.submitWith(({ name, steam_id64 }) =>
+        create.mutateAsync({ body: { name, steam_id64: steam_id64 || null } }),
+      )}
+    >
       <fieldset className="contents" disabled={form.locked}>
         <Field error={form.formState.errors.name?.message} label={t('roster.playerName')}>
           <input
@@ -391,6 +425,10 @@ export function NewPlayerForm() {
             {...form.register('name')}
           />
         </Field>
+        <SteamIdField
+          error={form.formState.errors.steam_id64?.message}
+          registration={form.register('steam_id64')}
+        />
         <button className="btn btn-primary mt-4" type="submit">
           {t('roster.addPlayer')}
         </button>
@@ -402,13 +440,14 @@ export function NewPlayerForm() {
 export function BulkPlayersForm() {
   const { t } = useOrganizerTranslation();
   const form = useCreateForm({
-    defaultValues: { names: '' },
+    defaultValues: { names: '', with_steam_ids: false },
     resolver: zodResolver(zPlayerMultiBody),
   });
   const create = useMutation({
     ...createPlayersApiPlayersMultiPostMutation(),
     meta: { successMessage: t('roster.playersAdded') },
   });
+  const withSteamIds = useWatch({ control: form.control, name: 'with_steam_ids' });
 
   return (
     <form onSubmit={form.submitWith((body) => create.mutateAsync({ body }))}>
@@ -416,10 +455,13 @@ export function BulkPlayersForm() {
         <Field error={form.formState.errors.names?.message} label={t('roster.bulkNames')}>
           <textarea
             className="textarea min-h-28 w-full"
-            placeholder={t('roster.onePlayerPerLine')}
+            placeholder={
+              withSteamIds ? t('roster.onePlayerAndSteamIdPerLine') : t('roster.onePlayerPerLine')
+            }
             {...form.register('names')}
           />
         </Field>
+        <CheckboxField label={t('roster.withSteamIds')} {...form.register('with_steam_ids')} />
         <button className="btn btn-soft mt-4" type="submit">
           {t('roster.bulkImport')}
         </button>
@@ -428,16 +470,17 @@ export function BulkPlayersForm() {
   );
 }
 
-/** A player's name, which is the same in every team and tournament. */
-export function PlayerForm({ player }: { player: OpenApi.Player }) {
+/** A player's name and SteamID, which are the same in every team and tournament. */
+export function PlayerForm({ player }: { player: OpenApi.PlayerWithSteamId }) {
   const { t } = useOrganizerTranslation();
+  const shownSteamId = player.steam_id64 ?? '';
   const form = useSavedForm({
-    resolver: zodResolver(zPlayerBody),
-    values: { name: player.name },
+    resolver: zodResolver(playerSchema),
+    values: { name: player.name, steam_id64: shownSteamId },
   });
   const update = useMutation({
     ...form.saveCallbacks,
-    ...renamePlayerApiPlayersPlayerIdPutMutation(),
+    ...updatePlayerApiPlayersPlayerIdPutMutation(),
     meta: { successMessage: t('roster.playerSaved') },
   });
   const remove = useMutation({
@@ -449,11 +492,22 @@ export function PlayerForm({ player }: { player: OpenApi.Player }) {
   return (
     <form
       className="collapse-content"
-      onSubmit={form.handleSubmit((body) => update.mutate({ body, path }))}
+      onSubmit={form.handleSubmit(({ name, steam_id64 }) =>
+        update.mutate({
+          // An unchanged SteamID is left out, so that one this organizer doesn't see stays.
+          body: steam_id64 === shownSteamId ? { name } : { name, steam_id64: steam_id64 || null },
+          path,
+        }),
+      )}
     >
       <Field error={form.formState.errors.name?.message} label={t('common.name')}>
         <input className="input w-full" required {...form.register('name')} />
       </Field>
+      <SteamIdField
+        error={form.formState.errors.steam_id64?.message}
+        registration={form.register('steam_id64')}
+        unseen={player.has_steam_id && player.steam_id64 == null}
+      />
       <div className="mt-4 flex flex-wrap gap-2">
         <SaveButton dirty={form.formState.isDirty} disabled={update.isPending}>
           {t('common.save')}

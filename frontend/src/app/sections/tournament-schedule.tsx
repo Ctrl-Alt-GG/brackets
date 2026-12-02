@@ -104,7 +104,8 @@ function TimeSlots({
                     // A match is played once both teams are known.
                     tournamentId != null && matchStatus(entry.match) !== 'waiting' ? (
                       <MatchScoreEditor
-                        entry={entry}
+                        match={entry.match}
+                        stageItem={entry.stageItem}
                         stageItemsById={stageItemsById}
                         tournamentId={tournamentId}
                       />

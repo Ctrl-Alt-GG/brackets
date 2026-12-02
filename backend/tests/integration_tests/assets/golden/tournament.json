@@ -57,6 +57,7 @@
           "name": "Stage",
           "stage_items": [
             {
+              "best_of": 1,
               "created": "<created>",
               "id": "stage:0/item:Group",
               "inputs": [
@@ -174,13 +175,17 @@
                   "is_draft": false,
                   "matches": [
                     {
+                      "best_of": null,
                       "created": "<created>",
                       "custom_duration_minutes": null,
                       "custom_margin_minutes": null,
                       "duration_minutes": 30,
+                      "frozen_best_of": 1,
+                      "games": [],
                       "id": "stage:0/item:Group/round:0/match:0",
                       "margin_minutes": 5,
                       "played": true,
+                      "revision": 1,
                       "round_id": "stage:0/item:Group/round:0",
                       "scoreless_result": false,
                       "stage_item_input1": {
@@ -244,13 +249,17 @@
                       "start_time": "2030-06-01T10:00:00Z"
                     },
                     {
+                      "best_of": null,
                       "created": "<created>",
                       "custom_duration_minutes": null,
                       "custom_margin_minutes": null,
                       "duration_minutes": 30,
+                      "frozen_best_of": 1,
+                      "games": [],
                       "id": "stage:0/item:Group/round:0/match:1",
                       "margin_minutes": 5,
                       "played": true,
+                      "revision": 1,
                       "round_id": "stage:0/item:Group/round:0",
                       "scoreless_result": false,
                       "stage_item_input1": {
@@ -323,13 +332,17 @@
                   "is_draft": false,
                   "matches": [
                     {
+                      "best_of": null,
                       "created": "<created>",
                       "custom_duration_minutes": null,
                       "custom_margin_minutes": null,
                       "duration_minutes": 30,
+                      "frozen_best_of": 1,
+                      "games": [],
                       "id": "stage:0/item:Group/round:1/match:0",
                       "margin_minutes": 5,
                       "played": true,
+                      "revision": 1,
                       "round_id": "stage:0/item:Group/round:1",
                       "scoreless_result": false,
                       "stage_item_input1": {
@@ -393,13 +406,17 @@
                       "start_time": "2030-06-01T10:35:00Z"
                     },
                     {
+                      "best_of": null,
                       "created": "<created>",
                       "custom_duration_minutes": null,
                       "custom_margin_minutes": null,
                       "duration_minutes": 30,
+                      "frozen_best_of": 1,
+                      "games": [],
                       "id": "stage:0/item:Group/round:1/match:1",
                       "margin_minutes": 5,
                       "played": true,
+                      "revision": 1,
                       "round_id": "stage:0/item:Group/round:1",
                       "scoreless_result": false,
                       "stage_item_input1": {
@@ -472,13 +489,17 @@
                   "is_draft": false,
                   "matches": [
                     {
+                      "best_of": null,
                       "created": "<created>",
                       "custom_duration_minutes": null,
                       "custom_margin_minutes": null,
                       "duration_minutes": 30,
+                      "frozen_best_of": 1,
+                      "games": [],
                       "id": "stage:0/item:Group/round:2/match:0",
                       "margin_minutes": 5,
                       "played": true,
+                      "revision": 1,
                       "round_id": "stage:0/item:Group/round:2",
                       "scoreless_result": false,
                       "stage_item_input1": {
@@ -542,13 +563,17 @@
                       "start_time": "2030-06-01T11:10:00Z"
                     },
                     {
+                      "best_of": null,
                       "created": "<created>",
                       "custom_duration_minutes": null,
                       "custom_margin_minutes": null,
                       "duration_minutes": 30,
+                      "frozen_best_of": 1,
+                      "games": [],
                       "id": "stage:0/item:Group/round:2/match:1",
                       "margin_minutes": 5,
                       "played": true,
+                      "revision": 1,
                       "round_id": "stage:0/item:Group/round:2",
                       "scoreless_result": false,
                       "stage_item_input1": {
@@ -616,6 +641,7 @@
                   "stage_item_id": "stage:0/item:Group"
                 }
               ],
+              "scoring_mode": "DIRECT",
               "stage_id": "stage:0",
               "team_count": 4,
               "type": "ROUND_ROBIN",
@@ -632,6 +658,7 @@
           "name": "Stage",
           "stage_items": [
             {
+              "best_of": 1,
               "created": "<created>",
               "id": "stage:1/item:Playoffs",
               "inputs": [
@@ -749,13 +776,17 @@
                   "is_draft": false,
                   "matches": [
                     {
+                      "best_of": null,
                       "created": "<created>",
                       "custom_duration_minutes": null,
                       "custom_margin_minutes": null,
                       "duration_minutes": 30,
+                      "frozen_best_of": 1,
+                      "games": [],
                       "id": "stage:1/item:Playoffs/round:0/match:0",
                       "margin_minutes": 5,
                       "played": true,
+                      "revision": 1,
                       "round_id": "stage:1/item:Playoffs/round:0",
                       "scoreless_result": false,
                       "stage_item_input1": {
@@ -819,13 +850,17 @@
                       "start_time": "2030-06-01T11:45:00Z"
                     },
                     {
+                      "best_of": null,
                       "created": "<created>",
                       "custom_duration_minutes": null,
                       "custom_margin_minutes": null,
                       "duration_minutes": 30,
+                      "frozen_best_of": null,
+                      "games": [],
                       "id": "stage:1/item:Playoffs/round:0/match:1",
                       "margin_minutes": 5,
                       "played": false,
+                      "revision": 0,
                       "round_id": "stage:1/item:Playoffs/round:0",
                       "scoreless_result": false,
                       "stage_item_input1": {
@@ -898,13 +933,17 @@
                   "is_draft": false,
                   "matches": [
                     {
+                      "best_of": null,
                       "created": "<created>",
                       "custom_duration_minutes": null,
                       "custom_margin_minutes": null,
                       "duration_minutes": 30,
+                      "frozen_best_of": null,
+                      "games": [],
                       "id": "stage:1/item:Playoffs/round:1/match:0",
                       "margin_minutes": 5,
                       "played": false,
+                      "revision": 1,
                       "round_id": "stage:1/item:Playoffs/round:1",
                       "scoreless_result": false,
                       "stage_item_input1": {
@@ -947,12 +986,14 @@
                   "stage_item_id": "stage:1/item:Playoffs"
                 }
               ],
+              "scoring_mode": "DIRECT",
               "stage_id": "stage:1",
               "team_count": 4,
               "type": "SINGLE_ELIMINATION",
               "type_name": "Single elimination"
             },
             {
+              "best_of": 1,
               "created": "<created>",
               "id": "stage:1/item:Swiss",
               "inputs": [
@@ -1064,6 +1105,7 @@
               "name": "Swiss",
               "ranking_id": "ranking:0",
               "rounds": [],
+              "scoring_mode": "DIRECT",
               "stage_id": "stage:1",
               "team_count": 4,
               "type": "SWISS",
@@ -1080,6 +1122,7 @@
           "name": "Stage",
           "stage_items": [
             {
+              "best_of": 1,
               "created": "<created>",
               "id": "stage:2/item:Empty",
               "inputs": [
@@ -1113,12 +1156,14 @@
               "name": "Empty",
               "ranking_id": "ranking:0",
               "rounds": [],
+              "scoring_mode": "DIRECT",
               "stage_id": "stage:2",
               "team_count": 2,
               "type": "SWISS",
               "type_name": "Swiss"
             },
             {
+              "best_of": 1,
               "created": "<created>",
               "id": "stage:2/item:Future",
               "inputs": [
@@ -1152,6 +1197,7 @@
               "name": "Future",
               "ranking_id": "ranking:0",
               "rounds": [],
+              "scoring_mode": "DIRECT",
               "stage_id": "stage:2",
               "team_count": 2,
               "type": "SWISS",
@@ -1174,6 +1220,9 @@
         "stage:0/item:Group": [
           {
             "draws": 0,
+            "game_score_against": 0,
+            "game_score_for": 0,
+            "games_played": 0,
             "losses": 0,
             "points": "3",
             "score_against": 0,
@@ -1183,6 +1232,9 @@
           },
           {
             "draws": 0,
+            "game_score_against": 0,
+            "game_score_for": 0,
+            "games_played": 0,
             "losses": 2,
             "points": "1",
             "score_against": 7,
@@ -1192,6 +1244,9 @@
           },
           {
             "draws": 0,
+            "game_score_against": 0,
+            "game_score_for": 0,
+            "games_played": 0,
             "losses": 2,
             "points": "1",
             "score_against": 7,
@@ -1201,6 +1256,9 @@
           },
           {
             "draws": 0,
+            "game_score_against": 0,
+            "game_score_for": 0,
+            "games_played": 0,
             "losses": 2,
             "points": "1",
             "score_against": 7,
@@ -1212,6 +1270,9 @@
         "stage:1/item:Playoffs": [
           {
             "draws": 0,
+            "game_score_against": 0,
+            "game_score_for": 0,
+            "games_played": 0,
             "losses": 0,
             "points": "1",
             "score_against": 0,
@@ -1221,6 +1282,9 @@
           },
           {
             "draws": 0,
+            "game_score_against": 0,
+            "game_score_for": 0,
+            "games_played": 0,
             "losses": 0,
             "points": "0",
             "score_against": 0,
@@ -1230,6 +1294,9 @@
           },
           {
             "draws": 0,
+            "game_score_against": 0,
+            "game_score_for": 0,
+            "games_played": 0,
             "losses": 0,
             "points": "0",
             "score_against": 0,
@@ -1239,6 +1306,9 @@
           },
           {
             "draws": 0,
+            "game_score_against": 0,
+            "game_score_for": 0,
+            "games_played": 0,
             "losses": 1,
             "points": "0",
             "score_against": 2,
@@ -1250,6 +1320,9 @@
         "stage:1/item:Swiss": [
           {
             "draws": 0,
+            "game_score_against": 0,
+            "game_score_for": 0,
+            "games_played": 0,
             "losses": 0,
             "points": "1200",
             "score_against": 0,
@@ -1259,6 +1332,9 @@
           },
           {
             "draws": 0,
+            "game_score_against": 0,
+            "game_score_for": 0,
+            "games_played": 0,
             "losses": 0,
             "points": "1200",
             "score_against": 0,
@@ -1268,6 +1344,9 @@
           },
           {
             "draws": 0,
+            "game_score_against": 0,
+            "game_score_for": 0,
+            "games_played": 0,
             "losses": 0,
             "points": "1200",
             "score_against": 0,
@@ -1277,6 +1356,9 @@
           },
           {
             "draws": 0,
+            "game_score_against": 0,
+            "game_score_for": 0,
+            "games_played": 0,
             "losses": 0,
             "points": "1200",
             "score_against": 0,
@@ -1446,6 +1528,7 @@
         "name": "Stage",
         "stage_items": [
           {
+            "best_of": 1,
             "created": "<created>",
             "id": "stage:0/item:Group",
             "inputs": [
@@ -1563,13 +1646,17 @@
                 "is_draft": false,
                 "matches": [
                   {
+                    "best_of": null,
                     "created": "<created>",
                     "custom_duration_minutes": null,
                     "custom_margin_minutes": null,
                     "duration_minutes": 30,
+                    "frozen_best_of": 1,
+                    "games": [],
                     "id": "stage:0/item:Group/round:0/match:0",
                     "margin_minutes": 5,
                     "played": true,
+                    "revision": 1,
                     "round_id": "stage:0/item:Group/round:0",
                     "scoreless_result": false,
                     "stage_item_input1": {
@@ -1633,13 +1720,17 @@
                     "start_time": "2030-06-01T10:00:00Z"
                   },
                   {
+                    "best_of": null,
                     "created": "<created>",
                     "custom_duration_minutes": null,
                     "custom_margin_minutes": null,
                     "duration_minutes": 30,
+                    "frozen_best_of": 1,
+                    "games": [],
                     "id": "stage:0/item:Group/round:0/match:1",
                     "margin_minutes": 5,
                     "played": true,
+                    "revision": 1,
                     "round_id": "stage:0/item:Group/round:0",
                     "scoreless_result": false,
                     "stage_item_input1": {
@@ -1712,13 +1803,17 @@
                 "is_draft": false,
                 "matches": [
                   {
+                    "best_of": null,
                     "created": "<created>",
                     "custom_duration_minutes": null,
                     "custom_margin_minutes": null,
                     "duration_minutes": 30,
+                    "frozen_best_of": 1,
+                    "games": [],
                     "id": "stage:0/item:Group/round:1/match:0",
                     "margin_minutes": 5,
                     "played": true,
+                    "revision": 1,
                     "round_id": "stage:0/item:Group/round:1",
                     "scoreless_result": false,
                     "stage_item_input1": {
@@ -1782,13 +1877,17 @@
                     "start_time": "2030-06-01T10:35:00Z"
                   },
                   {
+                    "best_of": null,
                     "created": "<created>",
                     "custom_duration_minutes": null,
                     "custom_margin_minutes": null,
                     "duration_minutes": 30,
+                    "frozen_best_of": 1,
+                    "games": [],
                     "id": "stage:0/item:Group/round:1/match:1",
                     "margin_minutes": 5,
                     "played": true,
+                    "revision": 1,
                     "round_id": "stage:0/item:Group/round:1",
                     "scoreless_result": false,
                     "stage_item_input1": {
@@ -1861,13 +1960,17 @@
                 "is_draft": false,
                 "matches": [
                   {
+                    "best_of": null,
                     "created": "<created>",
                     "custom_duration_minutes": null,
                     "custom_margin_minutes": null,
                     "duration_minutes": 30,
+                    "frozen_best_of": 1,
+                    "games": [],
                     "id": "stage:0/item:Group/round:2/match:0",
                     "margin_minutes": 5,
                     "played": true,
+                    "revision": 1,
                     "round_id": "stage:0/item:Group/round:2",
                     "scoreless_result": false,
                     "stage_item_input1": {
@@ -1931,13 +2034,17 @@
                     "start_time": "2030-06-01T11:10:00Z"
                   },
                   {
+                    "best_of": null,
                     "created": "<created>",
                     "custom_duration_minutes": null,
                     "custom_margin_minutes": null,
                     "duration_minutes": 30,
+                    "frozen_best_of": 1,
+                    "games": [],
                     "id": "stage:0/item:Group/round:2/match:1",
                     "margin_minutes": 5,
                     "played": true,
+                    "revision": 1,
                     "round_id": "stage:0/item:Group/round:2",
                     "scoreless_result": false,
                     "stage_item_input1": {
@@ -2005,6 +2112,7 @@
                 "stage_item_id": "stage:0/item:Group"
               }
             ],
+            "scoring_mode": "DIRECT",
             "stage_id": "stage:0",
             "team_count": 4,
             "type": "ROUND_ROBIN",
@@ -2021,6 +2129,7 @@
         "name": "Stage",
         "stage_items": [
           {
+            "best_of": 1,
             "created": "<created>",
             "id": "stage:1/item:Playoffs",
             "inputs": [
@@ -2138,13 +2247,17 @@
                 "is_draft": false,
                 "matches": [
                   {
+                    "best_of": null,
                     "created": "<created>",
                     "custom_duration_minutes": null,
                     "custom_margin_minutes": null,
                     "duration_minutes": 30,
+                    "frozen_best_of": 1,
+                    "games": [],
                     "id": "stage:1/item:Playoffs/round:0/match:0",
                     "margin_minutes": 5,
                     "played": true,
+                    "revision": 1,
                     "round_id": "stage:1/item:Playoffs/round:0",
                     "scoreless_result": false,
                     "stage_item_input1": {
@@ -2208,13 +2321,17 @@
                     "start_time": "2030-06-01T11:45:00Z"
                   },
                   {
+                    "best_of": null,
                     "created": "<created>",
                     "custom_duration_minutes": null,
                     "custom_margin_minutes": null,
                     "duration_minutes": 30,
+                    "frozen_best_of": null,
+                    "games": [],
                     "id": "stage:1/item:Playoffs/round:0/match:1",
                     "margin_minutes": 5,
                     "played": false,
+                    "revision": 0,
                     "round_id": "stage:1/item:Playoffs/round:0",
                     "scoreless_result": false,
                     "stage_item_input1": {
@@ -2287,13 +2404,17 @@
                 "is_draft": false,
                 "matches": [
                   {
+                    "best_of": null,
                     "created": "<created>",
                     "custom_duration_minutes": null,
                     "custom_margin_minutes": null,
                     "duration_minutes": 30,
+                    "frozen_best_of": null,
+                    "games": [],
                     "id": "stage:1/item:Playoffs/round:1/match:0",
                     "margin_minutes": 5,
                     "played": false,
+                    "revision": 1,
                     "round_id": "stage:1/item:Playoffs/round:1",
                     "scoreless_result": false,
                     "stage_item_input1": {
@@ -2336,12 +2457,14 @@
                 "stage_item_id": "stage:1/item:Playoffs"
               }
             ],
+            "scoring_mode": "DIRECT",
             "stage_id": "stage:1",
             "team_count": 4,
             "type": "SINGLE_ELIMINATION",
             "type_name": "Single elimination"
           },
           {
+            "best_of": 1,
             "created": "<created>",
             "id": "stage:1/item:Swiss",
             "inputs": [
@@ -2459,13 +2582,17 @@
                 "is_draft": true,
                 "matches": [
                   {
+                    "best_of": null,
                     "created": "<created>",
                     "custom_duration_minutes": null,
                     "custom_margin_minutes": null,
                     "duration_minutes": 30,
+                    "frozen_best_of": null,
+                    "games": [],
                     "id": "stage:1/item:Swiss/round:0/match:0",
                     "margin_minutes": 5,
                     "played": false,
+                    "revision": 0,
                     "round_id": "stage:1/item:Swiss/round:0",
                     "scoreless_result": false,
                     "stage_item_input1": {
@@ -2529,13 +2656,17 @@
                     "start_time": "2030-06-01T11:45:00Z"
                   },
                   {
+                    "best_of": null,
                     "created": "<created>",
                     "custom_duration_minutes": null,
                     "custom_margin_minutes": null,
                     "duration_minutes": 30,
+                    "frozen_best_of": null,
+                    "games": [],
                     "id": "stage:1/item:Swiss/round:0/match:1",
                     "margin_minutes": 5,
                     "played": false,
+                    "revision": 0,
                     "round_id": "stage:1/item:Swiss/round:0",
                     "scoreless_result": false,
                     "stage_item_input1": {
@@ -2603,6 +2734,7 @@
                 "stage_item_id": "stage:1/item:Swiss"
               }
             ],
+            "scoring_mode": "DIRECT",
             "stage_id": "stage:1",
             "team_count": 4,
             "type": "SWISS",
@@ -2619,6 +2751,7 @@
         "name": "Stage",
         "stage_items": [
           {
+            "best_of": 1,
             "created": "<created>",
             "id": "stage:2/item:Empty",
             "inputs": [
@@ -2652,12 +2785,14 @@
             "name": "Empty",
             "ranking_id": "ranking:0",
             "rounds": [],
+            "scoring_mode": "DIRECT",
             "stage_id": "stage:2",
             "team_count": 2,
             "type": "SWISS",
             "type_name": "Swiss"
           },
           {
+            "best_of": 1,
             "created": "<created>",
             "id": "stage:2/item:Future",
             "inputs": [
@@ -2691,6 +2826,7 @@
             "name": "Future",
             "ranking_id": "ranking:0",
             "rounds": [],
+            "scoring_mode": "DIRECT",
             "stage_id": "stage:2",
             "team_count": 2,
             "type": "SWISS",
@@ -2715,6 +2851,9 @@
       "stage:0/item:Group": [
         {
           "draws": 0,
+          "game_score_against": 0,
+          "game_score_for": 0,
+          "games_played": 0,
           "losses": 0,
           "points": "3",
           "score_against": 0,
@@ -2724,6 +2863,9 @@
         },
         {
           "draws": 0,
+          "game_score_against": 0,
+          "game_score_for": 0,
+          "games_played": 0,
           "losses": 2,
           "points": "1",
           "score_against": 7,
@@ -2733,6 +2875,9 @@
         },
         {
           "draws": 0,
+          "game_score_against": 0,
+          "game_score_for": 0,
+          "games_played": 0,
           "losses": 2,
           "points": "1",
           "score_against": 7,
@@ -2742,6 +2887,9 @@
         },
         {
           "draws": 0,
+          "game_score_against": 0,
+          "game_score_for": 0,
+          "games_played": 0,
           "losses": 2,
           "points": "1",
           "score_against": 7,
@@ -2753,6 +2901,9 @@
       "stage:1/item:Playoffs": [
         {
           "draws": 0,
+          "game_score_against": 0,
+          "game_score_for": 0,
+          "games_played": 0,
           "losses": 0,
           "points": "1",
           "score_against": 0,
@@ -2762,6 +2913,9 @@
         },
         {
           "draws": 0,
+          "game_score_against": 0,
+          "game_score_for": 0,
+          "games_played": 0,
           "losses": 0,
           "points": "0",
           "score_against": 0,
@@ -2771,6 +2925,9 @@
         },
         {
           "draws": 0,
+          "game_score_against": 0,
+          "game_score_for": 0,
+          "games_played": 0,
           "losses": 0,
           "points": "0",
           "score_against": 0,
@@ -2780,6 +2937,9 @@
         },
         {
           "draws": 0,
+          "game_score_against": 0,
+          "game_score_for": 0,
+          "games_played": 0,
           "losses": 1,
           "points": "0",
           "score_against": 2,
@@ -2791,6 +2951,9 @@
       "stage:1/item:Swiss": [
         {
           "draws": 0,
+          "game_score_against": 0,
+          "game_score_for": 0,
+          "games_played": 0,
           "losses": 0,
           "points": "1200",
           "score_against": 0,
@@ -2800,6 +2963,9 @@
         },
         {
           "draws": 0,
+          "game_score_against": 0,
+          "game_score_for": 0,
+          "games_played": 0,
           "losses": 0,
           "points": "1200",
           "score_against": 0,
@@ -2809,6 +2975,9 @@
         },
         {
           "draws": 0,
+          "game_score_against": 0,
+          "game_score_for": 0,
+          "games_played": 0,
           "losses": 0,
           "points": "1200",
           "score_against": 0,
@@ -2818,6 +2987,9 @@
         },
         {
           "draws": 0,
+          "game_score_against": 0,
+          "game_score_for": 0,
+          "games_played": 0,
           "losses": 0,
           "points": "1200",
           "score_against": 0,

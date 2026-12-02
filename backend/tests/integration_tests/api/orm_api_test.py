@@ -82,7 +82,7 @@ async def test_tournament_contract(
         )
         semi = (await flow.matches(knockout))[0][0]
         with measured() as score:
-            await flow.score(semi, 2, 0)
+            await flow.score(semi, 2, 0, expected_revision=semi["revision"])
         # Empty result and nullable options exercise serialization in both directions.
         with measured() as details:
             detail_response = await flow.call(HTTPMethod.GET, "details")
@@ -98,8 +98,11 @@ async def test_tournament_contract(
             # A fixed fixture catches repeated graph loads and queries added per stage item.
             # Commands lock the tournament before checking access. Activating a stage and
             # scoring a knockout match change who plays, so they plan the schedule again, which
-            # reads the tournament, its lineups and what its players play elsewhere.
-            assert result["queries"] <= {"activation": 22, "score": 18, "details": 15}[name]
+            # reads the tournament, its lineups and what its players play elsewhere. The stage
+            # tree loads every match's games. A result also reads the configs and files of the
+            # tournament's matches, which a correction could take back, records the change in
+            # the history, and moves on what the matches it decides had.
+            assert result["queries"] <= {"activation": 23, "score": 23, "details": 15}[name]
         actual = canonical_tournament(actual)
         assert actual == json.loads(GOLDEN.read_text())
         await assert_stage_filters(TournamentId(flow.id))

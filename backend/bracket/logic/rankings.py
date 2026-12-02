@@ -51,7 +51,9 @@ async def update_ranking(
     for stage_item in graph.stage_items():
         await recalculate_ranking_for_stage_item(session, tournament_id, stage_item)
         if stage_item.type is StageType.SINGLE_ELIMINATION:
-            await update_inputs_in_complete_elimination_stage_item(session, graph, stage_item)
+            await update_inputs_in_complete_elimination_stage_item(
+                session, tournament_id, graph, stage_item
+            )
 
 
 async def delete_ranking(

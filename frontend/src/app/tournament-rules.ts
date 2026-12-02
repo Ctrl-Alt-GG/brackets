@@ -3,7 +3,7 @@
 
 import * as OpenApi from '../openapi';
 import { serverNow } from './clock';
-import { hasTeam, isScored } from './matches';
+import { hasTeam, isScored, isSeriesUnderway } from './matches';
 import type { FlattenedMatch } from './types';
 
 export type TournamentPhase = 'finished' | 'running' | 'upcoming';
@@ -45,7 +45,8 @@ export type MatchStatus = 'awaiting' | 'finished' | 'live' | 'scheduled' | 'wait
 /**
  * Where a match stands. The schedule is a plan, and matches run over: one that has started stays
  * in progress until its result is entered. It is `live` during its planned time, and `awaiting`
- * its result after that.
+ * its result after that. A series with a confirmed game is being played, whatever the time.
+ * Received statistics files don't count: only a confirmed game does.
  */
 export function matchStatus(
   match: OpenApi.MatchWithDetails | OpenApi.MatchWithDetailsDefinitive,
@@ -55,6 +56,7 @@ export function matchStatus(
   // A slot that takes "Group A #1" has no team until that group is decided, so its match can't
   // be played yet, whatever the plan says.
   if (!hasTeam(match.stage_item_input1) || !hasTeam(match.stage_item_input2)) return 'waiting';
+  if (isSeriesUnderway(match)) return 'live';
   if (match.start_time) {
     const start = new Date(match.start_time).getTime();
     if (Number.isFinite(start) && now >= start) {

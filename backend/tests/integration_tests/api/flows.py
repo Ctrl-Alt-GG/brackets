@@ -109,7 +109,9 @@ class TournamentFlow:
         await self.call(HTTPMethod.POST, "stages")
         return int((await self.stages())[-1]["id"])
 
-    async def add_stage_item(self, stage_id: int, type_: str, team_count: int, name: str) -> int:
+    async def add_stage_item(
+        self, stage_id: int, type_: str, team_count: int, name: str, **extra: Any
+    ) -> int:
         response = await self.call(
             HTTPMethod.POST,
             "stage_items",
@@ -119,6 +121,7 @@ class TournamentFlow:
                 "type": type_,
                 "team_count": team_count,
                 "ranking_id": None,
+                **extra,
             },
         )
         assert response == {"success": True}, response
@@ -145,17 +148,83 @@ class TournamentFlow:
                 {"winner_from_stage_item_id": source_stage_item_id, "winner_position": position},
             )
 
-    async def score(self, match: JsonDict, score1: int, score2: int, **extra: Any) -> JsonDict:
-        return await self.call(
-            HTTPMethod.PUT,
-            f"matches/{match['id']}",
-            {"stage_item_input1_score": score1, "stage_item_input2_score": score2, **extra},
+    async def score(
+        self, match: JsonDict, score1: int, score2: int, *, acknowledge: bool = False, **extra: Any
+    ) -> JsonDict:
+        """
+        Save a match's score, from its current revision unless `extra` gives one. With
+        `acknowledge`, agree to what the change takes back besides the result, as an organizer does
+        after reviewing it.
+        """
+        body = {"stage_item_input1_score": score1, "stage_item_input2_score": score2, **extra}
+        if "expected_revision" not in body:
+            body["expected_revision"] = await self.revision(match)
+        return await self.acknowledged(
+            HTTPMethod.PUT, f"matches/{match['id']}", body, acknowledge=acknowledge
         )
+
+    async def acknowledged(
+        self, method: HTTPMethod, endpoint: str, body: JsonDict, *, acknowledge: bool
+    ) -> JsonDict:
+        """A result command, sent again with the digest of its consequences when asked to."""
+        response = await self.call(method, endpoint, body)
+        if acknowledge and impact_digest(response) is not None:
+            response = await self.call(
+                method, endpoint, body | {"acknowledged_impact": impact_digest(response)}
+            )
+        return response
+
+    async def game(
+        self,
+        match: JsonDict,
+        number: int,
+        score1: int,
+        score2: int,
+        *,
+        acknowledge: bool = False,
+        **extra: Any,
+    ) -> JsonDict:
+        """Confirm or correct a game of a series, from the match's current revision."""
+        body = {
+            "score1": score1,
+            "score2": score2,
+            "expected_revision": await self.revision(match),
+            **extra,
+        }
+        return await self.acknowledged(
+            HTTPMethod.PUT,
+            f"matches/{match['id']}/games/{number}",
+            body,
+            acknowledge=acknowledge,
+        )
+
+    async def revision(self, match: JsonDict) -> int:
+        return int(await self.find_match(match["id"], "revision"))
+
+    async def find_match(self, match_id: int, field: str | None = None) -> Any:
+        """A match as the stages list it now, or one field of it."""
+        found = next(
+            candidate
+            for stage in await self.stages()
+            for stage_item in stage["stage_items"]
+            for round_ in stage_item["rounds"]
+            for candidate in round_["matches"]
+            if candidate["id"] == match_id
+        )
+        return found if field is None else found[field]
 
     async def activate(self, direction: str = "next", **extra: Any) -> JsonDict:
         return await self.call(
             HTTPMethod.POST, "stages/activate", {"direction": direction, **extra}
         )
+
+
+def impact_digest(response: JsonDict) -> str | None:
+    """The digest of the consequences a result command asks to agree to, if it asks."""
+    detail = response.get("detail")
+    if isinstance(detail, dict) and detail.get("code") == "impact_not_acknowledged":
+        return str(detail["impact"]["digest"])
+    return None
 
 
 def names(match: JsonDict) -> tuple[str | None, str | None]:

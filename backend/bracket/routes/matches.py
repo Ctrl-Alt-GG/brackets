@@ -1,16 +1,30 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Path, Query
 
 from bracket.config import config
 from bracket.database import DbSession
-from bracket.logic.matches import create_swiss_match, delete_swiss_match, record_match_result
+from bracket.logic import results
+from bracket.logic.matches import create_swiss_match, delete_swiss_match
 from bracket.logic.planning.matches import delay_upcoming_matches, schedule_all_matches
-from bracket.models.db.match import Match, MatchBody, MatchCreateBodyFrontend, ScheduleDelayBody
+from bracket.models.db.match import (
+    MAX_BEST_OF,
+    Match,
+    MatchBody,
+    MatchCreateBodyFrontend,
+    MatchGameBody,
+    MatchSeriesBody,
+    ScheduleDelayBody,
+)
 from bracket.models.db.tournament import Tournament
 from bracket.models.db.user import UserPublic
 from bracket.routes.access import user_authenticated_for_tournament
-from bracket.routes.models import SingleMatchResponse, SuccessResponse
+from bracket.routes.models import (
+    RESULT_CONFLICTS,
+    MatchSeriesResponse,
+    SingleMatchResponse,
+    SuccessResponse,
+)
 from bracket.routes.resources import disallow_archived_tournament, match_dependency
 from bracket.utils.id_types import TournamentId
 
@@ -18,6 +32,8 @@ router = APIRouter(prefix=config.api_prefix)
 
 TournamentOrganizer = Annotated[UserPublic, Depends(user_authenticated_for_tournament)]
 OpenTournament = Annotated[Tournament, Depends(disallow_archived_tournament)]
+LoadedMatch = Annotated[Match, Depends(match_dependency)]
+GameNumber = Annotated[int, Path(ge=1, le=MAX_BEST_OF)]
 
 
 @router.delete("/tournaments/{tournament_id}/matches/{match_id}", response_model=SuccessResponse)
@@ -25,7 +41,7 @@ async def delete_match(
     session: DbSession,
     _: TournamentOrganizer,
     tournament: OpenTournament,
-    match: Annotated[Match, Depends(match_dependency)],
+    match: LoadedMatch,
 ) -> SuccessResponse:
     await delete_swiss_match(session, tournament, match)
     return SuccessResponse()
@@ -72,13 +88,91 @@ async def delay_schedule(
     return SuccessResponse()
 
 
-@router.put("/tournaments/{tournament_id}/matches/{match_id}", response_model=SuccessResponse)
+@router.put(
+    "/tournaments/{tournament_id}/matches/{match_id}",
+    response_model=SuccessResponse,
+    responses=RESULT_CONFLICTS,
+)
 async def update_match_by_id(
     session: DbSession,
     match_body: MatchBody,
     _: TournamentOrganizer,
     tournament: OpenTournament,
-    match: Annotated[Match, Depends(match_dependency)],
+    match: LoadedMatch,
 ) -> SuccessResponse:
-    await record_match_result(session, tournament, match, match_body)
+    """
+    Save a match's score and custom timing. A match scored per game takes its result from its
+    games: its score here is an awarded walkover (`intent`), or 0-0 to take the award back.
+    """
+    await results.record_match_result(session, tournament, match, match_body)
     return SuccessResponse()
+
+
+@router.put(
+    "/tournaments/{tournament_id}/matches/{match_id}/series",
+    response_model=MatchSeriesResponse,
+    responses=RESULT_CONFLICTS,
+)
+async def update_match_series(
+    session: DbSession,
+    body: MatchSeriesBody,
+    _: TournamentOrganizer,
+    tournament: OpenTournament,
+    match: LoadedMatch,
+) -> MatchSeriesResponse:
+    """
+    Give the match a series length of its own, or `null` for its stage item's. Once the match is
+    being played, it keeps the length it is played with.
+    """
+    return MatchSeriesResponse(
+        data=await results.set_series_length(session, tournament, match, body)
+    )
+
+
+@router.put(
+    "/tournaments/{tournament_id}/matches/{match_id}/games/{game_number}",
+    response_model=MatchSeriesResponse,
+    responses=RESULT_CONFLICTS,
+)
+async def save_match_game(
+    session: DbSession,
+    game_number: GameNumber,
+    body: MatchGameBody,
+    _: TournamentOrganizer,
+    tournament: OpenTournament,
+    match: LoadedMatch,
+) -> MatchSeriesResponse:
+    """
+    Confirm the next game of the match's series with its final score, or correct a confirmed one.
+    The series result follows from the games.
+    """
+    return MatchSeriesResponse(
+        data=await results.save_game(session, tournament, match, game_number, body)
+    )
+
+
+@router.delete(
+    "/tournaments/{tournament_id}/matches/{match_id}/games/{game_number}",
+    response_model=MatchSeriesResponse,
+    responses=RESULT_CONFLICTS,
+)
+async def retract_match_game(
+    session: DbSession,
+    game_number: GameNumber,
+    expected_revision: Annotated[int, Query()],
+    _: TournamentOrganizer,
+    tournament: OpenTournament,
+    match: LoadedMatch,
+    acknowledged_impact: Annotated[str | None, Query()] = None,
+) -> MatchSeriesResponse:
+    """Take back the last confirmed game, with the series result it decided."""
+    return MatchSeriesResponse(
+        data=await results.retract_game(
+            session,
+            tournament,
+            match,
+            game_number,
+            expected_revision=expected_revision,
+            acknowledged_impact=acknowledged_impact,
+        )
+    )

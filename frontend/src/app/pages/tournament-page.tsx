@@ -48,6 +48,11 @@ const StagesSection = lazy(() =>
   })),
 );
 
+// Players' statistics load with the page that shows them.
+const StatsSection = lazy(() =>
+  import('../sections/tournament-stats').then((module) => ({ default: module.StatsSection })),
+);
+
 const MANAGEMENT_SECTIONS: ReadonlySet<TournamentSection> = new Set([
   'players',
   'rankings',
@@ -75,6 +80,7 @@ const WORKSPACE_SUFFIXES: Partial<Record<TournamentSection, string>> = {
   'dashboard-bracket': '/stages',
   'dashboard-schedule': '/schedule',
   'dashboard-standings': '/rankings',
+  'dashboard-stats': '',
   'dashboard-team': '/teams',
   'dashboard-teams': '/teams',
 };
@@ -85,6 +91,7 @@ const DETAILS_TITLES = {
   'dashboard-present-standings': 'tournament.standings',
   'dashboard-schedule': 'tournament.schedule',
   'dashboard-standings': 'tournament.standings',
+  'dashboard-stats': 'tournament.stats',
   'dashboard-teams': 'tournament.teams',
 } as const satisfies Partial<Record<TournamentSection, string>>;
 
@@ -154,8 +161,15 @@ function TournamentView({
   // The same object until something in it changes, so a refresh of the tournament doesn't make
   // everything that reads it render again.
   const context = useMemo(
-    () => ({ isBigScreen, myTeamId: shownTeamId, publicPath, setMyTeamId }),
-    [isBigScreen, publicPath, setMyTeamId, shownTeamId],
+    () => ({
+      isBigScreen,
+      matchzy: bundle.matchzy,
+      myTeamId: shownTeamId,
+      publicPath,
+      setMyTeamId,
+      tournamentId: tournament.id,
+    }),
+    [bundle.matchzy, isBigScreen, publicPath, setMyTeamId, shownTeamId, tournament.id],
   );
 
   let content: ReactNode;
@@ -226,6 +240,9 @@ function TournamentView({
           teamId={teamId}
         />
       );
+      break;
+    case 'dashboard-stats':
+      content = <StatsSection tournamentId={tournament.id} />;
       break;
     case 'dashboard-present-schedule':
       content = <BigScreenSchedule matches={matches} stageItemsById={stageItemsById} />;

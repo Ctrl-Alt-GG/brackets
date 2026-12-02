@@ -90,6 +90,7 @@ async def test_standings_and_player_statistics(
                     "round_id": round_.id,
                     "stage_item_input1_score": match_scores[input1.team_id],
                     "stage_item_input2_score": match_scores[input2.team_id],
+                    "expected_revision": match.revision,
                 }
                 assert (
                     await send_tournament_request(
@@ -120,6 +121,9 @@ async def test_standings_and_player_statistics(
             "points": Decimal("1.00"),
             "score_for": 2,
             "score_against": 1,
+            "games_played": 0,
+            "game_score_for": 0,
+            "game_score_against": 0,
         },
         {
             "stage_item_input_id": input_ids[teams[1].id],
@@ -129,6 +133,9 @@ async def test_standings_and_player_statistics(
             "points": Decimal("1.00"),
             "score_for": 4,
             "score_against": 2,
+            "games_played": 0,
+            "game_score_for": 0,
+            "game_score_against": 0,
         },
         {
             "stage_item_input_id": input_ids[teams[2].id],
@@ -138,6 +145,9 @@ async def test_standings_and_player_statistics(
             "points": Decimal("0.00"),
             "score_for": 0,
             "score_against": 3,
+            "games_played": 0,
+            "game_score_for": 0,
+            "game_score_against": 0,
         },
     ]
 

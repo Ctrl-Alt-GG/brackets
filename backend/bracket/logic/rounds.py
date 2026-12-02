@@ -6,16 +6,20 @@ from starlette import status
 from starlette.concurrency import run_in_threadpool
 
 from bracket import orm
+from bracket.logic.evidence import discard_match_evidence, has_records
 from bracket.logic.planning.matches import schedule_all_matches
 from bracket.logic.ranking.calculation import recalculate_ranking_for_stage_item
 from bracket.logic.scheduling.swiss import SwissPairing, get_swiss_pairing
 from bracket.logic.subscriptions import Limit, check_requirement
-from bracket.models.db.match import MatchCreateBody, is_played
+from bracket.logic.tournament_graph import TournamentGraph
+from bracket.models.db.match import MatchCreateBody
 from bracket.models.db.round import Round, RoundCreateBody, RoundUpdateBody
 from bracket.models.db.stage_tree import RoundWithMatches, StageItemWithRounds
 from bracket.models.db.tournament import Tournament
 from bracket.models.db.user import UserPublic
 from bracket.sql.matches import sql_create_matches, sql_delete_matches
+from bracket.sql.matchzy import get_match_evidence
+from bracket.sql.results import advance_results_revision
 from bracket.sql.rounds import (
     get_next_round_name,
     sql_create_rounds,
@@ -23,6 +27,7 @@ from bracket.sql.rounds import (
     sql_update_round,
 )
 from bracket.sql.stage_items import get_stage_item
+from bracket.sql.stages import get_full_tournament_details
 from bracket.sql.tournaments import count_tournament_records
 from bracket.sql.validation import validate_round_create
 from bracket.utils.i18n import gettext, round_label
@@ -112,9 +117,10 @@ async def regenerate_swiss_round(
     stage_item = await get_stage_item(session, tournament.id, round_.stage_item_id)
     if not round_.is_draft or not stage_item.type.supports_dynamic_number_of_rounds:
         raise HTTPException(400, gettext("Only a draft Swiss round can be regenerated"))
-    if any(is_played(match) for match in round_.matches):
+    evidence = await get_match_evidence(session, tournament.id)
+    if any(has_records(match, evidence[match.id]) for match in round_.matches):
         raise HTTPException(
-            400, gettext("Clear the draft's results before regenerating its pairings")
+            400, gettext("Clear the draft's results and games before regenerating its pairings")
         )
 
     previous_rounds = stage_item.model_copy(
@@ -148,6 +154,10 @@ async def delete_swiss_round(
             ),
         )
 
+    graph = TournamentGraph(await get_full_tournament_details(session, tournament.id))
+    await discard_match_evidence(
+        session, tournament.id, graph, graph.locate_round(round_.id)[1].matches
+    )
     await sql_delete_matches(session, [match.id for match in round_.matches])
     await sql_delete_round(session, round_.id)
 
@@ -158,6 +168,7 @@ async def delete_swiss_round(
     )
     await recalculate_ranking_for_stage_item(session, tournament.id, remaining)
     await schedule_all_matches(session, tournament.id, tournament=tournament)
+    await advance_results_revision(session, tournament.id)
 
 
 async def update_round(
@@ -181,9 +192,11 @@ async def update_round(
 
     await sql_update_round(session, tournament_id, round_.id, body)
 
-    # Only published rounds count, so publishing a round or taking it back changes the standings.
+    # Only published rounds count, so publishing a round or taking it back changes the standings,
+    # and the statistics that visitors see.
     if publication_changes:
         for candidate in stage_item.rounds:
             if candidate.id == round_.id:
                 candidate.is_draft = body.is_draft
         await recalculate_ranking_for_stage_item(session, tournament_id, stage_item)
+        await advance_results_revision(session, tournament_id)

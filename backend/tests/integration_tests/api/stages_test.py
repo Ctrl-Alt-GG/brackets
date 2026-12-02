@@ -72,6 +72,8 @@ async def test_stages_endpoint(
                             "created": DUMMY_MOCK_TIME.isoformat().replace("+00:00", "Z"),
                             "type": "ROUND_ROBIN",
                             "team_count": 4,
+                            "best_of": 1,
+                            "scoring_mode": "DIRECT",
                             "rounds": [
                                 {
                                     "id": round_inserted.id,

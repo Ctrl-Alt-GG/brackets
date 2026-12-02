@@ -65,7 +65,9 @@ async def update_stage_item(
     __: OpenTournament,
     stage_item: LoadedStageItem,
 ) -> SuccessResponse:
-    await stage_item_logic.rename_stage_item(
-        session, tournament_id, stage_item, stage_item_body.name
-    )
+    """
+    Rename the stage item, or change the series length of its matches and how they are scored.
+    A match that is being played keeps the length it is played with.
+    """
+    await stage_item_logic.update_stage_item(session, tournament_id, stage_item, stage_item_body)
     return SuccessResponse()

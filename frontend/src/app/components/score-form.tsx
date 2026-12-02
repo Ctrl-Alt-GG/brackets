@@ -10,6 +10,7 @@ import { updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutMutation } fr
 import { zMatchBody } from '../../openapi/zod.gen';
 import { hasTeam } from '../matches';
 import { useOrganizerTranslation } from '../organizer-locales';
+import { acknowledgeInBody, withImpactReview } from '../result-review';
 
 type Match = OpenApi.MatchWithDetails | OpenApi.MatchWithDetailsDefinitive;
 
@@ -51,15 +52,21 @@ export function ScoreForm({
     control: form.control,
     name: ['stage_item_input1_score', 'stage_item_input2_score'],
   });
+  const options = updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutMutation();
   const save = useMutation({
     ...form.saveCallbacks,
-    ...updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutMutation(),
+    ...options,
+    // A correction can take back what followed from the result: the organizer sees that first.
+    mutationFn: withImpactReview(options.mutationFn, acknowledgeInBody),
     meta: { successMessage: t('score.saved', { team1: label1, team2: label2 }) },
   });
   const path = { match_id: match.id, tournament_id: tournamentId };
+  // The result is saved as an edit of what the organizer saw, so that a change made meanwhile
+  // isn't overwritten unseen.
   const timing = {
     custom_duration_minutes: match.custom_duration_minutes,
     custom_margin_minutes: match.custom_margin_minutes,
+    expected_revision: match.revision,
   };
   const isGoalless = score1 === 0 && score2 === 0;
   const scoreError =

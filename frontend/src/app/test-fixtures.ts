@@ -16,9 +16,13 @@ export type Match = OpenApi.MatchWithDetails;
 
 export function match(overrides: Partial<Match> = {}) {
   return {
+    best_of: null,
     duration_minutes: 30,
+    frozen_best_of: null,
+    games: [],
     id: 1,
     played: false,
+    revision: 0,
     stage_item_input1: { team: { name: 'Home' }, team_id: 1 },
     stage_item_input1_score: 0,
     stage_item_input2: { team: { name: 'Away' }, team_id: 2 },

@@ -15,11 +15,13 @@ from typing import TYPE_CHECKING
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
     String,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -52,6 +54,17 @@ class Player(Base):
     name: Mapped[str] = mapped_column(String, nullable=False, index=True)
     created: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    # The player's Steam account, which identifies them on game servers.
+    steam_id64: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("steam_id64", name="uq_players_steam_id64"),
+        # Individual accounts of Steam's public universe.
+        CheckConstraint(
+            "steam_id64 BETWEEN 76561197960265729 AND 76561202255233023",
+            name="ck_players_steam_id64",
+        ),
     )
 
 

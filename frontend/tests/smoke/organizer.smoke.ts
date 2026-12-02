@@ -75,12 +75,70 @@ async function seedTournament(page: Page) {
   return tournament.id;
 }
 
-test('an organizer logs in, edits a ranking, enters a score and logs out', async ({ page }) => {
+async function logIn(page: Page) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(ORGANIZER.email);
   await page.getByLabel('Password').fill(ORGANIZER.password);
   await page.getByRole('button', { name: 'Log in' }).click();
   await expect(page.getByText('Logged in successfully.')).toBeVisible();
+}
+
+// The 36 columns of MatchZy 0.9.3's statistics files.
+const STATS_COLUMNS = [
+  'matchid',
+  'mapnumber',
+  'steamid64',
+  'team',
+  'name',
+  'kills',
+  'deaths',
+  'damage',
+  'assists',
+  'enemy5ks',
+  'enemy4ks',
+  'enemy3ks',
+  'enemy2ks',
+  'utility_count',
+  'utility_damage',
+  'utility_successes',
+  'utility_enemies',
+  'flash_count',
+  'flash_successes',
+  'health_points_removed_total',
+  'health_points_dealt_total',
+  'shots_fired_total',
+  'shots_on_target_total',
+  'v1_count',
+  'v1_wins',
+  'v2_count',
+  'v2_wins',
+  'entry_count',
+  'entry_wins',
+  'equipment_value',
+  'money_saved',
+  'kill_reward',
+  'live_time',
+  'head_shot_kills',
+  'cash_earned',
+  'enemies_flashed',
+];
+
+/** A MatchZy statistics file of one map (counted from 0), with a row per player. */
+function statsFile(
+  runId: number,
+  mapNumber: number,
+  players: Array<{ steamId: string; team: string; name: string }>,
+) {
+  const rows = players.map(({ name, steamId, team }, index) =>
+    [runId, mapNumber, steamId, team, name, 10 + index, 5, 1500 + index, ...Array(28).fill(index)]
+      .map(String)
+      .join(','),
+  );
+  return [STATS_COLUMNS.join(','), ...rows].join('\n');
+}
+
+test('an organizer logs in, edits a ranking, enters a score and logs out', async ({ page }) => {
+  await logIn(page);
   const cookies = await page.context().cookies();
   expect(cookies.find((cookie) => cookie.name === 'bracket_session')?.httpOnly).toBe(true);
 
@@ -114,4 +172,144 @@ test('an organizer logs in, edits a ranking, enters a score and logs out', async
     false,
   );
   expect((await page.request.get('/api/users/me')).status()).toBe(401);
+});
+
+test('an organizer prepares a series for MatchZy and confirms its games with statistics', async ({
+  page,
+  request,
+}) => {
+  await logIn(page);
+  // Unique per run, as a SteamID belongs to one player of the shared directory.
+  const steamIds = [1, 2].map((offset) =>
+    String(76561198000000000n + BigInt(Date.now() % 1_000_000_000) * 2n + BigInt(offset)),
+  );
+  const { data: tournament } = await call<OpenApi.TournamentResponse>(
+    page,
+    'POST',
+    '/tournaments',
+    {
+      dashboard_public: true,
+      duration_minutes: 20,
+      margin_minutes: 5,
+      name: 'MatchZy Cup',
+      start_time: new Date().toISOString(),
+    } satisfies OpenApi.TournamentBody,
+  );
+  const path = `/tournaments/${tournament.id}`;
+  const teams = await Promise.all(
+    [
+      ['Red', 'Rae'],
+      ['Blue', 'Bo'],
+    ].map(async ([name, playerName], index) => {
+      const player = await call<OpenApi.SinglePlayerResponse>(page, 'POST', '/players', {
+        name: playerName,
+        steam_id64: steamIds[index],
+      } satisfies OpenApi.PlayerBody);
+      const team = await call<OpenApi.SingleTeamResponse>(page, 'POST', '/teams', {
+        members: [{ active: true, player_id: player.data.id }],
+        name,
+      } satisfies OpenApi.TeamBody);
+      return team.data;
+    }),
+  );
+  await call(page, 'POST', `${path}/teams`, {
+    team_ids: teams.map((team) => team.id),
+  } satisfies OpenApi.TournamentTeamsBody);
+  await call(page, 'POST', `${path}/stages`);
+  const { rankings, stages } = await workspace(page, tournament.id);
+  await call(page, 'POST', `${path}/stage_items`, {
+    best_of: 3,
+    name: 'Group',
+    ranking_id: rankings[0].id,
+    scoring_mode: 'PER_GAME',
+    stage_id: stages[0].id,
+    team_count: 2,
+    type: 'ROUND_ROBIN',
+  } satisfies OpenApi.StageItemCreateBody);
+  const [stageItem] = (await workspace(page, tournament.id)).stages[0].stage_items;
+  await Promise.all(
+    stageItem.inputs.map((input, index) =>
+      call(page, 'PUT', `${path}/stage_items/${stageItem.id}/inputs/${input.id}`, {
+        team_id: teams[index].id,
+      } satisfies OpenApi.StageItemInputUpdateBodyFinal),
+    ),
+  );
+  await call(page, 'POST', `${path}/stages/activate`, {
+    direction: 'next',
+  } satisfies OpenApi.StageActivateBody);
+
+  await page.goto(`/tournaments/${tournament.id}/settings`);
+  await page.getByLabel('Map pool').fill('de_nuke\nde_mirage\nde_inferno');
+  await page.getByRole('spinbutton', { name: 'Players per team' }).fill('1');
+  await page.getByRole('button', { name: 'Save and turn on' }).click();
+  await expect(page.getByText('MatchZy settings saved.')).toBeVisible();
+
+  await page.goto(`/tournaments/${tournament.id}/schedule`);
+  await page.locator('summary').filter({ hasText: 'Game server' }).click();
+  await page.getByRole('button', { name: 'Prepare match' }).click();
+  await expect(page.getByText(/Config issued: match ID \d+\./)).toBeVisible();
+  const { matchzy, stages: played } = await workspace(page, tournament.id);
+  const [match] = played[0].stage_items[0].rounds[0].matches;
+  const runId = matchzy.runs[String(match.id)].run_id;
+  const [first, second] = [match.stage_item_input1, match.stage_item_input2].map((input) =>
+    teams.findIndex((team) => team.id === input?.team_id),
+  );
+  const players = [
+    { name: 'Rae', steamId: steamIds[0], team: 'Red' },
+    { name: 'Bo', steamId: steamIds[1], team: 'Blue' },
+  ];
+
+  // The organizer sends the first game's file with its score.
+  const game1 = page.locator('form').filter({ hasText: 'Game 1' });
+  await game1.getByLabel(`${teams[first].name} score`).fill('13');
+  await game1.getByLabel(`${teams[second].name} score`).fill('7');
+  await game1.getByLabel('Map').fill('de_nuke');
+  await game1.getByLabel('MatchZy statistics file (CSV)').setInputFiles({
+    buffer: Buffer.from(statsFile(runId, 0, players)),
+    mimeType: 'text/csv',
+    name: `match_data_map0_${runId}.csv`,
+  });
+  await game1.getByRole('button', { name: 'Save game' }).click();
+  await expect(page.getByText('Game 1 saved.')).toBeVisible();
+  await expect(page.getByText('Best of 3, 1–0 so far')).toBeVisible();
+
+  // The server sends the second game's file itself, before its score is in. It has no session.
+  const { data: serverKey } = await call<OpenApi.MatchZyServerKeyResponse>(
+    page,
+    'GET',
+    `${path}/matchzy/server_key`,
+  );
+  const sent = await request.post(`/api${path}/matchzy/stats`, {
+    headers: { [serverKey.header]: serverKey.key },
+    multipart: {
+      file: {
+        buffer: Buffer.from(statsFile(runId, 1, players)),
+        mimeType: 'text/csv',
+        name: `match_data_map1_${runId}.csv`,
+      },
+    },
+  });
+  expect(sent.status(), await sent.text()).toBe(200);
+  await page.reload();
+  await expect(page.getByText('Awaiting score')).toBeVisible();
+
+  const game2 = page.locator('form').filter({ hasText: 'Game 2' });
+  await game2.getByLabel(`${teams[first].name} score`).fill('13');
+  await game2.getByLabel(`${teams[second].name} score`).fill('9');
+  await game2.getByRole('button', { name: 'Save game' }).click();
+  await expect(page.getByText('Best of 3, decided 2–0')).toBeVisible();
+
+  // Visitors see the series, its statistics and the players' totals.
+  // With every match finished, the finished matches are shown unfolded.
+  await page.goto(`/tournaments/${tournament.id}/dashboard/schedule`);
+  await expect(page.getByText('de_nuke 13–7 · Game 2 13–9')).toBeVisible();
+  await page.getByRole('button', { name: 'Scoreboard' }).click();
+  // Both games have statistics: the organizer's file and the server's.
+  const scoreboard = page.getByRole('dialog');
+  await expect(scoreboard.getByRole('row', { name: /Rae/ })).toHaveCount(2);
+  await expect(scoreboard.getByRole('row', { name: /Bo/ })).toHaveCount(2);
+  await scoreboard.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('link', { name: 'Stats' }).click();
+  await expect(page.getByRole('row', { name: /Rae/ })).toContainText('Red');
+  await expect(page.getByText(steamIds[0])).toHaveCount(0);
 });

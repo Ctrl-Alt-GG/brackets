@@ -26,6 +26,25 @@
         "title": "AuthFeatureFlagsResponse",
         "type": "object"
       },
+      "Body_confirm_matchzy_game_api_tournaments__tournament_id__matches__match_id__games__game_number__matchzy_confirm_post": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MatchZyConfirmBody"
+          }
+        ],
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_confirm_matchzy_game_api_tournaments__tournament_id__matches__match_id__games__game_number__matchzy_confirm_post",
+        "type": "object"
+      },
       "Body_login_for_access_token_api_token_post": {
         "properties": {
           "client_id": {
@@ -85,6 +104,20 @@
         "title": "Body_login_for_access_token_api_token_post",
         "type": "object"
       },
+      "Body_receive_matchzy_stats_api_tournaments__tournament_id__matchzy_stats_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_receive_matchzy_stats_api_tournaments__tournament_id__matchzy_stats_post",
+        "type": "object"
+      },
       "Body_update_team_logo_api_teams__team_id__logo_post": {
         "properties": {
           "file": {
@@ -121,6 +154,61 @@
         "title": "Body_upload_logo_api_tournaments__tournament_id__logo_post",
         "type": "object"
       },
+      "CorrectionImpact": {
+        "description": "What a change to a match's result takes back besides the result itself. An organizer agrees to\nit by sending its `digest` with the edit again; it covers the revisions it was worked out from.",
+        "properties": {
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "dropped_statistics": {
+            "title": "Dropped Statistics",
+            "type": "integer"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactedMatch"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "qualifiers": {
+            "items": {
+              "$ref": "#/components/schemas/QualifierChange"
+            },
+            "title": "Qualifiers",
+            "type": "array"
+          },
+          "retired_run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired Run Id"
+          },
+          "voided_games": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactedGame"
+            },
+            "title": "Voided Games",
+            "type": "array"
+          }
+        },
+        "required": [
+          "voided_games",
+          "retired_run_id",
+          "dropped_statistics",
+          "matches",
+          "qualifiers",
+          "digest"
+        ],
+        "title": "CorrectionImpact",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -134,8 +222,304 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "ImpactProblem": {
+        "description": "The edit takes back more than the result itself, which the organizer has to agree to.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ProblemCode"
+          },
+          "impact": {
+            "$ref": "#/components/schemas/CorrectionImpact"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "revision",
+          "impact"
+        ],
+        "title": "ImpactProblem",
+        "type": "object"
+      },
+      "ImpactedGame": {
+        "description": "A confirmed game that stops counting.",
+        "properties": {
+          "game_number": {
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "has_stats": {
+            "title": "Has Stats",
+            "type": "boolean"
+          },
+          "map_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map Name"
+          },
+          "score1": {
+            "title": "Score1",
+            "type": "integer"
+          },
+          "score2": {
+            "title": "Score2",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_number",
+          "score1",
+          "score2",
+          "map_name",
+          "has_stats"
+        ],
+        "title": "ImpactedGame",
+        "type": "object"
+      },
+      "ImpactedMatch": {
+        "description": "A later match whose competitors change. Its result, games, issued config and statistics belong\nto the teams that played or prepared it, so they are discarded with them.",
+        "properties": {
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "match_id": {
+            "title": "Match Id",
+            "type": "integer"
+          },
+          "played": {
+            "title": "Played",
+            "type": "boolean"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "stage_item_input1_score": {
+            "title": "Stage Item Input1 Score",
+            "type": "integer"
+          },
+          "stage_item_input2_score": {
+            "title": "Stage Item Input2 Score",
+            "type": "integer"
+          },
+          "statistics": {
+            "title": "Statistics",
+            "type": "integer"
+          },
+          "teams_after": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Teams After",
+            "type": "array"
+          },
+          "teams_before": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Teams Before",
+            "type": "array"
+          }
+        },
+        "required": [
+          "match_id",
+          "revision",
+          "teams_before",
+          "teams_after",
+          "played",
+          "stage_item_input1_score",
+          "stage_item_input2_score",
+          "games",
+          "run_id",
+          "statistics"
+        ],
+        "title": "ImpactedMatch",
+        "type": "object"
+      },
+      "LeaderboardPlayer": {
+        "description": "A player's totals over the tournament's published games with statistics.",
+        "properties": {
+          "adr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adr"
+          },
+          "assists": {
+            "title": "Assists",
+            "type": "integer"
+          },
+          "clutch_wins": {
+            "title": "Clutch Wins",
+            "type": "integer"
+          },
+          "damage": {
+            "title": "Damage",
+            "type": "integer"
+          },
+          "deaths": {
+            "title": "Deaths",
+            "type": "integer"
+          },
+          "enemy4ks": {
+            "title": "Enemy4Ks",
+            "type": "integer"
+          },
+          "enemy5ks": {
+            "title": "Enemy5Ks",
+            "type": "integer"
+          },
+          "entry_wins": {
+            "title": "Entry Wins",
+            "type": "integer"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "headshot_percentage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headshot Percentage"
+          },
+          "kd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kd"
+          },
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "rounds": {
+            "title": "Rounds",
+            "type": "integer"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          },
+          "team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Name"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "team_id",
+          "team_name",
+          "games",
+          "rounds",
+          "kills",
+          "deaths",
+          "assists",
+          "damage",
+          "kd",
+          "adr",
+          "headshot_percentage",
+          "enemy4ks",
+          "enemy5ks",
+          "clutch_wins",
+          "entry_wins"
+        ],
+        "title": "LeaderboardPlayer",
+        "type": "object"
+      },
       "Match": {
         "properties": {
+          "best_of": {
+            "anyOf": [
+              {
+                "maximum": 9.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Of"
+          },
           "created": {
             "format": "date-time",
             "title": "Created",
@@ -167,6 +551,26 @@
             "title": "Duration Minutes",
             "type": "integer"
           },
+          "frozen_best_of": {
+            "anyOf": [
+              {
+                "maximum": 9.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen Best Of"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/MatchGame"
+            },
+            "title": "Games",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -180,6 +584,11 @@
             "readOnly": true,
             "title": "Played",
             "type": "boolean"
+          },
+          "revision": {
+            "default": 0,
+            "title": "Revision",
+            "type": "integer"
           },
           "round_id": {
             "title": "Round Id",
@@ -300,6 +709,9 @@
           "stage_item_input1_score",
           "stage_item_input2_score",
           "scoreless_result",
+          "best_of",
+          "frozen_best_of",
+          "revision",
           "stage_item_input1_id",
           "stage_item_input2_id",
           "stage_item_input1_winner_from_match_id",
@@ -307,6 +719,7 @@
           "id",
           "stage_item_input1",
           "stage_item_input2",
+          "games",
           "played"
         ],
         "title": "Match",
@@ -314,6 +727,17 @@
       },
       "MatchBody": {
         "properties": {
+          "acknowledged_impact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged Impact"
+          },
           "custom_duration_minutes": {
             "anyOf": [
               {
@@ -340,6 +764,32 @@
             ],
             "title": "Custom Margin Minutes"
           },
+          "expected_revision": {
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "intent": {
+            "default": "result",
+            "enum": [
+              "result",
+              "walkover"
+            ],
+            "title": "Intent",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
           "scoreless_result": {
             "default": false,
             "title": "Scoreless Result",
@@ -360,6 +810,9 @@
             "type": "integer"
           }
         },
+        "required": [
+          "expected_revision"
+        ],
         "title": "MatchBody",
         "type": "object"
       },
@@ -420,9 +873,274 @@
         "title": "MatchCreateBodyFrontend",
         "type": "object"
       },
+      "MatchGame": {
+        "description": "A confirmed game of a series, scored against the match's slots in their order.",
+        "properties": {
+          "game_number": {
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "has_stats": {
+            "default": false,
+            "title": "Has Stats",
+            "type": "boolean"
+          },
+          "map_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map Name"
+          },
+          "score1": {
+            "title": "Score1",
+            "type": "integer"
+          },
+          "score2": {
+            "title": "Score2",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_number",
+          "score1",
+          "score2",
+          "map_name",
+          "has_stats"
+        ],
+        "title": "MatchGame",
+        "type": "object"
+      },
+      "MatchGameBody": {
+        "description": "A game's final score, for the match's first slot and its second.",
+        "properties": {
+          "acknowledged_impact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged Impact"
+          },
+          "expected_revision": {
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "map_name": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map Name"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "score1": {
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Score1",
+            "type": "integer"
+          },
+          "score2": {
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Score2",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score1",
+          "score2",
+          "expected_revision"
+        ],
+        "title": "MatchGameBody",
+        "type": "object"
+      },
+      "MatchScoreboard": {
+        "description": "The confirmed games of a published match, with the statistics of those that have any.",
+        "properties": {
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreboardGame"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "match_id": {
+            "title": "Match Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "match_id",
+          "games"
+        ],
+        "title": "MatchScoreboard",
+        "type": "object"
+      },
+      "MatchScoreboardResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MatchScoreboard"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "MatchScoreboardResponse",
+        "type": "object"
+      },
+      "MatchSeries": {
+        "description": "A match's series: its length, its confirmed games and where it stands after them.",
+        "properties": {
+          "best_of": {
+            "title": "Best Of",
+            "type": "integer"
+          },
+          "best_of_locked": {
+            "title": "Best Of Locked",
+            "type": "boolean"
+          },
+          "best_of_source": {
+            "$ref": "#/components/schemas/SeriesLengthSource"
+          },
+          "decided": {
+            "title": "Decided",
+            "type": "boolean"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/MatchGame"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "match_id": {
+            "title": "Match Id",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "scoreless_result": {
+            "title": "Scoreless Result",
+            "type": "boolean"
+          },
+          "stage_item_input1_score": {
+            "title": "Stage Item Input1 Score",
+            "type": "integer"
+          },
+          "stage_item_input2_score": {
+            "title": "Stage Item Input2 Score",
+            "type": "integer"
+          },
+          "wins1": {
+            "title": "Wins1",
+            "type": "integer"
+          },
+          "wins2": {
+            "title": "Wins2",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "match_id",
+          "revision",
+          "best_of",
+          "best_of_source",
+          "best_of_locked",
+          "games",
+          "wins1",
+          "wins2",
+          "decided",
+          "stage_item_input1_score",
+          "stage_item_input2_score",
+          "scoreless_result"
+        ],
+        "title": "MatchSeries",
+        "type": "object"
+      },
+      "MatchSeriesBody": {
+        "description": "The match's own series length, or `None` to play its stage item's.",
+        "properties": {
+          "best_of": {
+            "anyOf": [
+              {
+                "maximum": 9.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Of"
+          },
+          "expected_revision": {
+            "title": "Expected Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "best_of",
+          "expected_revision"
+        ],
+        "title": "MatchSeriesBody",
+        "type": "object"
+      },
+      "MatchSeriesResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MatchSeries"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "MatchSeriesResponse",
+        "type": "object"
+      },
       "MatchWithDetails": {
         "description": "A match with its slots loaded, of which at most one is known yet: a knockout match that waits\nfor the winner of an earlier match.",
         "properties": {
+          "best_of": {
+            "anyOf": [
+              {
+                "maximum": 9.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Of"
+          },
           "created": {
             "format": "date-time",
             "title": "Created",
@@ -454,6 +1172,26 @@
             "title": "Duration Minutes",
             "type": "integer"
           },
+          "frozen_best_of": {
+            "anyOf": [
+              {
+                "maximum": 9.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen Best Of"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/MatchGame"
+            },
+            "title": "Games",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -467,6 +1205,11 @@
             "readOnly": true,
             "title": "Played",
             "type": "boolean"
+          },
+          "revision": {
+            "default": 0,
+            "title": "Revision",
+            "type": "integer"
           },
           "round_id": {
             "title": "Round Id",
@@ -587,6 +1330,9 @@
           "stage_item_input1_score",
           "stage_item_input2_score",
           "scoreless_result",
+          "best_of",
+          "frozen_best_of",
+          "revision",
           "stage_item_input1_id",
           "stage_item_input2_id",
           "stage_item_input1_winner_from_match_id",
@@ -594,6 +1340,7 @@
           "id",
           "stage_item_input1",
           "stage_item_input2",
+          "games",
           "played"
         ],
         "title": "MatchWithDetails",
@@ -602,6 +1349,19 @@
       "MatchWithDetailsDefinitive": {
         "description": "A match with both of its slots known. Those can still be slots that wait for a team to\nadvance from an earlier stage.",
         "properties": {
+          "best_of": {
+            "anyOf": [
+              {
+                "maximum": 9.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Of"
+          },
           "created": {
             "format": "date-time",
             "title": "Created",
@@ -633,6 +1393,26 @@
             "title": "Duration Minutes",
             "type": "integer"
           },
+          "frozen_best_of": {
+            "anyOf": [
+              {
+                "maximum": 9.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen Best Of"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/MatchGame"
+            },
+            "title": "Games",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -646,6 +1426,11 @@
             "readOnly": true,
             "title": "Played",
             "type": "boolean"
+          },
+          "revision": {
+            "default": 0,
+            "title": "Revision",
+            "type": "integer"
           },
           "round_id": {
             "title": "Round Id",
@@ -746,6 +1531,9 @@
           "stage_item_input1_score",
           "stage_item_input2_score",
           "scoreless_result",
+          "best_of",
+          "frozen_best_of",
+          "revision",
           "stage_item_input1_id",
           "stage_item_input2_id",
           "stage_item_input1_winner_from_match_id",
@@ -753,9 +1541,580 @@
           "id",
           "stage_item_input1",
           "stage_item_input2",
+          "games",
           "played"
         ],
         "title": "MatchWithDetailsDefinitive",
+        "type": "object"
+      },
+      "MatchZyCommand": {
+        "description": "The console command that makes a server load a config, with the credential it carries.",
+        "properties": {
+          "command": {
+            "title": "Command",
+            "type": "string"
+          },
+          "header": {
+            "default": "X-Bracket-Key",
+            "title": "Header",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command",
+          "url",
+          "header",
+          "token"
+        ],
+        "title": "MatchZyCommand",
+        "type": "object"
+      },
+      "MatchZyCommandResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MatchZyCommand"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "MatchZyCommandResponse",
+        "type": "object"
+      },
+      "MatchZyConfirmBody": {
+        "description": "A game's score with its statistics file. A game that has other statistics keeps them unless\nthe file replaces them on purpose (`replace`).",
+        "properties": {
+          "acknowledged_impact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged Impact"
+          },
+          "expected_revision": {
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "map_name": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map Name"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "replace": {
+            "default": false,
+            "title": "Replace",
+            "type": "boolean"
+          },
+          "score1": {
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Score1",
+            "type": "integer"
+          },
+          "score2": {
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Score2",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score1",
+          "score2",
+          "expected_revision"
+        ],
+        "title": "MatchZyConfirmBody",
+        "type": "object"
+      },
+      "MatchZyPlayer": {
+        "description": "A player as a config lists them.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          },
+          "steam_id64": {
+            "pattern": "^\\d{17}$",
+            "title": "Steam Id64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "steam_id64"
+        ],
+        "title": "MatchZyPlayer",
+        "type": "object"
+      },
+      "MatchZyPreparation": {
+        "description": "What issuing a config for the match would give a server, and what keeps it from being issued.\nIssuing sends `digest` back, so that a config is issued as it was reviewed.",
+        "properties": {
+          "best_of": {
+            "title": "Best Of",
+            "type": "integer"
+          },
+          "current_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchZyRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digest"
+          },
+          "map_pool": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Map Pool",
+            "type": "array"
+          },
+          "match_id": {
+            "title": "Match Id",
+            "type": "integer"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/ReadinessIssue"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/ReadinessIssue"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/MatchZyTeam"
+            },
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "match_id",
+          "best_of",
+          "teams",
+          "map_pool",
+          "problems",
+          "notices",
+          "digest",
+          "current_run"
+        ],
+        "title": "MatchZyPreparation",
+        "type": "object"
+      },
+      "MatchZyPreparationResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MatchZyPreparation"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "MatchZyPreparationResponse",
+        "type": "object"
+      },
+      "MatchZyRun": {
+        "description": "A config issued for a match, under the id MatchZy uses as its match id.",
+        "properties": {
+          "best_of": {
+            "title": "Best Of",
+            "type": "integer"
+          },
+          "created": {
+            "format": "date-time",
+            "title": "Created",
+            "type": "string"
+          },
+          "loadable": {
+            "title": "Loadable",
+            "type": "boolean"
+          },
+          "match_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Id"
+          },
+          "retired": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired"
+          },
+          "retirement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunRetirement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "roster_changes": {
+            "items": {
+              "$ref": "#/components/schemas/RosterChange"
+            },
+            "title": "Roster Changes",
+            "type": "array"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "match_id",
+          "best_of",
+          "created",
+          "retired",
+          "retirement",
+          "loadable",
+          "roster_changes"
+        ],
+        "title": "MatchZyRun",
+        "type": "object"
+      },
+      "MatchZyRunBody": {
+        "description": "Issue the config that was reviewed, or replace the current one with it.",
+        "properties": {
+          "expected_digest": {
+            "title": "Expected Digest",
+            "type": "string"
+          },
+          "replace": {
+            "default": false,
+            "title": "Replace",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "expected_digest"
+        ],
+        "title": "MatchZyRunBody",
+        "type": "object"
+      },
+      "MatchZyRunResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MatchZyRun"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "MatchZyRunResponse",
+        "type": "object"
+      },
+      "MatchZyRunState": {
+        "description": "A match's current MatchZy config, and the games it has statistics for, whether their scores\nare confirmed or not.",
+        "properties": {
+          "games_with_stats": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Games With Stats",
+            "type": "array"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "games_with_stats"
+        ],
+        "title": "MatchZyRunState",
+        "type": "object"
+      },
+      "MatchZyServerKey": {
+        "description": "What a game server, or a script on it, needs to send statistics files.",
+        "properties": {
+          "header": {
+            "default": "X-Bracket-Key",
+            "title": "Header",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "upload_url": {
+            "title": "Upload Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "header",
+          "key",
+          "upload_url"
+        ],
+        "title": "MatchZyServerKey",
+        "type": "object"
+      },
+      "MatchZyServerKeyResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MatchZyServerKey"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "MatchZyServerKeyResponse",
+        "type": "object"
+      },
+      "MatchZySettings": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "map_pool": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_]{1,64}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Map Pool",
+            "type": "array"
+          },
+          "players_per_team": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Players Per Team",
+            "type": "integer"
+          },
+          "side_type": {
+            "$ref": "#/components/schemas/SideType",
+            "default": "standard"
+          },
+          "tournament_id": {
+            "title": "Tournament Id",
+            "type": "integer"
+          },
+          "veto_first": {
+            "$ref": "#/components/schemas/VetoFirst",
+            "default": "team1"
+          },
+          "wingman": {
+            "default": false,
+            "title": "Wingman",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "map_pool",
+          "players_per_team",
+          "wingman",
+          "veto_first",
+          "side_type",
+          "tournament_id",
+          "enabled"
+        ],
+        "title": "MatchZySettings",
+        "type": "object"
+      },
+      "MatchZySettingsBody": {
+        "description": "How the tournament's matches are set up on MatchZy servers.",
+        "properties": {
+          "map_pool": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_]{1,64}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Map Pool",
+            "type": "array"
+          },
+          "players_per_team": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Players Per Team",
+            "type": "integer"
+          },
+          "side_type": {
+            "$ref": "#/components/schemas/SideType",
+            "default": "standard"
+          },
+          "veto_first": {
+            "$ref": "#/components/schemas/VetoFirst",
+            "default": "team1"
+          },
+          "wingman": {
+            "default": false,
+            "title": "Wingman",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "map_pool",
+          "players_per_team"
+        ],
+        "title": "MatchZySettingsBody",
+        "type": "object"
+      },
+      "MatchZySettingsResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MatchZySettings"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "MatchZySettingsResponse",
+        "type": "object"
+      },
+      "MatchZyTeam": {
+        "description": "A team of a match as MatchZy gets it: team 1 is the match's first slot.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "missing_steam_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Steam Ids",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/MatchZyPlayer"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "reserves": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reserves",
+            "type": "array"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "integer"
+          },
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slot",
+          "team_id",
+          "name",
+          "label",
+          "players",
+          "missing_steam_ids",
+          "reserves"
+        ],
+        "title": "MatchZyTeam",
+        "type": "object"
+      },
+      "MatchZyWorkspace": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "runs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MatchZyRunState"
+            },
+            "title": "Runs",
+            "type": "object"
+          }
+        },
+        "required": [
+          "enabled",
+          "runs"
+        ],
+        "title": "MatchZyWorkspace",
         "type": "object"
       },
       "Organizer": {
@@ -872,7 +2231,7 @@
         "type": "object"
       },
       "Player": {
-        "description": "Someone who plays. Players are shared by every tournament: one takes part in a tournament as an\nactive member of one of its teams.",
+        "description": "Someone who plays. Players are shared by every tournament: one takes part in a tournament as an\nactive member of one of its teams. Everyone who follows a tournament sees its players this way.",
         "properties": {
           "created": {
             "format": "date-time",
@@ -903,6 +2262,17 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "steam_id64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steam Id64"
           }
         },
         "required": [
@@ -911,12 +2281,45 @@
         "title": "PlayerBody",
         "type": "object"
       },
+      "PlayerLeaderboard": {
+        "properties": {
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/LeaderboardPlayer"
+            },
+            "title": "Players",
+            "type": "array"
+          }
+        },
+        "required": [
+          "players"
+        ],
+        "title": "PlayerLeaderboard",
+        "type": "object"
+      },
+      "PlayerLeaderboardResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PlayerLeaderboard"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "PlayerLeaderboardResponse",
+        "type": "object"
+      },
       "PlayerMultiBody": {
         "properties": {
           "names": {
             "minLength": 1,
             "title": "Names",
             "type": "string"
+          },
+          "with_steam_ids": {
+            "default": false,
+            "title": "With Steam Ids",
+            "type": "boolean"
           }
         },
         "required": [
@@ -925,11 +2328,54 @@
         "title": "PlayerMultiBody",
         "type": "object"
       },
+      "PlayerWithSteamId": {
+        "description": "A player as organizers manage them, with the Steam account game servers know them by. The\nSteamID itself goes only to the organizers of the tournaments the player plays in: other\norganizers learn that the player has one.",
+        "properties": {
+          "created": {
+            "format": "date-time",
+            "title": "Created",
+            "type": "string"
+          },
+          "has_steam_id": {
+            "title": "Has Steam Id",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "steam_id64": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{17}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steam Id64"
+          }
+        },
+        "required": [
+          "name",
+          "created",
+          "id",
+          "has_steam_id",
+          "steam_id64"
+        ],
+        "title": "PlayerWithSteamId",
+        "type": "object"
+      },
       "PlayersResponse": {
         "properties": {
           "data": {
             "items": {
-              "$ref": "#/components/schemas/Player"
+              "$ref": "#/components/schemas/PlayerWithSteamId"
             },
             "title": "Data",
             "type": "array"
@@ -939,6 +2385,87 @@
           "data"
         ],
         "title": "PlayersResponse",
+        "type": "object"
+      },
+      "Problem": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ProblemCode"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "Problem",
+        "type": "object"
+      },
+      "ProblemCode": {
+        "enum": [
+          "stale_revision",
+          "impact_not_acknowledged",
+          "stale_preparation",
+          "config_already_issued",
+          "run_retired",
+          "stats_conflict",
+          "game_confirmed",
+          "invalid_stats_file",
+          "file_too_large"
+        ],
+        "title": "ProblemCode",
+        "type": "string"
+      },
+      "ProblemResponse": {
+        "description": "A refusal that clients act on: see `bracket.models.problems`.",
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/Problem"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ProblemResponse",
+        "type": "object"
+      },
+      "QualifierChange": {
+        "description": "A team that already took a place of a later stage, which the change would give another team.\nThe later stage keeps its teams: going back a stage and activating it again moves them.",
+        "properties": {
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "stage_item_id": {
+            "title": "Stage Item Id",
+            "type": "integer"
+          },
+          "team_after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team After"
+          },
+          "team_before": {
+            "title": "Team Before",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage_item_id",
+          "position",
+          "team_before",
+          "team_after"
+        ],
+        "title": "QualifierChange",
         "type": "object"
       },
       "Ranking": {
@@ -1120,6 +2647,87 @@
         "title": "RankingsResponse",
         "type": "object"
       },
+      "ReadinessCode": {
+        "enum": [
+          "not_enabled",
+          "not_scored_per_game",
+          "draft_round",
+          "teams_unknown",
+          "already_played",
+          "empty_map_pool",
+          "map_pool_too_small",
+          "too_few_players",
+          "duplicate_player",
+          "team_name_empty",
+          "team_names_identical",
+          "maps_in_order",
+          "missing_steam_ids"
+        ],
+        "title": "ReadinessCode",
+        "type": "string"
+      },
+      "ReadinessIssue": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ReadinessCode"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ReadinessIssue",
+        "type": "object"
+      },
+      "ResultConflictResponse": {
+        "description": "The match changed since the edit, or the edit has consequences to agree to first.",
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImpactProblem"
+              },
+              {
+                "$ref": "#/components/schemas/StaleRevisionProblem"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ResultConflictResponse",
+        "type": "object"
+      },
+      "RosterChange": {
+        "description": "A player whom the issued config lists differently from the lineup as it is now.",
+        "properties": {
+          "in_config": {
+            "title": "In Config",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "slot",
+          "in_config"
+        ],
+        "title": "RosterChange",
+        "type": "object"
+      },
       "RoundCreateBody": {
         "properties": {
           "name": {
@@ -1215,6 +2823,46 @@
         "title": "RoundWithMatches",
         "type": "object"
       },
+      "RunRetirement": {
+        "description": "Why an issued MatchZy config stopped being the match's current one.",
+        "enum": [
+          "REPLACED",
+          "INVALIDATED"
+        ],
+        "title": "RunRetirement",
+        "type": "string"
+      },
+      "SavedStatistics": {
+        "description": "Where a statistics file was saved: as the statistics of this game of this match.",
+        "properties": {
+          "game_number": {
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "match_id": {
+            "title": "Match Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "match_id",
+          "game_number"
+        ],
+        "title": "SavedStatistics",
+        "type": "object"
+      },
+      "SavedStatisticsResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SavedStatistics"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "SavedStatisticsResponse",
+        "type": "object"
+      },
       "ScheduleConflict": {
         "description": "A team of a match that has to be somewhere else at the same time: the team, or some of its\nplayers, play another match then. The other match can be in this tournament or in another one\nthat shares the team or the players.",
         "properties": {
@@ -1272,6 +2920,235 @@
         "title": "ScheduleDelayBody",
         "type": "object"
       },
+      "ScoreboardGame": {
+        "properties": {
+          "game_number": {
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "has_stats": {
+            "title": "Has Stats",
+            "type": "boolean"
+          },
+          "map_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map Name"
+          },
+          "score1": {
+            "title": "Score1",
+            "type": "integer"
+          },
+          "score2": {
+            "title": "Score2",
+            "type": "integer"
+          },
+          "sides": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreboardSide"
+            },
+            "title": "Sides",
+            "type": "array"
+          }
+        },
+        "required": [
+          "game_number",
+          "map_name",
+          "score1",
+          "score2",
+          "has_stats",
+          "sides"
+        ],
+        "title": "ScoreboardGame",
+        "type": "object"
+      },
+      "ScoreboardPlayer": {
+        "description": "A player's statistics of one game.",
+        "properties": {
+          "adr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adr"
+          },
+          "assists": {
+            "title": "Assists",
+            "type": "integer"
+          },
+          "damage": {
+            "title": "Damage",
+            "type": "integer"
+          },
+          "deaths": {
+            "title": "Deaths",
+            "type": "integer"
+          },
+          "enemies_flashed": {
+            "title": "Enemies Flashed",
+            "type": "integer"
+          },
+          "enemy2ks": {
+            "title": "Enemy2Ks",
+            "type": "integer"
+          },
+          "enemy3ks": {
+            "title": "Enemy3Ks",
+            "type": "integer"
+          },
+          "enemy4ks": {
+            "title": "Enemy4Ks",
+            "type": "integer"
+          },
+          "enemy5ks": {
+            "title": "Enemy5Ks",
+            "type": "integer"
+          },
+          "entry_wins": {
+            "title": "Entry Wins",
+            "type": "integer"
+          },
+          "headshot_percentage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headshot Percentage"
+          },
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          },
+          "utility_damage": {
+            "title": "Utility Damage",
+            "type": "integer"
+          },
+          "v1_wins": {
+            "title": "V1 Wins",
+            "type": "integer"
+          },
+          "v2_wins": {
+            "title": "V2 Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "kills",
+          "deaths",
+          "assists",
+          "damage",
+          "adr",
+          "headshot_percentage",
+          "enemy2ks",
+          "enemy3ks",
+          "enemy4ks",
+          "enemy5ks",
+          "v1_wins",
+          "v2_wins",
+          "entry_wins",
+          "utility_damage",
+          "enemies_flashed"
+        ],
+        "title": "ScoreboardPlayer",
+        "type": "object"
+      },
+      "ScoreboardSide": {
+        "description": "The players of a game who played for a slot of the match: `None` for those of neither.",
+        "properties": {
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreboardPlayer"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot"
+          }
+        },
+        "required": [
+          "slot",
+          "players"
+        ],
+        "title": "ScoreboardSide",
+        "type": "object"
+      },
+      "ScoringMode": {
+        "description": "What organizers enter for a stage item's matches. With `DIRECT`, a match's score, in whatever\nunit the event counts. With `PER_GAME`, the final score of each game of a series, from which\nthe series result follows in games won.",
+        "enum": [
+          "DIRECT",
+          "PER_GAME"
+        ],
+        "title": "ScoringMode",
+        "type": "string"
+      },
+      "SeriesLengthSource": {
+        "description": "Where a match's series length comes from.",
+        "enum": [
+          "frozen",
+          "match",
+          "stage_item"
+        ],
+        "title": "SeriesLengthSource",
+        "type": "string"
+      },
+      "SideType": {
+        "description": "How MatchZy picks the starting sides of a map. The values are MatchZy's own.",
+        "enum": [
+          "standard",
+          "always_knife",
+          "never_knife",
+          "random"
+        ],
+        "title": "SideType",
+        "type": "string"
+      },
       "SingleMatchResponse": {
         "properties": {
           "data": {
@@ -1287,7 +3164,7 @@
       "SinglePlayerResponse": {
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/Player"
+            "$ref": "#/components/schemas/PlayerWithSteamId"
           }
         },
         "required": [
@@ -1330,6 +3207,13 @@
       },
       "StageItemCreateBody": {
         "properties": {
+          "best_of": {
+            "default": 1,
+            "maximum": 9.0,
+            "minimum": 1.0,
+            "title": "Best Of",
+            "type": "integer"
+          },
           "name": {
             "anyOf": [
               {
@@ -1353,6 +3237,10 @@
               }
             ],
             "title": "Ranking Id"
+          },
+          "scoring_mode": {
+            "$ref": "#/components/schemas/ScoringMode",
+            "default": "DIRECT"
           },
           "stage_id": {
             "title": "Stage Id",
@@ -1604,6 +3492,21 @@
             "title": "Draws",
             "type": "integer"
           },
+          "game_score_against": {
+            "default": 0,
+            "title": "Game Score Against",
+            "type": "integer"
+          },
+          "game_score_for": {
+            "default": 0,
+            "title": "Game Score For",
+            "type": "integer"
+          },
+          "games_played": {
+            "default": 0,
+            "title": "Games Played",
+            "type": "integer"
+          },
           "losses": {
             "default": 0,
             "title": "Losses",
@@ -1641,6 +3544,9 @@
           "points",
           "score_for",
           "score_against",
+          "games_played",
+          "game_score_for",
+          "game_score_against",
           "stage_item_input_id"
         ],
         "title": "StageItemInputStanding",
@@ -1795,11 +3701,34 @@
       },
       "StageItemUpdateBody": {
         "properties": {
+          "best_of": {
+            "anyOf": [
+              {
+                "maximum": 9.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Of"
+          },
           "name": {
             "maxLength": 100,
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "scoring_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoringMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1810,6 +3739,13 @@
       },
       "StageItemWithRounds": {
         "properties": {
+          "best_of": {
+            "default": 1,
+            "maximum": 9.0,
+            "minimum": 1.0,
+            "title": "Best Of",
+            "type": "integer"
+          },
           "created": {
             "format": "date-time",
             "title": "Created",
@@ -1851,6 +3787,10 @@
             "title": "Rounds",
             "type": "array"
           },
+          "scoring_mode": {
+            "$ref": "#/components/schemas/ScoringMode",
+            "default": "DIRECT"
+          },
           "stage_id": {
             "title": "Stage Id",
             "type": "integer"
@@ -1877,6 +3817,8 @@
           "type",
           "team_count",
           "ranking_id",
+          "best_of",
+          "scoring_mode",
           "id",
           "rounds",
           "inputs",
@@ -2013,6 +3955,29 @@
         "title": "StagesWithStageItemsResponse",
         "type": "object"
       },
+      "StaleRevisionProblem": {
+        "description": "The match changed since the edit was made. Its current revision is `revision`.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ProblemCode"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "revision"
+        ],
+        "title": "StaleRevisionProblem",
+        "type": "object"
+      },
       "StandingsResponse": {
         "properties": {
           "data": {
@@ -2030,6 +3995,69 @@
           "data"
         ],
         "title": "StandingsResponse",
+        "type": "object"
+      },
+      "StatsFileProblem": {
+        "description": "A file that isn't a statistics file this reads. A row counts the header as row 1.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ProblemCode"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "row",
+          "column"
+        ],
+        "title": "StatsFileProblem",
+        "type": "object"
+      },
+      "StatsProblemResponse": {
+        "description": "A statistics file that can't be read, or that its game can't take.",
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatsFileProblem"
+              },
+              {
+                "$ref": "#/components/schemas/Problem"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "StatsProblemResponse",
         "type": "object"
       },
       "SuccessResponse": {
@@ -2978,6 +5006,9 @@
             "title": "Conflicts",
             "type": "array"
           },
+          "matchzy": {
+            "$ref": "#/components/schemas/MatchZyWorkspace"
+          },
           "next_stage_rankings": {
             "additionalProperties": {
               "items": {
@@ -3039,7 +5070,8 @@
           "standings",
           "available_inputs",
           "next_stage_rankings",
-          "conflicts"
+          "conflicts",
+          "matchzy"
         ],
         "title": "TournamentWorkspace",
         "type": "object"
@@ -3242,6 +5274,16 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "VetoFirst": {
+        "description": "Which team bans first in MatchZy's map veto. The values are MatchZy's own.",
+        "enum": [
+          "team1",
+          "team2",
+          "random"
+        ],
+        "title": "VetoFirst",
+        "type": "string"
       }
     },
     "securitySchemes": {
@@ -3317,6 +5359,84 @@
         ]
       }
     },
+    "/api/matchzy/tournaments/{tournament_id}/runs/{run_id}/config": {
+      "get": {
+        "description": "The issued config, for a game server that sends the config's read token. It can be loaded\nuntil a game of the match is confirmed or its result recorded, and while it is the match's\ncurrent config.",
+        "operationId": "load_matchzy_config_api_matchzy_tournaments__tournament_id__runs__run_id__config_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Run Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Bracket-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Bracket-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Load Matchzy Config",
+        "tags": [
+          "MatchZy"
+        ]
+      }
+    },
     "/api/ping": {
       "get": {
         "operationId": "ping_api_ping_get",
@@ -3341,7 +5461,7 @@
     },
     "/api/players": {
       "get": {
-        "description": "Every player by name. The teams they are in come with the teams.",
+        "description": "Every player by name. The teams they are in come with the teams. A player's SteamID goes only\nto the organizers of the tournaments they play in; others learn that they have one, and the\npages of tournaments show neither.",
         "operationId": "get_all_players_api_players_get",
         "responses": {
           "200": {
@@ -3467,7 +5587,8 @@
         ]
       },
       "put": {
-        "operationId": "rename_player_api_players__player_id__put",
+        "description": "Rename the player, or change their SteamID. Left out, the SteamID stays: an organizer who\ndoesn't see it can still replace it.",
+        "operationId": "update_player_api_players__player_id__put",
         "parameters": [
           {
             "in": "path",
@@ -3519,7 +5640,7 @@
             "APIKeyCookie": []
           }
         ],
-        "summary": "Rename Player",
+        "summary": "Update Player",
         "tags": [
           "Players"
         ]
@@ -3527,6 +5648,7 @@
     },
     "/api/players_multi": {
       "post": {
+        "description": "One player per line. With `with_steam_ids`, each line also has the player's SteamID.",
         "operationId": "create_players_api_players_multi_post",
         "requestBody": {
           "content": {
@@ -4675,6 +6797,7 @@
         ]
       },
       "put": {
+        "description": "Save a match's score and custom timing. A match scored per game takes its result from its\ngames: its score here is an awarded walkover (`intent`), or 0-0 to take the award back.",
         "operationId": "update_match_by_id_api_tournaments__tournament_id__matches__match_id__put",
         "parameters": [
           {
@@ -4717,6 +6840,16 @@
             },
             "description": "Successful Response"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultConflictResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -4739,6 +6872,1197 @@
         "summary": "Update Match By Id",
         "tags": [
           "Matches"
+        ]
+      }
+    },
+    "/api/tournaments/{tournament_id}/matches/{match_id}/games/{game_number}": {
+      "delete": {
+        "description": "Take back the last confirmed game, with the series result it decided.",
+        "operationId": "retract_match_game_api_tournaments__tournament_id__matches__match_id__games__game_number__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_number",
+            "required": true,
+            "schema": {
+              "maximum": 9,
+              "minimum": 1,
+              "title": "Game Number",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "title": "Match Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_revision",
+            "required": true,
+            "schema": {
+              "title": "Expected Revision",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "acknowledged_impact",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Acknowledged Impact"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchSeriesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultConflictResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Retract Match Game",
+        "tags": [
+          "Matches"
+        ]
+      },
+      "put": {
+        "description": "Confirm the next game of the match's series with its final score, or correct a confirmed one.\nThe series result follows from the games.",
+        "operationId": "save_match_game_api_tournaments__tournament_id__matches__match_id__games__game_number__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_number",
+            "required": true,
+            "schema": {
+              "maximum": 9,
+              "minimum": 1,
+              "title": "Game Number",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "title": "Match Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchGameBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchSeriesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultConflictResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Save Match Game",
+        "tags": [
+          "Matches"
+        ]
+      }
+    },
+    "/api/tournaments/{tournament_id}/matches/{match_id}/games/{game_number}/matchzy/confirm": {
+      "post": {
+        "description": "Confirm a game with its score and its statistics file, or give a confirmed game its file. The\nscore and the statistics are saved together, or not at all. Other statistics of the game are\nonly replaced with `replace`.",
+        "operationId": "confirm_matchzy_game_api_tournaments__tournament_id__matches__match_id__games__game_number__matchzy_confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_number",
+            "required": true,
+            "schema": {
+              "maximum": 9,
+              "minimum": 1,
+              "title": "Game Number",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "title": "Match Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_confirm_matchzy_game_api_tournaments__tournament_id__matches__match_id__games__game_number__matchzy_confirm_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchSeriesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsProblemResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ResultConflictResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StatsProblemResponse"
+                    }
+                  ],
+                  "title": "Response 409 Confirm Matchzy Game Api Tournaments  Tournament Id  Matches  Match Id  Games  Game Number  Matchzy Confirm Post"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Confirm Matchzy Game",
+        "tags": [
+          "MatchZy"
+        ]
+      }
+    },
+    "/api/tournaments/{tournament_id}/matches/{match_id}/games/{game_number}/stats": {
+      "delete": {
+        "description": "Drop the statistics of a game, confirmed or not. The game's score and the series stay.",
+        "operationId": "remove_matchzy_stats_api_tournaments__tournament_id__matches__match_id__games__game_number__stats_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_number",
+            "required": true,
+            "schema": {
+              "maximum": 9,
+              "minimum": 1,
+              "title": "Game Number",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "title": "Match Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_revision",
+            "required": true,
+            "schema": {
+              "title": "Expected Revision",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchSeriesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultConflictResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Remove Matchzy Stats",
+        "tags": [
+          "MatchZy"
+        ]
+      }
+    },
+    "/api/tournaments/{tournament_id}/matches/{match_id}/matchzy": {
+      "get": {
+        "description": "Whether the match is ready for a config, what that config would list, and the config issued\nfor it, if any.",
+        "operationId": "get_match_matchzy_api_tournaments__tournament_id__matches__match_id__matchzy_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "title": "Match Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchZyPreparationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Match Matchzy",
+        "tags": [
+          "MatchZy"
+        ]
+      }
+    },
+    "/api/tournaments/{tournament_id}/matches/{match_id}/matchzy/runs": {
+      "post": {
+        "description": "Issue the config that was reviewed, under a new run id. The same config again returns the one\nissued; replacing it with another needs `replace`, and is only possible before play starts.",
+        "operationId": "issue_matchzy_run_api_tournaments__tournament_id__matches__match_id__matchzy_runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "title": "Match Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchZyRunBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchZyRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Issue Matchzy Run",
+        "tags": [
+          "MatchZy"
+        ]
+      }
+    },
+    "/api/tournaments/{tournament_id}/matches/{match_id}/matchzy/runs/{run_id}/command": {
+      "get": {
+        "description": "The console command that makes a server load the match's current config.",
+        "operationId": "get_matchzy_command_api_tournaments__tournament_id__matches__match_id__matchzy_runs__run_id__command_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Run Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "title": "Match Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchZyCommandResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Matchzy Command",
+        "tags": [
+          "MatchZy"
+        ]
+      }
+    },
+    "/api/tournaments/{tournament_id}/matches/{match_id}/matchzy/runs/{run_id}/config": {
+      "get": {
+        "description": "The config exactly as issued, as a file to load on a server with `matchzy_loadmatch`.",
+        "operationId": "download_matchzy_config_api_tournaments__tournament_id__matches__match_id__matchzy_runs__run_id__config_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Run Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "title": "Match Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Download Matchzy Config",
+        "tags": [
+          "MatchZy"
+        ]
+      }
+    },
+    "/api/tournaments/{tournament_id}/matches/{match_id}/scoreboard": {
+      "get": {
+        "description": "The players' statistics of every confirmed game of a published match. Many visitors share one\ncomputation of it, until a score, statistics or a round's publication changes.",
+        "operationId": "get_match_scoreboard_api_tournaments__tournament_id__matches__match_id__scoreboard_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "title": "Match Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchScoreboardResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Match Scoreboard",
+        "tags": [
+          "MatchZy"
+        ]
+      }
+    },
+    "/api/tournaments/{tournament_id}/matches/{match_id}/series": {
+      "put": {
+        "description": "Give the match a series length of its own, or `null` for its stage item's. Once the match is\nbeing played, it keeps the length it is played with.",
+        "operationId": "update_match_series_api_tournaments__tournament_id__matches__match_id__series_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "title": "Match Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchSeriesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchSeriesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultConflictResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Update Match Series",
+        "tags": [
+          "Matches"
+        ]
+      }
+    },
+    "/api/tournaments/{tournament_id}/matchzy": {
+      "delete": {
+        "description": "Disable MatchZy: servers can no longer load configs or send statistics, with any credential.\nSettings, configs and statistics stay.",
+        "operationId": "disable_matchzy_api_tournaments__tournament_id__matchzy_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Disable Matchzy",
+        "tags": [
+          "MatchZy"
+        ]
+      },
+      "get": {
+        "operationId": "get_matchzy_settings_api_tournaments__tournament_id__matchzy_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchZySettingsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Matchzy Settings",
+        "tags": [
+          "MatchZy"
+        ]
+      },
+      "put": {
+        "description": "Save the settings and enable MatchZy. Enabling it issues new credentials; configs issued before\nkeep the settings they were issued with.",
+        "operationId": "save_matchzy_settings_api_tournaments__tournament_id__matchzy_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchZySettingsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchZySettingsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Save Matchzy Settings",
+        "tags": [
+          "MatchZy"
+        ]
+      }
+    },
+    "/api/tournaments/{tournament_id}/matchzy/server_key": {
+      "get": {
+        "description": "The key that the tournament's servers send statistics files with, and where to.",
+        "operationId": "get_matchzy_server_key_api_tournaments__tournament_id__matchzy_server_key_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchZyServerKeyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Matchzy Server Key",
+        "tags": [
+          "MatchZy"
+        ]
+      },
+      "post": {
+        "description": "Replace every credential of the tournament's servers: the upload key, and the read tokens of\nthe copied load commands.",
+        "operationId": "rotate_matchzy_server_key_api_tournaments__tournament_id__matchzy_server_key_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchZyServerKeyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Rotate Matchzy Server Key",
+        "tags": [
+          "MatchZy"
+        ]
+      }
+    },
+    "/api/tournaments/{tournament_id}/matchzy/stats": {
+      "post": {
+        "description": "A statistics file that MatchZy wrote after a map, from a game server. It becomes the\nstatistics of its game at once, which visitors see when the game's score is confirmed. The\nfile names its match and map, so this needs nothing else. The same file again changes nothing;\nanother file for a game that has statistics is refused, and so is one for a game whose score\nis confirmed: organizers send that with the score.",
+        "operationId": "receive_matchzy_stats_api_tournaments__tournament_id__matchzy_stats_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Bracket-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Bracket-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_receive_matchzy_stats_api_tournaments__tournament_id__matchzy_stats_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedStatisticsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsProblemResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsProblemResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Receive Matchzy Stats",
+        "tags": [
+          "MatchZy"
         ]
       }
     },
@@ -5021,6 +8345,57 @@
         "summary": "Transfer Tournament Ownership",
         "tags": [
           "Organizers"
+        ]
+      }
+    },
+    "/api/tournaments/{tournament_id}/player_stats": {
+      "get": {
+        "description": "Every player's totals over the tournament's published games with statistics. Shared by many\nvisitors like the scoreboards.",
+        "operationId": "get_player_stats_api_tournaments__tournament_id__player_stats_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerLeaderboardResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Player Stats",
+        "tags": [
+          "MatchZy"
         ]
       }
     },
@@ -5788,6 +9163,7 @@
         ]
       },
       "put": {
+        "description": "Rename the stage item, or change the series length of its matches and how they are scored.\nA match that is being played keeps the length it is played with.",
         "operationId": "update_stage_item_api_tournaments__tournament_id__stage_items__stage_item_id__put",
         "parameters": [
           {

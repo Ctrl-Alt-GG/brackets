@@ -35,6 +35,9 @@ const standings = {
       ({
         draws: 0,
         losses: 0,
+        game_score_against: 0,
+        game_score_for: 0,
+        games_played: 0,
         points: '0',
         score_against: 0,
         score_for: 0,

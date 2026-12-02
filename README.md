@@ -29,7 +29,8 @@ ghcr.io/ctrl-alt-gg/bracket-frontend:<tag>
 ```
 
 Compose requires these values in the environment before `docker compose up`,
-`APP_IMAGE_TAG` being the tag of the release to run:
+`APP_IMAGE_TAG` being the tag of the release to run. `MATCHZY_KEY_SECRET` and
+`MATCHZY_BASE_URL` are optional (see MatchZy):
 
 ```bash
 APP_IMAGE_TAG=... POSTGRES_DB=... POSTGRES_USER=... POSTGRES_PASSWORD=... JWT_SECRET=... \
@@ -127,6 +128,8 @@ the `PRODUCTION` or `DEVELOPMENT` config class, which picks up `prod.env` or
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Only used to bootstrap an empty database |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | How long a session lasts without being used. 720 (12 hours) by default, minimum 5 |
 | `UPLOAD_DIR` / `UPLOAD_MAX_BYTES` | Team and tournament logo uploads |
+| `MATCHZY_KEY_SECRET` | At least 32 characters. Game servers' credentials are derived from it (see MatchZy). Only needed to turn MatchZy on |
+| `MATCHZY_BASE_URL` | Where game servers reach the API, if not at `BASE_URL`: the address in load commands and upload instructions |
 | `FORWARDED_ALLOW_IPS` | The reverse proxy's address (see above); read by uvicorn |
 | `WEB_CONCURRENCY` | Backend worker processes, 4 in the image; read by uvicorn |
 
@@ -306,9 +309,23 @@ Team logos are public, since a team appears on the Details pages of every tourna
 ### Organizer edits
 
 Recorded results stay with the teams that played them. Before replacing a team
-in a stage slot, clear that team's affected results in Rounds by saving 0-0 as
-not played. Clearing a knockout result also clears the dependent results whose
-competitors change. Other teams' results are kept.
+in a stage slot, clear that team's affected results, games and server configs in
+Rounds. Clearing a knockout result also clears what the matches whose competitors
+change had: their results, games, server configs and statistics. Other teams'
+results are kept.
+
+Every match counts the changes to its result (`revision`). Result commands send
+the revision they were made from; when someone else changed the match meanwhile,
+the API answers 409 (`stale_revision`) and the page shows the match as it is now.
+A change that takes back more than its own result (games that stop counting,
+a later knockout match's result or teams, a config or statistics, or a team that
+already moved on to a later stage) is answered with 409
+(`impact_not_acknowledged`) and a list of exactly those consequences. The page
+shows them, and sends the change again with their `digest` once the organizer
+agrees; if anything changed in between, the API asks again. A later stage keeps
+the teams it took: going back a stage and activating it again moves them.
+Every change is kept in the match's correction history (`match_result_changes`),
+with who made it.
 
 Regenerating Swiss pairings replaces the draft in one operation. Its name and
 round stay the same, and a failure keeps the original pairings. Return a published
@@ -319,9 +336,85 @@ corrections, cleared scores and removed rounds; unpublished draft results do not
 count. Stage standings continue to use each stage item's own ranking rules.
 
 Teams with the same points are ranked by their matches against each other, then
-by score difference, total score and wins. Teams that are level on all of these
-keep the order of their slots. The stage editor shows where that order alone
-decides who moves on, before the next stage is activated.
+by score difference, the difference of their games' scores (such as rounds),
+total score and wins. Teams that are level on all of these keep the order of
+their slots. The stage editor shows where that order alone decides who moves on,
+before the next stage is activated.
+
+### Series and games
+
+A stage item says how many games its matches have (best of 1 to 9; a knockout
+series has an odd number) and how organizers score them:
+
+- **A score per match** (the default, and what older stage items keep): the score
+  is entered as it is counted, such as 16-12.
+- **A score per game**: organizers confirm each game's final score, in order,
+  optionally with its map. The series result is the games won: a BO1 won 13-7 is
+  1-0 in the bracket and 13-7 on its map. A drawn game counts for neither team
+  but uses up a game, and a team that leads by more games than are left has won,
+  as in MatchZy. Until then the match has no result. A knockout game needs a
+  winner. A walkover is awarded in games won, and takes back the games played.
+
+A match can have a length of its own. It keeps the length it is played with once
+a config is issued, a game confirmed or a result recorded; later changes of its
+stage item's length only reach the matches that haven't started.
+
+Planning counts in minutes per game: the stage's match duration, or else the
+tournament's, times the series length, plus the break once. With 45-minute games
+and a 10-minute break, a best of three takes 145 minutes, also when it is decided
+early. A match's custom duration is its whole duration.
+
+### MatchZy
+
+[MatchZy](https://github.com/shobhit-pathak/MatchZy) runs Counter-Strike 2
+matches on the game servers: the veto, ready-up, pauses and restores. Bracket
+issues the configs those servers load and takes the statistics files they write.
+Turning MatchZy on in a tournament's Settings needs `MATCHZY_KEY_SECRET` on the
+server, players' SteamIDs (Teams and players) and a stage item scored per game.
+A player's SteamID shows only to the organizers of the tournaments the player
+plays in; other organizers see that one is saved, and can replace it.
+
+- **Configs.** A match's Game server panel shows what its config would list: the
+  teams in the order of the match's slots, the players of their lineups that have
+  a SteamID, the map pool and the options. Prepare match issues it under a new
+  run id, which MatchZy uses as its match id. A config never changes: a changed
+  lineup or setting needs a replacement, which is possible until a game is
+  confirmed, and gets a new run id, so that MatchZy never reopens an old match.
+  The panel copies the console command
+  (`matchzy_loadmatch_url "<url>" "X-Bracket-Key" "<token>"`) or downloads the
+  JSON for `matchzy_loadmatch` from a file under `csgo/`. A server can load the
+  config until a game is confirmed or the result recorded. Use separate stats
+  databases for staging and production servers, as run ids of two installations
+  overlap.
+- **Credentials.** Each config's command carries a token that reads only that
+  config; the tournament's upload key (Settings) only sends statistics files.
+  Neither changes results. Both are derived from `MATCHZY_KEY_SECRET` and a random
+  value that turning MatchZy on and Replace every key renew: every earlier token
+  and key stops working, also after turning MatchZy off and on again. Copy the
+  load commands again after replacing keys. Every refusal answers servers with the
+  same 403.
+- **Statistics files.** MatchZy writes
+  `csgo/MatchZy_Stats/<matchid>/match_data_map<mapnumber>_<matchid>.csv` after
+  every map (map numbers count from 0). A server or script posts it as the
+  multipart field `file` to `POST /api/tournaments/{id}/matchzy/stats` with the
+  upload key in `X-Bracket-Key`; organizers can send it with the game's score.
+  Files are at most 256 KiB: a larger file is refused, and a request too large to
+  hold one gets 413 while it is still arriving. A file becomes the statistics of
+  its game when it arrives; until the game's score is confirmed, its series shows
+  Awaiting score. Servers send files for games whose score isn't confirmed yet:
+  for a confirmed game they get 409 (`game_confirmed`), and organizers add the
+  file with the game's score. So nothing a server sends is shown before an
+  organizer has confirmed its game, and taking a game back hides its statistics
+  until its score is confirmed again. The same file again changes nothing; another file
+  for a game that has statistics is refused, until an organizer replaces them with
+  the game's score. A game that stops counting loses its statistics, and so do
+  the games of a config that is replaced or retired; a correction lists them
+  first. Rows are attributed by the players the config listed, never by names or
+  today's rosters.
+- **Fallbacks.** Without the HTTP load, load the downloaded JSON. Without
+  statistics, confirm the scores and send the files later with them. To pause
+  uploads, turn MatchZy off: scores can still be entered, and the statistics
+  received stay.
 
 ### Public pages
 
@@ -333,3 +426,11 @@ seconds. Each load uses several database queries.
 The other public reads of a tournament (stages, players, teams, rankings and
 standings) are worked out on every request. A client that can't manage the
 tournament gets 60 of those a minute per address; its organizers have no limit.
+
+Players' statistics, a match's scoreboard
+(`GET /api/tournaments/{id}/matches/{match_id}/scoreboard`) and the tournament's
+totals (`GET /api/tournaments/{id}/player_stats`), are shared like Details: one
+computation per worker for everyone asking, kept until a score, statistics or a
+round's publication changes, and for at most 30 seconds. They show the
+statistics of confirmed games in published rounds only, and no SteamIDs. Average
+damage is over every round of a map, also for a player who joined during it.

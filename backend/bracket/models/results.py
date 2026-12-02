@@ -18,12 +18,22 @@ class TeamStatistics(ApiModel):
     losses: int = 0
     # What the stage item's ranking awards. In Swiss stage items, the slot's rating instead.
     points: Decimal = Decimal("0.00")
+    # Match scores: games won, in matches scored per game.
     score_for: int = 0
     score_against: int = 0
+    # The games of decided series that count, and their scores, such as a map's rounds. A walkover
+    # has none.
+    games_played: int = 0
+    game_score_for: int = 0
+    game_score_against: int = 0
 
     @property
     def score_difference(self) -> int:
         return self.score_for - self.score_against
+
+    @property
+    def game_score_difference(self) -> int:
+        return self.game_score_for - self.game_score_against
 
 
 class ResultTotals(ApiModel):

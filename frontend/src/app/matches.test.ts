@@ -1,8 +1,55 @@
 import { getI18n } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
 
-import { matchWinner, roundName, stageItemName, stageName } from './matches';
+import {
+  matchWinner,
+  roundName,
+  seriesLength,
+  seriesState,
+  stageItemName,
+  stageName,
+} from './matches';
 import { match } from './test-fixtures';
+
+function games(...scores: Array<[number, number]>) {
+  return scores.map(([score1, score2]) => ({ score1, score2 }));
+}
+
+describe('seriesState', () => {
+  it('ends a series once the lead is more than the games left', () => {
+    expect(seriesState(games([13, 7], [13, 10]), 3)).toEqual({
+      counted: 2,
+      decided: true,
+      wins1: 2,
+      wins2: 0,
+    });
+    expect(seriesState(games([13, 7], [7, 13]), 3).decided).toBe(false);
+  });
+
+  it('uses up a game with a draw, which counts for neither team', () => {
+    expect(seriesState(games([13, 7], [15, 15], [12, 12]), 3)).toEqual({
+      counted: 3,
+      decided: true,
+      wins1: 1,
+      wins2: 0,
+    });
+    expect(seriesState(games([13, 7], [7, 13]), 2).decided).toBe(true);
+  });
+
+  it("doesn't count games after the one that decided the series", () => {
+    expect(seriesState(games([13, 7], [13, 7], [7, 13]), 3).counted).toBe(2);
+  });
+});
+
+describe('seriesLength', () => {
+  it("is the kept length, then the match's own, then the stage item's", () => {
+    const stageItem = { best_of: 3 };
+
+    expect(seriesLength(match(), stageItem)).toBe(3);
+    expect(seriesLength(match({ best_of: 5 }), stageItem)).toBe(5);
+    expect(seriesLength(match({ best_of: 5, frozen_best_of: 1 }), stageItem)).toBe(1);
+  });
+});
 
 describe('matchWinner', () => {
   it('has no winner without a result', () => {

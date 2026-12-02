@@ -1,14 +1,14 @@
-"""Recording results, and the matches of Swiss drafts."""
+"""The matches of Swiss drafts, which organizers can add and remove."""
 
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
+from bracket.logic.evidence import discard_match_evidence
 from bracket.logic.planning.matches import schedule_all_matches
 from bracket.logic.ranking.calculation import recalculate_ranking_for_stage_item
-from bracket.logic.ranking.elimination import update_inputs_in_subsequent_elimination_rounds
 from bracket.logic.tournament_graph import TournamentGraph
-from bracket.models.db.match import Match, MatchBody, MatchCreateBody, MatchCreateBodyFrontend
+from bracket.models.db.match import Match, MatchCreateBody, MatchCreateBodyFrontend
 from bracket.models.db.stage_item_inputs import StageItemInputFinal
 from bracket.models.db.tournament import Tournament
 from bracket.models.enums import StageType
@@ -16,68 +16,11 @@ from bracket.sql.matches import (
     sql_create_matches,
     sql_delete_match,
     sql_get_match,
-    sql_update_match,
 )
 from bracket.sql.stage_items import get_stage_item
 from bracket.sql.stages import get_full_tournament_details
 from bracket.sql.validation import validate_match_create
 from bracket.utils.i18n import gettext
-
-
-async def record_match_result(
-    session: AsyncSession, tournament: Tournament, match: Match, body: MatchBody
-) -> None:
-    """
-    Save a match's result and custom timing, and everything that follows from them: the later
-    matches of a knockout bracket, the schedule, and the standings.
-
-    Correcting a knockout result empties the later matches the previous winner had reached, with
-    their results, before the schedule and standings are worked out. The winner's next match can
-    move, when the winner plays elsewhere at the time it was planned for.
-    """
-    graph = TournamentGraph(await get_full_tournament_details(session, tournament.id))
-    stage_item, round_ = graph.locate_round(match.round_id)
-    current_match = graph.match(match.id)
-    is_knockout = stage_item.type is StageType.SINGLE_ELIMINATION
-
-    # Saving 0-0 takes a result back, which is always possible.
-    if body.has_result and not all(
-        isinstance(input_, StageItemInputFinal)
-        for input_ in (current_match.stage_item_input1, current_match.stage_item_input2)
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=gettext("A match can only get a result once both of its teams are known"),
-        )
-
-    if (
-        is_knockout
-        and body.has_result
-        and body.stage_item_input1_score == body.stage_item_input2_score
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=gettext(
-                "A knockout match needs a winner. Enter the score after overtime or the tiebreak."
-            ),
-        )
-
-    timing_changes = (body.custom_duration_minutes, body.custom_margin_minutes) != (
-        current_match.custom_duration_minutes,
-        current_match.custom_margin_minutes,
-    )
-    await sql_update_match(session, match.id, body)
-    graph.update_match(match.id, **body.model_dump())
-
-    if is_knockout:
-        await update_inputs_in_subsequent_elimination_rounds(
-            session, graph, stage_item, round_.id, {match.id}
-        )
-
-    if timing_changes or is_knockout:
-        await schedule_all_matches(session, tournament.id, graph=graph, tournament=tournament)
-
-    await recalculate_ranking_for_stage_item(session, tournament.id, stage_item)
 
 
 async def create_swiss_match(
@@ -150,6 +93,7 @@ async def delete_swiss_match(session: AsyncSession, tournament: Tournament, matc
             detail=gettext("Can only delete matches from draft rounds in Swiss stage items"),
         )
 
+    await discard_match_evidence(session, tournament.id, graph, [graph.match(match.id)])
     await sql_delete_match(session, match.id)
     # Draft rounds don't count towards the standings, so the loaded stage item ranks the same.
     await recalculate_ranking_for_stage_item(session, tournament.id, stage_item)

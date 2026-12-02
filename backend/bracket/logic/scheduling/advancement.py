@@ -7,8 +7,8 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
+from bracket.logic.evidence import has_records
 from bracket.logic.ranking.calculation import get_team_rankings_lookup_for_tournament
-from bracket.models.db.match import is_played
 from bracket.models.db.participation import TournamentTeam
 from bracket.models.db.stage_item_inputs import (
     StageItemInputFinal,
@@ -16,6 +16,7 @@ from bracket.models.db.stage_item_inputs import (
     StageItemInputUpdate,
 )
 from bracket.models.db.stage_tree import StageItemWithRounds, StageWithStageItems
+from bracket.sql.matchzy import TournamentEvidence
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import StageId, StageItemId, StageItemInputId, TeamId, TournamentId
 
@@ -183,10 +184,13 @@ def check_teams_take_one_slot_each(
             )
 
 
-def count_results_in_stage(stage: StageWithStageItems) -> int:
-    """How many matches of the stage have a result, which going back a stage discards."""
+def count_records_in_stage(stage: StageWithStageItems, evidence: TournamentEvidence) -> int:
+    """
+    How many matches of the stage have a result, games, an issued config or statistics, which going
+    back a stage discards.
+    """
     return sum(
-        is_played(match)
+        has_records(match, evidence[match.id])
         for stage_item in stage.stage_items
         for round_ in stage_item.rounds
         for match in round_.matches

@@ -22,6 +22,10 @@ _FIELDS_THAT_KEEP_SLOTS = frozenset(
         "stage_item_input1_score",
         "stage_item_input2_score",
         "scoreless_result",
+        "best_of",
+        "frozen_best_of",
+        "revision",
+        "games",
     }
 )
 

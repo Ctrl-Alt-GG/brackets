@@ -1,6 +1,8 @@
 import {
   cloneElement,
+  useEffect,
   useId,
+  useRef,
   useState,
   type ComponentProps,
   type ReactElement,
@@ -213,6 +215,56 @@ export function Disclosure({
       <summary className="collapse-title">{summary}</summary>
       {opened ? children : null}
     </details>
+  );
+}
+
+/**
+ * A modal dialog of the page itself, in daisyUI's look, open while `open` is. Escape and a click
+ * next to it close it, like its own close button: `onClose` says what closing means.
+ */
+export function Modal({
+  boxClassName,
+  children,
+  closeLabel,
+  labelledBy,
+  onClose,
+  open = true,
+}: {
+  boxClassName?: string;
+  children: ReactNode;
+  /** The name of the backdrop's close button, which only the pointer uses. */
+  closeLabel: string;
+  /** The id of the dialog's heading. */
+  labelledBy?: string;
+  onClose: () => void;
+  open?: boolean;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (open) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [open]);
+
+  return (
+    <dialog
+      aria-labelledby={labelledBy}
+      className="modal"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      ref={dialog}
+    >
+      <div className={cx('modal-box', boxClassName)}>{children}</div>
+      {/* daisyUI's backdrop: a click next to the dialog closes it too. The keyboard has Escape
+          and the dialog's own buttons, so this one is left out of the tab order. */}
+      <form className="modal-backdrop" method="dialog">
+        <button aria-hidden="true" onClick={onClose} tabIndex={-1} type="submit">
+          {closeLabel}
+        </button>
+      </form>
+    </dialog>
   );
 }
 

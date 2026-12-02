@@ -72,9 +72,6 @@ msgstr "Egy versenynek legalább egy pontozásra szüksége van"
 msgid "Only a draft Swiss round can be regenerated"
 msgstr "Csak svájci rendszerű piszkozat forduló generálható újra"
 
-msgid "Clear the draft's results before regenerating its pairings"
-msgstr "A párosítás újragenerálása előtt töröld a piszkozat eredményeit"
-
 msgid "No replacement pairings are available. The draft was kept."
 msgstr "Nincs más lehetséges párosítás. A piszkozat megmaradt."
 
@@ -128,13 +125,6 @@ msgstr " és "
 
 msgid "Number of teams invalid, should be one of {counts}"
 msgstr "Érvénytelen csapatszám, ezek egyike lehet: {counts}"
-
-msgid ""
-"Clear this team's match results in Rounds before changing its slot. Recorded results must stay "
-"with the teams that played them."
-msgstr ""
-"A pozíció módosítása előtt töröld a csapat meccseredményeit a Fordulóknál. A rögzített "
-"eredményeknek azoknál a csapatoknál kell maradniuk, amelyek lejátszották őket."
 
 msgid "{items} takes teams from this stage item and already has results. Delete it first."
 msgstr "{items} ebből a szakaszelemből kap csapatokat, és már vannak eredményei. Előbb azt töröld."
@@ -413,14 +403,6 @@ msgid_plural "Could not delete ranking since it's used by {count} stage items"
 msgstr[0] "A pontozás nem törölhető, mert {count} szakaszelem használja"
 msgstr[1] "A pontozás nem törölhető, mert {count} szakaszelem használja"
 
-msgid "Going back discards the {count} result of {stage}. Confirm that it can be discarded."
-msgid_plural ""
-"Going back discards the {count} results of {stage}. Confirm that they can be discarded."
-msgstr[0] ""
-"Visszalépéskor elvész {count} eredmény ebből a szakaszból: {stage}. Erősítsd meg, hogy elvethető."
-msgstr[1] ""
-"Visszalépéskor elvész {count} eredmény ebből a szakaszból: {stage}. Erősítsd meg, hogy elvethetők."
-
 msgid "Enter at least {count} character"
 msgid_plural "Enter at least {count} characters"
 msgstr[0] "Legalább {count} karaktert adj meg"
@@ -599,3 +581,285 @@ msgid ""
 msgstr ""
 "Több játékost is így hívnak: {name}. Őt a Csapatok és játékosok oldalon add a csapathoz, ahol "
 "kiválaszthatod, melyikük az."
+
+msgid "A SteamID is in the list more than once"
+msgstr "Egy SteamID többször is szerepel a listában"
+
+msgid "A best of {best_of} needs at least {best_of} maps in the pool, which has {count}."
+msgstr ""
+"Egy best of {best_of} sorozathoz legalább {best_of} pálya kell a pályakészletben, amelyben most "
+"{count} van."
+
+msgid "A knockout game needs a winner. Enter the score after overtime or the tiebreak."
+msgstr ""
+"Egy kieséses játéknak kell győztes. A hosszabbítás vagy a döntő játék utáni eredményt vidd fel."
+
+msgid "A knockout series has an odd number of games"
+msgstr "Egy kieséses sorozat páratlan számú játékból áll"
+
+msgid "A map can be in the pool once"
+msgstr "Egy pálya csak egyszer lehet a pályakészletben"
+
+msgid "A player is listed for both teams."
+msgstr "Egy játékos mindkét csapatnál szerepel."
+
+msgid ""
+"A profile link with a custom name doesn't show the account. Copy the SteamID64 from the profile "
+"instead."
+msgstr "Az egyéni nevű profillinkből nem derül ki a fiók. Másold ki inkább a profil SteamID64-ét."
+
+msgid "A statistics file has at most {count} rows of players"
+msgstr "Egy statisztikafájlban legfeljebb {count} játékossor lehet"
+
+msgid ""
+"A walkover is a win in games: give the winner more games than the loser, and at most {best_of}."
+msgstr ""
+"A játék nélküli győzelem is megnyert játékokban értendő: a győztes kapjon több játékot, mint a "
+"vesztes, és legfeljebb {best_of} játékot."
+
+msgid "Both teams of the match have to be known."
+msgstr "A meccs mindkét csapatának ismertnek kell lennie."
+
+msgid "Choose the maps of the pool in the tournament's settings."
+msgstr "Válaszd ki a pályakészlet pályáit a verseny beállításainál."
+
+msgid "Clear the draft's results and games before regenerating its pairings"
+msgstr "A párosítás újragenerálása előtt töröld a piszkozat eredményeit és játékait"
+
+msgid ""
+"Clear this team's match results, games and server configs in Rounds before changing its slot. They"
+" must stay with the teams that played them."
+msgstr ""
+"A pozíció módosítása előtt töröld a csapat meccseredményeit, játékait és szerverkonfigjait a "
+"Fordulóknál. Ezeknek azoknál a csapatoknál kell maradniuk, amelyek játszották őket."
+
+msgid "Config {run_id} is for a best of {best_of}, so it has no game {number}."
+msgstr ""
+"Ez a konfig ({run_id}) best of {best_of} sorozathoz készült, így nincs ilyen játéka: {number}."
+
+msgid "Enable MatchZy in the tournament's settings first."
+msgstr "Előbb kapcsold be a MatchZy-t a verseny beállításainál."
+
+msgid "Enter a SteamID64, a steamcommunity.com/profiles/ link, a STEAM_0:… id or a [U:1:…] id"
+msgstr ""
+"Adj meg egy SteamID64-et, egy steamcommunity.com/profiles/ linket, egy STEAM_0:… vagy egy [U:1:…] "
+"azonosítót"
+
+msgid ""
+"Game {number} already has the statistics of another file. Organizers can replace them with the "
+"game's score."
+msgstr ""
+"Ennek a játéknak már egy másik fájl statisztikája van: {number}. A szervezők a játék eredményével "
+"együtt lecserélhetik."
+
+msgid ""
+"Game {number} is confirmed already, so only organizers add its statistics: with the game's score."
+msgstr ""
+"Ennek a játéknak már rögzítették az eredményét: {number}. A statisztikáját csak a szervezők "
+"adhatják hozzá, a játék eredményével együtt."
+
+msgid "Game {number} has no statistics."
+msgstr "Ennek a játéknak nincs statisztikája: {number}."
+
+msgid "Games are confirmed in order. Enter game {number} first."
+msgstr "A játékokat sorrendben kell rögzíteni. Előbb ezt vidd fel: {number}. játék."
+
+msgid "Line {line}: {problem}"
+msgstr "{line}. sor: {problem}"
+
+msgid "MatchZy can't be enabled on this server: its operator hasn't set MATCHZY_KEY_SECRET."
+msgstr ""
+"Ezen a szerveren nem kapcsolható be a MatchZy: az üzemeltetője nem állította be a "
+"MATCHZY_KEY_SECRET-et."
+
+msgid "MatchZy is disabled for this tournament, so it takes no statistics files."
+msgstr "Ennél a versenynél ki van kapcsolva a MatchZy, ezért nem fogad statisztikafájlokat."
+
+msgid ""
+"MatchZy keeps only letters, digits, spaces, \"_\" and \"-\" of team names, which leaves nothing of"
+" {team}. Rename the team."
+msgstr ""
+"A MatchZy a csapatnevekből csak a betűket, a számjegyeket, a szóközöket, a „_” és a „-” jelet "
+"tartja meg, így ebből a névből semmi sem marad: {team}. Nevezd át a csapatot."
+
+msgid ""
+"MatchZy keeps only letters, digits, spaces, \"_\" and \"-\" of team names, which makes {team1} and"
+" {team2} the same: {label}. Rename one of them."
+msgstr ""
+"A MatchZy a csapatnevekből csak a betűket, a számjegyeket, a szóközöket, a „_” és a „-” jelet "
+"tartja meg, így ez a két csapat ugyanazt a nevet kapná: {team1} és {team2}, mindkettő {label}. "
+"Nevezd át valamelyiket."
+
+msgid "MatchZy needs a stage item scored per game."
+msgstr "A MatchZy-hez játékonkénti pontozású szakaszelem kell."
+
+msgid "Only the current config of a tournament with MatchZy enabled can be loaded"
+msgstr ""
+"Csak az aktuális konfig tölthető be, és csak akkor, ha a versenynél be van kapcsolva a MatchZy"
+
+msgid "Only the last confirmed game, game {number}, can be taken back."
+msgstr "Csak az utolsó rögzített játék vonható vissza: {number}. játék."
+
+msgid "Players of {team} without a SteamID can't join the server: {players}."
+msgstr ""
+"{team}: ezek a játékosok nem tudnak csatlakozni a szerverhez, mert nincs SteamID-juk: {players}."
+
+msgid "Publish the round first."
+msgstr "Előbb tedd közzé a fordulót."
+
+msgid "Row {row} has {count} values, while the header has {columns} columns"
+msgstr "{row}. sor: {count} érték van benne, a fejlécben viszont {columns} oszlop"
+
+msgid "Row {row} isn't valid CSV"
+msgstr "{row}. sor: nem érvényes CSV"
+
+msgid "The file has no players: only bots, or no rows at all"
+msgstr "A fájlban nincs játékos: csak botok, vagy egyetlen sor sincs"
+
+msgid "The file is empty"
+msgstr "A fájl üres"
+
+msgid "The file is larger than the {size} KiB a statistics file can be."
+msgstr "A fájl nagyobb a statisztikafájlok {size} KiB-os méretkorlátjánál."
+
+msgid "The file isn't UTF-8 text"
+msgstr "A fájl nem UTF-8 kódolású szöveg"
+
+msgid "The lineups or the MatchZy settings changed since this was reviewed. Review the match again."
+msgstr ""
+"Az átnézés óta megváltozott a csapatok összeállítása vagy a MatchZy beállítása. Nézd át újra a "
+"meccset."
+
+msgid "The match has a config already. Replace it to issue the new one: the old one stops working."
+msgstr ""
+"A meccsnek már van konfigja. Cseréld le, ha az újat akarod kiadni: a régi ezután nem működik."
+
+msgid "The match has a result or confirmed games already. Correct them instead."
+msgstr "A meccsnek már van eredménye vagy rögzített játéka. Inkább azokat javítsd."
+
+msgid "The player of row {row} is in the file twice"
+msgstr "{row}. sor: ez a játékos kétszer szerepel a fájlban"
+
+msgid ""
+"The pool has as many maps as the series, so there is no veto: the maps are played in the pool's "
+"order."
+msgstr ""
+"A pályakészletben annyi pálya van, ahány játékból a sorozat áll, így nincs vétó: a pályák a "
+"készlet sorrendjében következnek."
+
+msgid "The request is larger than the {size} KiB this accepts."
+msgstr "A kérés nagyobb az itt elfogadott {size} KiB-nál."
+
+msgid "The rows of a statistics file are of one map of one match"
+msgstr "Egy statisztikafájl minden sora ugyanannak a meccsnek ugyanarról a pályájáról szól"
+
+msgid "The series was decided after game {number}, so game {game} doesn't count."
+msgstr "A sorozat {number} játék után eldőlt, így ez a játék már nem számít: {game}."
+
+msgid "The series was decided after game {number}, so no further game counts."
+msgstr "A sorozat {number} játék után eldőlt, így további játék már nem számít."
+
+msgid "These columns are there twice: {columns}"
+msgstr "Ezek az oszlopok kétszer szerepelnek: {columns}"
+
+msgid "This SteamID belongs to another player"
+msgstr "Ez a SteamID egy másik játékosé"
+
+msgid "This change takes back more than this result. Review what it discards, then confirm it."
+msgstr ""
+"Ez a módosítás többet is visszavon, nem csak ezt az eredményt. Nézd át, mi vész el, aztán erősítsd"
+" meg."
+
+msgid "This file is of config {run_id}, which was replaced or retired. Its games don't count."
+msgstr ""
+"Ez a fájl egy lecserélt vagy visszavont konfighoz tartozik ({run_id}). A játékai nem számítanak."
+
+msgid ""
+"This file is of game {number} of config {run_id}, not of game {game} of this match's current "
+"config."
+msgstr ""
+"Ez a fájl máshová tartozik ({run_id}. konfig, {number}. játék), nem ennek a meccsnek az aktuális "
+"konfigjához ({game}. játék)."
+
+msgid "This file is of match {run_id}, for which this tournament issued no config."
+msgstr ""
+"Ez a fájl egy olyan meccshez tartozik ({run_id}), amelyhez ez a verseny nem adott ki konfigot."
+
+msgid "This isn't a MatchZy statistics file: it lacks the columns {columns}"
+msgstr "Ez nem MatchZy-statisztikafájl, mert hiányoznak belőle ezek az oszlopok: {columns}"
+
+msgid "This isn't the id of a player's Steam account"
+msgstr "Ez nem egy játékos Steam-fiókjának azonosítója"
+
+msgid "This key can't do that"
+msgstr "Ezzel a kulccsal ez nem lehetséges"
+
+msgid "This match has no config with that id"
+msgstr "Ennek a meccsnek nincs ilyen azonosítójú konfigja"
+
+msgid "This match has no confirmed games."
+msgstr "Ennek a meccsnek nincs rögzített játéka."
+
+msgid "This match is a best of {best_of}, so it has no game {number}."
+msgstr "Ez a meccs best of {best_of}, így nincs ilyen játéka: {number}."
+
+msgid ""
+"This match is being played as a best of {best_of}, so its length stays. Take back its result and "
+"games, and retire its config, to change it."
+msgstr ""
+"Ez a meccs best of {best_of} sorozatként zajlik, ezért a hossza marad. A módosításhoz vond vissza "
+"az eredményét és a játékait, és a konfigját is."
+
+msgid "This match takes its result from its games. Enter its games, or award a walkover."
+msgstr ""
+"Ennek a meccsnek a játékaiból adódik az eredménye. Vidd fel a játékait, vagy adj játék nélküli "
+"győzelmet."
+
+msgid "This match was awarded as a walkover. Take the award back to enter its games."
+msgstr "Ez a meccs játék nélküli győzelemmel dőlt el. A játékai felviteléhez előbb vond vissza."
+
+msgid "This match was changed in the meantime. Review its current state, then save again."
+msgstr "Ezt a meccset közben módosították. Nézd át a mostani állapotát, aztán mentsd újra."
+
+msgid ""
+"This stage item's matches get their score directly. Switch it to scoring per game to enter games."
+msgstr ""
+"Ennek a szakaszelemnek a meccseire közvetlenül kerül az eredmény. A játékok felviteléhez állítsd "
+"játékonkénti pontozásra."
+
+msgid ""
+"This stage item's matches have been played or prepared, so they keep how they are scored. Score a "
+"new stage the other way."
+msgstr ""
+"Ennek a szakaszelemnek a meccsei már zajlottak vagy elő vannak készítve, ezért marad a pontozásuk "
+"módja. Egy új szakaszt pontozz a másik módon."
+
+msgid "Wingman is played with at most two players per team"
+msgstr "A Wingman csapatonként legfeljebb két játékossal megy"
+
+msgid "steamid64 in row {row} isn't the id of a player's Steam account"
+msgstr "{row}. sor: a steamid64 nem egy játékos Steam-fiókjának azonosítója"
+
+msgid "{column} in row {row} is out of range: {value}"
+msgstr "{row}. sor, {column} oszlop: az érték nincs a megengedett tartományban: {value}"
+
+msgid "{column} in row {row} isn't a whole number"
+msgstr "{row}. sor, {column} oszlop: nem egész szám"
+
+msgid ""
+"Going back discards what {count} match of {stage} recorded: its result, games and server config. "
+"Confirm that it can be discarded."
+msgid_plural ""
+"Going back discards what {count} matches of {stage} recorded: their results, games and server "
+"configs. Confirm that they can be discarded."
+msgstr[0] ""
+"Visszalépéskor elvész, amit {count} meccs rögzített ebben a szakaszban ({stage}): az eredménye, a "
+"játékai és a szerverkonfigja. Erősítsd meg, hogy elvethető."
+msgstr[1] ""
+"Visszalépéskor elvész, amit {count} meccs rögzített ebben a szakaszban ({stage}): az eredményeik, "
+"a játékaik és a szerverkonfigjaik. Erősítsd meg, hogy elvethetők."
+
+msgid "{team} has {count} player with a SteamID, and needs {needed}."
+msgid_plural "{team} has {count} players with a SteamID, and needs {needed}."
+msgstr[0] "{team}: {count} játékosnak van SteamID-ja, de {needed} kell."
+msgstr[1] "{team}: {count} játékosnak van SteamID-ja, de {needed} kell."

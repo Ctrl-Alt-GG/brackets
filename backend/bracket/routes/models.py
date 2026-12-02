@@ -1,11 +1,24 @@
+from typing import Any
+
 from bracket.models.db.match import Match
+from bracket.models.db.matchzy import (
+    MatchScoreboard,
+    MatchZyCommand,
+    MatchZyPreparation,
+    MatchZyRun,
+    MatchZyServerKey,
+    MatchZySettings,
+    PlayerLeaderboard,
+    SavedStatistics,
+    StatsFileProblem,
+)
 from bracket.models.db.organizer import Organizer
 from bracket.models.db.participation import (
     TournamentPlayer,
     TournamentTeam,
     TournamentTeamWithPlayers,
 )
-from bracket.models.db.player import Player
+from bracket.models.db.player import PlayerWithSteamId
 from bracket.models.db.ranking import Ranking
 from bracket.models.db.shared import ApiModel
 from bracket.models.db.stage_item_inputs import (
@@ -23,11 +36,34 @@ from bracket.models.db.tournament_details import (
     TournamentWorkspace,
 )
 from bracket.models.db.user import Token, UserPublic
+from bracket.models.problems import Problem
+from bracket.models.series import ImpactProblem, MatchSeries, StaleRevisionProblem
 from bracket.utils.id_types import StageId, StageItemId
 
 
 class SuccessResponse(ApiModel):
     success: bool = True
+
+
+class ProblemResponse(ApiModel):
+    """A refusal that clients act on: see `bracket.models.problems`."""
+
+    detail: Problem
+
+
+class ResultConflictResponse(ApiModel):
+    """The match changed since the edit, or the edit has consequences to agree to first."""
+
+    detail: ImpactProblem | StaleRevisionProblem
+
+
+RESULT_CONFLICTS: dict[int | str, dict[str, Any]] = {409: {"model": ResultConflictResponse}}
+
+
+class StatsProblemResponse(ApiModel):
+    """A statistics file that can't be read, or that its game can't take."""
+
+    detail: StatsFileProblem | Problem
 
 
 class DataResponse[DataT](ApiModel):
@@ -58,11 +94,11 @@ class TournamentAccessResponse(DataResponse[TournamentAccess]):
     pass
 
 
-class PlayersResponse(DataResponse[list[Player]]):
+class PlayersResponse(DataResponse[list[PlayerWithSteamId]]):
     pass
 
 
-class SinglePlayerResponse(DataResponse[Player]):
+class SinglePlayerResponse(DataResponse[PlayerWithSteamId]):
     pass
 
 
@@ -80,6 +116,42 @@ class StagesWithStageItemsResponse(DataResponse[list[StageWithStageItems]]):
 
 
 class SingleMatchResponse(DataResponse[Match]):
+    pass
+
+
+class MatchSeriesResponse(DataResponse[MatchSeries]):
+    pass
+
+
+class MatchZySettingsResponse(DataResponse[MatchZySettings]):
+    pass
+
+
+class MatchZyServerKeyResponse(DataResponse[MatchZyServerKey]):
+    pass
+
+
+class MatchZyPreparationResponse(DataResponse[MatchZyPreparation]):
+    pass
+
+
+class MatchZyRunResponse(DataResponse[MatchZyRun]):
+    pass
+
+
+class MatchZyCommandResponse(DataResponse[MatchZyCommand]):
+    pass
+
+
+class SavedStatisticsResponse(DataResponse[SavedStatistics]):
+    pass
+
+
+class MatchScoreboardResponse(DataResponse[MatchScoreboard]):
+    pass
+
+
+class PlayerLeaderboardResponse(DataResponse[PlayerLeaderboard]):
     pass
 
 

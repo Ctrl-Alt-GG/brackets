@@ -6,7 +6,7 @@ import { NavLink } from 'react-router';
 import * as OpenApi from '../../openapi';
 import { TournamentStatusBadge } from '../components/tournament-status-badge';
 import { tournamentDateLabel } from '../format';
-import { hasBracketView, isBracket } from '../matches';
+import { hasBracketView, hasPlayerStatistics, isBracket } from '../matches';
 import { tournamentLogoUrl } from '../urls';
 import { cx } from '../utils';
 
@@ -28,6 +28,9 @@ export function detailsTabs(
       ? [{ label: t('tournament.bracket'), to: `${publicPath}/bracket` }]
       : []),
     { label: t('tournament.teams'), to: `${publicPath}/teams` },
+    ...(hasPlayerStatistics(stages)
+      ? [{ label: t('tournament.stats'), to: `${publicPath}/stats` }]
+      : []),
   ];
 }
 

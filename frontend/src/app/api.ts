@@ -147,6 +147,7 @@ async function fetchDetailsBundle(
     availableInputs: {},
     canManage: access?.data.data.can_manage ?? false,
     conflicts: [],
+    matchzy: { enabled: false, runs: {} },
     nextStageRankings: {},
     players,
     rankings,

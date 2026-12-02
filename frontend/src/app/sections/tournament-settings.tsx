@@ -3,7 +3,6 @@ import { useMutation } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
 import { useRef } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { toast } from 'sonner';
 
 import { useSavedForm } from '../saved-form';
 import * as OpenApi from '../../openapi';
@@ -23,7 +22,9 @@ import { toDateTimeLocal } from '../format';
 import { normalizeDashboardEndpoint, publicTournamentPath, tournamentLogoUrl } from '../urls';
 import { zDetailsLink, zLocalDateTime } from '../forms';
 import { useOrganizerTranslation } from '../organizer-locales';
+import { copyText, saveFile } from '../share';
 import { CheckboxField, Field, SaveButton, Surface, SurfaceHeading } from '../ui';
+import { MatchZySettingsSection } from './matchzy-settings';
 import { OrganizersSection, useOrganizers } from './tournament-organizers';
 
 const tournamentSettingsSchema = zTournamentBody.extend({
@@ -143,25 +144,14 @@ function DetailsLink({ tournament }: { tournament: OpenApi.Tournament }) {
   const detailsUrl = new URL(publicTournamentPath(tournament), window.location.origin).href;
   const qrCode = useRef<SVGSVGElement>(null);
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(detailsUrl);
-      toast.success(t('settings.linkCopied'));
-    } catch {
-      toast.error(t('settings.copyFailed'));
-    }
-  };
-
   // An SVG file, which prints sharp at any size.
   const download = () => {
     if (!qrCode.current) return;
     const svg = new XMLSerializer().serializeToString(qrCode.current);
-    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-    const link = document.createElement('a');
-    link.download = t('settings.qrCodeFile', { name: tournament.name });
-    link.href = url;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveFile(
+      new Blob([svg], { type: 'image/svg+xml' }),
+      t('settings.qrCodeFile', { name: tournament.name }),
+    );
   };
 
   return (
@@ -171,7 +161,11 @@ function DetailsLink({ tournament }: { tournament: OpenApi.Tournament }) {
         <Link className="link break-all text-sm" to={publicTournamentPath(tournament)}>
           {detailsUrl}
         </Link>
-        <button className="btn btn-soft btn-sm" onClick={() => void copy()} type="button">
+        <button
+          className="btn btn-soft btn-sm"
+          onClick={() => void copyText(detailsUrl, t('settings.linkCopied'))}
+          type="button"
+        >
           {t('settings.copyLink')}
         </button>
       </div>
@@ -218,10 +212,15 @@ export function SettingsSection({ bundle }: { bundle: TournamentBundle }) {
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[1fr_0.8fr]">
-      <Surface>
-        <SurfaceHeading title={t('settings.title')} />
-        <TournamentSettingsForm tournament={tournament} />
-      </Surface>
+      <div className="space-y-6">
+        <Surface>
+          <SurfaceHeading title={t('settings.title')} />
+          <TournamentSettingsForm tournament={tournament} />
+        </Surface>
+        <Surface>
+          <MatchZySettingsSection tournamentId={tournament.id} />
+        </Surface>
+      </div>
 
       <Surface>
         <SurfaceHeading title={t('settings.statusAndSharing')} />

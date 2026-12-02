@@ -1,0 +1,553 @@
+/*
+ * Where organizers enter a series game by game: each game's final score, and its MatchZy
+ * statistics file. A game server can send the file itself, before the score is in. The series'
+ * result follows from the games, as the API works it out.
+ */
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+
+import * as OpenApi from '../../openapi';
+import {
+  confirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostMutation,
+  removeMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteMutation,
+  retractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteMutation,
+  saveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutMutation,
+  updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutMutation,
+  updateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutMutation,
+} from '../../openapi/@tanstack/react-query.gen';
+import { zMatchGameBody } from '../../openapi/zod.gen';
+import { confirm } from '../confirm';
+import { getErrorMessage, getProblem } from '../errors';
+import { hasTeam, isBracket, seriesLength, seriesLengths, seriesState } from '../matches';
+import { organizerT, useOrganizerTranslation } from '../organizer-locales';
+import { acknowledgeInBody, acknowledgeInQuery, withImpactReview } from '../result-review';
+import { useSavedForm } from '../saved-form';
+import { Disclosure, SaveButton } from '../ui';
+import { MatchZyPanel } from './matchzy-panel';
+
+type Match = OpenApi.MatchWithDetails | OpenApi.MatchWithDetailsDefinitive;
+
+export type SeriesContext = {
+  label1: string;
+  label2: string;
+  match: Match;
+  matchzy: OpenApi.MatchZyWorkspace;
+  stageItem: OpenApi.StageItemWithRounds;
+  tournamentId: number;
+};
+
+function gameSchema(knockout: boolean) {
+  return z
+    .object({
+      map_name: z.string().trim().max(64),
+      score1: zMatchGameBody.shape.score1,
+      score2: zMatchGameBody.shape.score2,
+    })
+    .refine((game) => !knockout || game.score1 !== game.score2, {
+      error: () => organizerT('series.knockoutNeedsWinner'),
+      path: ['score2'],
+    });
+}
+
+type GameValues = z.input<ReturnType<typeof gameSchema>>;
+
+/** Whether a game has statistics: a confirmed game says so, the next one's may have arrived. */
+function hasStatistics(context: SeriesContext, number: number, game?: OpenApi.MatchGame) {
+  const run = context.matchzy.runs[String(context.match.id)];
+  return game?.has_stats ?? run?.games_with_stats.includes(number) ?? false;
+}
+
+/** A game's score and map, to confirm the next game or correct one, with its statistics. */
+function GameForm({
+  context,
+  game,
+  number,
+}: {
+  context: SeriesContext;
+  /** The confirmed game. Without one, the form confirms the next game. */
+  game?: OpenApi.MatchGame;
+  number: number;
+}) {
+  const { t } = useOrganizerTranslation();
+  const { label1, label2, match, tournamentId } = context;
+  const knockout = isBracket(context.stageItem);
+  const withStatistics = hasStatistics(context, number, game);
+  const values: GameValues = {
+    map_name: game?.map_name ?? '',
+    score1: game?.score1 ?? 0,
+    score2: game?.score2 ?? 0,
+  };
+  // The form follows the server. The next game's is replaced by a fresh one once it is saved.
+  const form = useSavedForm({ resolver: zodResolver(gameSchema(knockout)), values });
+  const [file, setFile] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const path = { game_number: number, match_id: match.id, tournament_id: tournamentId };
+  const saved = { successMessage: t('series.gameSaved', { number }) };
+
+  const saveOptions =
+    saveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutMutation();
+  const saveGame = useMutation({
+    ...form.saveCallbacks,
+    ...saveOptions,
+    mutationFn: withImpactReview(saveOptions.mutationFn, acknowledgeInBody),
+    meta: saved,
+  });
+  const confirmOptions =
+    confirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostMutation();
+  const confirmGame = useMutation({
+    ...form.saveCallbacks,
+    ...confirmOptions,
+    mutationFn: withImpactReview(confirmOptions.mutationFn, acknowledgeInBody),
+    meta: saved,
+    onSuccess: () => {
+      form.saveCallbacks.onSuccess();
+      // The file is the game's statistics now: another one is chosen afresh.
+      setFile(null);
+      if (fileInput.current) fileInput.current.value = '';
+    },
+  });
+  const busy = saveGame.isPending || confirmGame.isPending;
+  const fileProblem = getProblem(confirmGame.error);
+
+  const submit = async (entered: GameValues) => {
+    const score = {
+      expected_revision: match.revision,
+      map_name: entered.map_name.trim() || null,
+      score1: entered.score1,
+      score2: entered.score2,
+    };
+    if (file == null) {
+      saveGame.mutate({ body: score, path });
+      return;
+    }
+    // A file chosen for a game with statistics replaces them, once the organizer agrees.
+    if (
+      withStatistics &&
+      !(await confirm({
+        confirmLabel: t('series.replaceStatistics'),
+        destructive: true,
+        message: t('series.replaceStatisticsQuestion', { number }),
+      }))
+    ) {
+      return;
+    }
+    confirmGame.mutate({ body: { ...score, file, replace: withStatistics }, path });
+  };
+
+  const fieldsDisabled =
+    busy || !hasTeam(match.stage_item_input1) || !hasTeam(match.stage_item_input2);
+  // Files belong to the match's current config, and are only taken while MatchZy is on.
+  const offersFiles = context.matchzy.enabled && context.matchzy.runs[String(match.id)] != null;
+  const scoreError = form.formState.errors.score2?.message ?? form.formState.errors.score1?.message;
+
+  return (
+    <form
+      className="space-y-2 rounded-field bg-base-100/50 px-2 py-2 sm:px-3"
+      onSubmit={form.handleSubmit(submit)}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="text-sm font-semibold">
+          {t('series.game', { number })}
+          {withStatistics ? (
+            <span className="badge badge-soft badge-success badge-xs ml-2">
+              {t('series.hasStatistics')}
+            </span>
+          ) : null}
+        </span>
+        {/* A team and its score per line on phones. Wider, it reads like a result:
+            "Alpha 13 – 7 Bravo". */}
+        <div className="grid min-w-0 basis-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:flex sm:flex-1 sm:basis-auto">
+          <span className="truncate text-sm sm:min-w-0 sm:flex-1 sm:text-right">{label1}</span>
+          <input
+            aria-label={t('score.scoreOf', { team: label1 })}
+            className="input input-sm w-14 shrink-0 text-center"
+            disabled={fieldsDisabled}
+            max={1000}
+            min={0}
+            required
+            type="number"
+            {...form.register('score1', { valueAsNumber: true })}
+          />
+          <span aria-hidden="true" className="hidden sm:inline">
+            –
+          </span>
+          <span className="truncate text-sm sm:order-last sm:min-w-0 sm:flex-1">{label2}</span>
+          <input
+            aria-label={t('score.scoreOf', { team: label2 })}
+            className="input input-sm w-14 shrink-0 text-center"
+            disabled={fieldsDisabled}
+            max={1000}
+            min={0}
+            required
+            type="number"
+            {...form.register('score2', { valueAsNumber: true })}
+          />
+        </div>
+        <input
+          aria-label={t('series.mapName')}
+          className="input input-sm w-full sm:w-32"
+          disabled={fieldsDisabled}
+          placeholder={t('series.mapName')}
+          {...form.register('map_name')}
+        />
+      </div>
+      {offersFiles ? (
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-base-content/70">
+            {withStatistics ? t('series.replaceFile') : t('series.file')}
+          </span>
+          <input
+            accept=".csv,text/csv"
+            className="file-input file-input-sm w-full sm:w-auto"
+            disabled={fieldsDisabled}
+            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            ref={fileInput}
+            type="file"
+          />
+        </label>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <SaveButton
+          className="btn-sm"
+          dirty={!game || form.formState.isDirty || file != null}
+          disabled={fieldsDisabled}
+        >
+          {busy ? t('common.saving') : t('series.saveGame')}
+        </SaveButton>
+        <GameActions
+          context={context}
+          game={game}
+          number={number}
+          withStatistics={withStatistics}
+        />
+      </div>
+      {scoreError ? (
+        <p className="text-xs text-error" role="alert">
+          {scoreError}
+        </p>
+      ) : null}
+      {fileProblem &&
+      (fileProblem.code === 'invalid_stats_file' || fileProblem.code === 'file_too_large') ? (
+        <p className="text-xs text-error" role="alert">
+          {t('series.fileProblem', { message: getErrorMessage(confirmGame.error) })}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+/** Taking back the last confirmed game, or a game's statistics. */
+function GameActions({
+  context,
+  game,
+  number,
+  withStatistics,
+}: {
+  context: SeriesContext;
+  /** The confirmed game, if it is one. */
+  game?: OpenApi.MatchGame;
+  number: number;
+  withStatistics: boolean;
+}) {
+  const { t } = useOrganizerTranslation();
+  const { match, tournamentId } = context;
+  const path = { game_number: number, match_id: match.id, tournament_id: tournamentId };
+  const isLast = game != null && match.games.at(-1)?.game_number === number;
+  const retractOptions =
+    retractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteMutation();
+  const retract = useMutation({
+    ...retractOptions,
+    mutationFn: withImpactReview(retractOptions.mutationFn, acknowledgeInQuery),
+    meta: { successMessage: t('series.gameTakenBack', { number }) },
+  });
+  const removeStatistics = useMutation({
+    ...removeMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteMutation(),
+    meta: { successMessage: t('series.statisticsRemoved', { number }) },
+  });
+
+  return (
+    <>
+      {isLast ? (
+        <button
+          className="btn btn-ghost btn-sm"
+          disabled={retract.isPending}
+          onClick={async () => {
+            if (
+              await confirm({
+                confirmLabel: t('series.takeBack'),
+                destructive: true,
+                message: t('series.takeBackQuestion', { number }),
+              })
+            ) {
+              retract.mutate({ path, query: { expected_revision: match.revision } });
+            }
+          }}
+          type="button"
+        >
+          {t('series.takeBack')}
+        </button>
+      ) : null}
+      {withStatistics ? (
+        <button
+          className="btn btn-ghost btn-sm"
+          disabled={removeStatistics.isPending}
+          onClick={async () => {
+            if (
+              await confirm({
+                confirmLabel: t('series.removeStatistics'),
+                destructive: true,
+                message: t('series.removeStatisticsQuestion', { number }),
+              })
+            ) {
+              removeStatistics.mutate({ path, query: { expected_revision: match.revision } });
+            }
+          }}
+          type="button"
+        >
+          {t('series.removeStatistics')}
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+/** A walkover is a win in games, which the series has room for. */
+function walkoverSchema(bestOf: number) {
+  return z
+    .object({
+      loserGames: z.int().min(0),
+      winner: z.union([z.literal(1), z.literal(2)]),
+      winnerGames: z.int(),
+    })
+    .refine(({ loserGames, winnerGames }) => loserGames < winnerGames && winnerGames <= bestOf, {
+      error: () => organizerT('series.walkoverGames', { bestOf }),
+      path: ['winnerGames'],
+    });
+}
+
+/** A result awarded without playing, in games won. */
+function WalkoverForm({ context, bestOf }: { bestOf: number; context: SeriesContext }) {
+  const { t } = useOrganizerTranslation();
+  const { label1, label2, match, tournamentId } = context;
+  const form = useForm({
+    defaultValues: { loserGames: 0, winner: 1 as 1 | 2, winnerGames: Math.floor(bestOf / 2) + 1 },
+    resolver: zodResolver(walkoverSchema(bestOf)),
+  });
+  const winner = useWatch({ control: form.control, name: 'winner' });
+  const options = updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutMutation();
+  const award = useMutation({
+    ...options,
+    mutationFn: withImpactReview(options.mutationFn, acknowledgeInBody),
+    meta: { successMessage: t('series.walkoverAwarded', { team: winner === 1 ? label1 : label2 }) },
+  });
+  const error = form.formState.errors.winnerGames?.message;
+
+  return (
+    <form
+      className="collapse-content space-y-3"
+      onSubmit={form.handleSubmit((entered) =>
+        award.mutate({
+          body: {
+            custom_duration_minutes: match.custom_duration_minutes,
+            custom_margin_minutes: match.custom_margin_minutes,
+            expected_revision: match.revision,
+            intent: 'walkover',
+            stage_item_input1_score:
+              entered.winner === 1 ? entered.winnerGames : entered.loserGames,
+            stage_item_input2_score:
+              entered.winner === 1 ? entered.loserGames : entered.winnerGames,
+          },
+          path: { match_id: match.id, tournament_id: tournamentId },
+        }),
+      )}
+    >
+      <p className="text-sm text-base-content/70">{t('series.walkoverHelp')}</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="fieldset">
+          <span className="fieldset-legend">{t('series.walkoverWinner')}</span>
+          <select
+            className="select select-sm w-auto"
+            {...form.register('winner', { valueAsNumber: true })}
+          >
+            <option value={1}>{label1}</option>
+            <option value={2}>{label2}</option>
+          </select>
+        </label>
+        <label className="fieldset">
+          <span className="fieldset-legend">{t('series.winnerGames')}</span>
+          <input
+            className="input input-sm w-20"
+            max={bestOf}
+            min={1}
+            type="number"
+            {...form.register('winnerGames', { valueAsNumber: true })}
+          />
+        </label>
+        <label className="fieldset">
+          <span className="fieldset-legend">{t('series.loserGames')}</span>
+          <input
+            className="input input-sm w-20"
+            max={bestOf - 1}
+            min={0}
+            type="number"
+            {...form.register('loserGames', { valueAsNumber: true })}
+          />
+        </label>
+        <button className="btn btn-sm btn-soft" disabled={award.isPending} type="submit">
+          {t('series.award')}
+        </button>
+      </div>
+      {error ? (
+        <p className="text-xs text-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+/** The match's own series length, until play starts in it. */
+function SeriesLength({ context, locked }: { context: SeriesContext; locked: boolean }) {
+  const { t } = useOrganizerTranslation();
+  const { match, stageItem, tournamentId } = context;
+  const update = useMutation({
+    ...updateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutMutation(),
+    meta: { successMessage: t('series.lengthSaved') },
+  });
+  const stageItemLabel = t('series.lengthOption', { count: stageItem.best_of });
+
+  if (locked) {
+    return (
+      <p className="text-xs text-base-content/70">
+        {t('series.lengthKept', { count: seriesLength(match, stageItem) })}
+      </p>
+    );
+  }
+  return (
+    <label className="flex items-center gap-2 text-xs text-base-content/70">
+      {t('series.length')}
+      <select
+        className="select select-xs w-auto"
+        disabled={update.isPending}
+        onChange={(event) =>
+          update.mutate({
+            body: {
+              best_of: event.target.value === '' ? null : Number(event.target.value),
+              expected_revision: match.revision,
+            },
+            path: { match_id: match.id, tournament_id: tournamentId },
+          })
+        }
+        value={match.best_of ?? ''}
+      >
+        <option value="">{t('series.stageItemLength', { label: stageItemLabel })}</option>
+        {seriesLengths(stageItem.type).map((length) => (
+          <option key={length} value={length}>
+            {t('series.lengthOption', { count: length })}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** A series, game by game, as organizers enter it. */
+export function SeriesEditor(context: SeriesContext) {
+  const { t } = useOrganizerTranslation();
+  const { match, matchzy, stageItem, tournamentId } = context;
+  const bestOf = seriesLength(match, stageItem);
+  const state = seriesState(match.games, bestOf);
+  const ready = hasTeam(match.stage_item_input1) && hasTeam(match.stage_item_input2);
+  const award = match.played && match.games.length === 0;
+  const run = matchzy.runs[String(match.id)];
+  const locked =
+    match.frozen_best_of != null && (match.played || match.games.length > 0 || run != null);
+  // Statistics a game server sent for games whose scores aren't in yet.
+  const awaitingScore =
+    run?.games_with_stats.some(
+      (number) => !match.games.some((game) => game.game_number === number),
+    ) ?? false;
+  const takeBackOptions = updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutMutation();
+  const takeBackAward = useMutation({
+    ...takeBackOptions,
+    mutationFn: withImpactReview(takeBackOptions.mutationFn, acknowledgeInBody),
+    meta: { successMessage: t('series.awardTakenBack') },
+  });
+
+  return (
+    <div className="space-y-3 rounded-field bg-base-200/60 px-2 py-3 sm:px-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm">
+          {award
+            ? t('series.awarded', {
+                score1: match.stage_item_input1_score,
+                score2: match.stage_item_input2_score,
+              })
+            : state.decided
+              ? t('series.decided', { bestOf, wins1: state.wins1, wins2: state.wins2 })
+              : match.games.length > 0
+                ? t('series.underway', { bestOf, wins1: state.wins1, wins2: state.wins2 })
+                : t('series.notStarted', { bestOf })}
+          {awaitingScore ? (
+            <span className="badge badge-soft badge-warning badge-sm ml-2">
+              {t('series.awaitingScore')}
+            </span>
+          ) : null}
+        </p>
+        <SeriesLength context={context} locked={locked} />
+      </div>
+      {award ? (
+        <button
+          className="btn btn-ghost btn-sm"
+          disabled={takeBackAward.isPending}
+          onClick={() =>
+            takeBackAward.mutate({
+              body: {
+                custom_duration_minutes: match.custom_duration_minutes,
+                custom_margin_minutes: match.custom_margin_minutes,
+                expected_revision: match.revision,
+                stage_item_input1_score: 0,
+                stage_item_input2_score: 0,
+              },
+              path: { match_id: match.id, tournament_id: tournamentId },
+            })
+          }
+          type="button"
+        >
+          {t('series.takeBackAward')}
+        </button>
+      ) : (
+        <>
+          {match.games.map((game) => (
+            <GameForm
+              context={context}
+              game={game}
+              key={`${game.game_number}:${game.score1}:${game.score2}:${game.map_name}`}
+              number={game.game_number}
+            />
+          ))}
+          {ready && !state.decided && match.games.length < bestOf ? (
+            <GameForm
+              context={context}
+              key={`next:${match.games.length}`}
+              number={match.games.length + 1}
+            />
+          ) : null}
+        </>
+      )}
+      {ready && !award ? (
+        <Disclosure
+          className="collapse collapse-arrow border border-base-300 bg-base-100/40"
+          summary={<span className="text-sm font-semibold">{t('series.awardWalkover')}</span>}
+        >
+          <WalkoverForm bestOf={bestOf} context={context} />
+        </Disclosure>
+      ) : null}
+      {matchzy.enabled && ready ? <MatchZyPanel context={context} /> : null}
+    </div>
+  );
+}

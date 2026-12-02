@@ -23,6 +23,7 @@ from bracket.logic.organizers import check_user_owns_tournament
 from bracket.models.db.user import UserPublic
 from bracket.models.enums import TournamentStatus
 from bracket.sql.organizers import is_organizer
+from bracket.sql.results import set_actor
 from bracket.sql.tournaments import lock_tournament
 from bracket.utils.errors import forbidden, unauthorized
 from bracket.utils.i18n import gettext
@@ -132,6 +133,8 @@ async def user_authenticated_for_tournament(
     ):
         raise forbidden(gettext("You don't have access to this tournament"))
 
+    # Corrections of results record who made them.
+    set_actor(session, user.id)
     return user
 
 

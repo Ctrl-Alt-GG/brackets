@@ -19,12 +19,15 @@ from bracket.models.db.ranking import RankingCreateBody
 from bracket.models.db.stage_tree import StageWithStageItems
 from bracket.models.db.tournament import Tournament, TournamentBody
 from bracket.models.db.tournament_details import (
+    MatchZyRunState,
+    MatchZyWorkspace,
     StageItemInputStanding,
     TournamentDetails,
     TournamentWorkspace,
 )
 from bracket.models.db.user import UserPublic
 from bracket.models.enums import TournamentRole, TournamentStatus
+from bracket.sql.matchzy import get_match_evidence, get_settings
 from bracket.sql.organizers import count_owned_tournaments, sql_add_organizer
 from bracket.sql.participation import LineupScope, get_participating_team_ids
 from bracket.sql.rankings import get_all_rankings_in_tournament, sql_create_ranking
@@ -162,6 +165,22 @@ async def get_tournament_workspace(
             else {}
         ),
         conflicts=await get_schedule_conflicts(session, tournament, graph.stages),
+        matchzy=await get_matchzy_workspace(session, tournament_id),
+    )
+
+
+async def get_matchzy_workspace(
+    session: AsyncSession, tournament_id: TournamentId
+) -> MatchZyWorkspace:
+    return MatchZyWorkspace(
+        enabled=(await get_settings(session, tournament_id)).enabled,
+        runs={
+            match_id: MatchZyRunState(
+                run_id=evidence.run_id, games_with_stats=sorted(evidence.stats_games)
+            )
+            for match_id, evidence in (await get_match_evidence(session, tournament_id)).items()
+            if evidence.run_id is not None
+        },
     )
 
 

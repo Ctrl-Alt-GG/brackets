@@ -54,6 +54,7 @@ const TOURNAMENT_ROUTES: Array<[path: string, section: TournamentSection]> = [
   ['/dashboard/bracket', 'dashboard-bracket'],
   ['/dashboard/teams', 'dashboard-teams'],
   ['/dashboard/teams/:teamId', 'dashboard-team'],
+  ['/dashboard/stats', 'dashboard-stats'],
   ['/dashboard/present/schedule', 'dashboard-present-schedule'],
   ['/dashboard/present/standings', 'dashboard-present-standings'],
 ];

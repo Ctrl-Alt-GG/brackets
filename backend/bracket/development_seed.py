@@ -16,7 +16,7 @@ from bracket.logic.planning.matches import schedule_all_matches
 from bracket.logic.ranking.calculation import recalculate_ranking_for_stage_item
 from bracket.logic.scheduling.builder import build_matches_for_stage_item
 from bracket.logic.tournament_graph import TournamentGraph
-from bracket.models.db.match import MatchBody
+from bracket.models.db.player import PlayerEntry
 from bracket.models.db.stage_item import StageItem, StageItemWithInputsCreate
 from bracket.models.db.stage_item_inputs import (
     StageItemInputCreateBody,
@@ -25,10 +25,10 @@ from bracket.models.db.stage_item_inputs import (
     StageItemInputFinal,
 )
 from bracket.models.enums import StageType, TournamentRole, UserAccountType
-from bracket.sql.matches import sql_update_match
 from bracket.sql.organizers import sql_add_organizer
 from bracket.sql.participation import LineupScope, sql_add_tournament_teams, sync_lineups
 from bracket.sql.players import insert_players
+from bracket.sql.results import sql_set_match_result, sql_set_series_lengths
 from bracket.sql.stage_items import sql_create_stage_item_with_inputs
 from bracket.sql.stages import get_full_tournament_details
 from bracket.sql.teams import sql_add_team_members, sql_create_team
@@ -111,7 +111,7 @@ async def add_teams(session: AsyncSession, tournament_id: TournamentId) -> list[
         player_ids = await insert_players(
             session,
             [
-                f"Player {number:02d}"
+                PlayerEntry(name=f"Player {number:02d}")
                 for number in range(first_player, first_player + PLAYERS_PER_TEAM)
             ],
         )
@@ -148,12 +148,16 @@ async def play_group_matches(session: AsyncSession, tournament_id: TournamentId)
         if isinstance(match.stage_item_input1, StageItemInputFinal) and isinstance(
             match.stage_item_input2, StageItemInputFinal
         ):
-            result = MatchBody(
-                stage_item_input1_score=random.randint(0, 10),
-                stage_item_input2_score=random.randint(0, 10),
+            score1, score2 = random.randint(1, 10), random.randint(0, 10)
+            await sql_set_match_result(session, match.id, score1, score2, scoreless_result=False)
+            # A recorded result keeps the series length it was played with.
+            await sql_set_series_lengths(session, match.id, best_of=None, frozen_best_of=1)
+            graph.update_match(
+                match.id,
+                stage_item_input1_score=score1,
+                stage_item_input2_score=score2,
+                frozen_best_of=1,
             )
-            await sql_update_match(session, match.id, result)
-            graph.update_match(match.id, **result.model_dump())
     for stage_item in graph.stage_items():
         await recalculate_ranking_for_stage_item(session, tournament_id, stage_item)
 

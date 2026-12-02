@@ -76,7 +76,8 @@ async def test_going_back_a_stage_asks_before_discarding_results(
     assert all(name is not None for name in names(played[1][0]))
     assert refused == {
         "detail": (
-            "Going back discards the 2 results of Stage. Confirm that they can be discarded."
+            "Going back discards what 2 matches of Stage recorded: their results, games and "
+            "server configs. Confirm that they can be discarded."
         )
     }
     assert [result(match) for match in after_refusal[0]] == [(3, 1), (3, 1)]
@@ -142,7 +143,10 @@ async def test_correcting_a_knockout_result_discards_what_followed_from_it(
         await flow.score(semi_final1, 5, 4)
         final_after_same_winner = (await flow.matches(bracket))[1][0]
 
-        await flow.score(semi_final1, 0, 2)
+        # Another winner takes the final's result back, which the organizer reviews first.
+        preview = await flow.score(semi_final1, 0, 2)
+        final_after_preview = (await flow.matches(bracket))[1][0]
+        await flow.score(semi_final1, 0, 2, acknowledge=True)
         final_after_other_winner = (await flow.matches(bracket))[1][0]
 
         draw = await flow.score(semi_final2, 1, 1)
@@ -154,6 +158,13 @@ async def test_correcting_a_knockout_result_discards_what_followed_from_it(
 
     assert names(final_after_same_winner) == ("A", "C")
     assert result(final_after_same_winner) == (3, 1)
+
+    assert preview["detail"]["code"] == "impact_not_acknowledged"
+    [impacted] = preview["detail"]["impact"]["matches"]
+    assert impacted["match_id"] == final["id"]
+    assert (impacted["teams_before"], impacted["teams_after"]) == (["A", "C"], ["B", "C"])
+    assert (impacted["stage_item_input1_score"], impacted["stage_item_input2_score"]) == (3, 1)
+    assert final_after_preview == final_after_same_winner
 
     assert names(final_after_other_winner) == ("B", "C")
     assert result(final_after_other_winner) == (0, 0)

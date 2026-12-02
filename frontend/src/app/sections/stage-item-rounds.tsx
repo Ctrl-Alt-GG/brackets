@@ -12,15 +12,13 @@ import {
   regenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostMutation,
   updateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPutMutation,
 } from '../../openapi/@tanstack/react-query.gen';
-import { ScoreForm } from '../components/score-form';
+import { MatchScoreEditor } from '../components/match-score-editor';
 import { confirm } from '../confirm';
 import { useCreateForm } from '../create-form';
 import { formatDateTime } from '../format';
 import {
   activeTeamInputs,
   inputLabel,
-  inputTeamId,
-  isBracket,
   isEmptySlot,
   isScored,
   roundName,
@@ -123,12 +121,12 @@ export function StageItemRounds({
       {/* In Swiss the newest round is where the action is, so it comes first. */}
       {(isSwiss ? published.toReversed() : published).map((round) => (
         <PublishedRound
-          allowsDraw={!isBracket(stageItem)}
           canDelete={isSwiss && draft == null && round.id === latest?.id}
           context={context}
           key={round.id}
           open={round.id === current?.id}
           round={round}
+          stageItem={stageItem}
         />
       ))}
     </div>
@@ -464,17 +462,17 @@ function AddPairingForm({
 }
 
 function PublishedRound({
-  allowsDraw,
   canDelete,
   context,
   open,
   round,
+  stageItem,
 }: {
-  allowsDraw: boolean;
   canDelete: boolean;
   context: RoundContext;
   open: boolean;
   round: Round;
+  stageItem: StageItem;
 }) {
   const { t } = useOrganizerTranslation();
   const { t: shared } = useTranslation();
@@ -510,12 +508,11 @@ function PublishedRound({
     >
       <div className="collapse-content space-y-2">
         {round.matches.map((match) => (
-          <ScoreForm
-            allowsDraw={allowsDraw}
-            key={`${match.id}:${inputTeamId(match.stage_item_input1)}:${inputTeamId(match.stage_item_input2)}`}
-            label1={inputLabel(match.stage_item_input1, context.stageItemsById, shared)}
-            label2={inputLabel(match.stage_item_input2, context.stageItemsById, shared)}
+          <MatchScoreEditor
+            key={match.id}
             match={match}
+            stageItem={stageItem}
+            stageItemsById={context.stageItemsById}
             tournamentId={context.tournamentId}
           />
         ))}

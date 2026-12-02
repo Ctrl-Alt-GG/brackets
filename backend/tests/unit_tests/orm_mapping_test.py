@@ -13,7 +13,7 @@ from bracket.models.db.stage_item_inputs import (
     StageItemInputTentative,
 )
 from bracket.models.db.stage_tree import StageItemWithRounds
-from bracket.models.enums import StageType
+from bracket.models.enums import ScoringMode, StageType
 from bracket.orm.types import StageTypeEnum
 from tests.dummy_records import DUMMY_MOCK_TIME, DUMMY_TEAM1
 
@@ -81,6 +81,8 @@ def test_stage_item_tree_from_orm_attributes(stage_type: StageType) -> None:
         type=stage_type,
         team_count=4,
         ranking_id=3,
+        best_of=1,
+        scoring_mode=ScoringMode.DIRECT,
         inputs=[],
         rounds=[],
     )

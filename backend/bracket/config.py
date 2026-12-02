@@ -3,7 +3,7 @@ import os
 from enum import auto
 from typing import Annotated, Any
 
-from pydantic import Field, PostgresDsn, field_validator, model_validator
+from pydantic import Field, PostgresDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from bracket.utils.security import validate_password_strength
@@ -48,9 +48,19 @@ class Config(BaseSettings):
     rate_limit_storage_uri: str = "memory://"
     upload_dir: str = "uploads"
     upload_max_bytes: int = 2 * 1024 * 1024
+    # The secret that MatchZy servers' credentials are derived from. Only needed to enable MatchZy.
+    matchzy_key_secret: SecretStr | None = None
+    # Where game servers reach the API, when not at `base_url`.
+    matchzy_base_url: str | None = None
 
     def is_cors_enabled(self) -> bool:
         return bool(self.cors_origins or self.cors_origin_regex)
+
+    @field_validator("matchzy_key_secret", "matchzy_base_url", mode="before")
+    @classmethod
+    def unset_when_empty(cls, value: Any) -> Any:
+        """An empty value, as Compose passes an optional variable that isn't set, is no value."""
+        return None if isinstance(value, str) and not value.strip() else value
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -93,6 +103,12 @@ class Config(BaseSettings):
 
         if self.upload_max_bytes <= 0:
             raise ValueError("UPLOAD_MAX_BYTES must be greater than zero")
+
+        if (
+            self.matchzy_key_secret is not None
+            and len(self.matchzy_key_secret.get_secret_value()) < 32
+        ):
+            raise ValueError("MATCHZY_KEY_SECRET must be at least 32 characters long")
 
         return self
 

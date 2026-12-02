@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from typing import Any, Self
+from typing import Annotated, Any, Literal, Self
 
 from heliclockter import datetime_utc, timedelta
 from pydantic import (
     BaseModel,
     Field,
+    StringConstraints,
     TypeAdapter,
     computed_field,
     field_validator,
@@ -16,6 +17,30 @@ from bracket.models.db.shared import BaseModelORM
 from bracket.models.db.stage_item_inputs import StageItemInput
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import MatchId, RoundId, StageItemInputId
+
+# The longest series a match can be.
+MAX_BEST_OF = 9
+# The highest score of one game: far above a map's rounds, and still a number organizers can type.
+MAX_GAME_SCORE = 1000
+
+# A game's map as the organizer names it, such as "de_nuke".
+MapName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+# Why an organizer corrected a result, kept with the correction.
+CorrectionReason = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+]
+SeriesLength = Annotated[int, Field(ge=1, le=MAX_BEST_OF)]
+
+
+class MatchGame(BaseModelORM):
+    """A confirmed game of a series, scored against the match's slots in their order."""
+
+    game_number: int
+    score1: int
+    score2: int
+    map_name: str | None = None
+    # Whether players' statistics of the game are published with it.
+    has_stats: bool = False
 
 
 class MatchBaseInsertable(BaseModelORM):
@@ -29,12 +54,24 @@ class MatchBaseInsertable(BaseModelORM):
     stage_item_input1_score: int
     stage_item_input2_score: int
     # Scores are the result, and an unplayed match reads 0-0. This marks a 0-0 that was played.
+    # Matches scored per game have the games each team won.
     scoreless_result: bool = False
+    # The match's own series length, instead of its stage item's.
+    best_of: SeriesLength | None = None
+    # The series length the match is played with, kept once play has started.
+    frozen_best_of: SeriesLength | None = None
+    # Counts the changes to the match's result. Commands that change it compare it, so that two
+    # organizers' edits from the same state can't overwrite each other unseen.
+    revision: int = 0
 
     @property
     def end_time(self) -> datetime_utc:
         assert self.start_time
         return self.start_time + timedelta(minutes=self.duration_minutes + self.margin_minutes)
+
+    def series_length(self, stage_item_best_of: int) -> int:
+        """The number of games the match is played with: see `SeriesLengthSource`."""
+        return self.frozen_best_of or self.best_of or stage_item_best_of
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -62,6 +99,8 @@ class Match(MatchInsertable):
     id: MatchId
     stage_item_input1: StageItemInput | None = None
     stage_item_input2: StageItemInput | None = None
+    # Its confirmed games in order, when it is played as a series scored per game.
+    games: list[MatchGame] = Field(default_factory=list)
 
     def get_winner(self) -> StageItemInput | None:
         if self.stage_item_input1_score > self.stage_item_input2_score:
@@ -164,6 +203,14 @@ class MatchBody(BaseModelORM):
     scoreless_result: bool = False
     custom_duration_minutes: int | None = Field(default=None, ge=1, le=MAX_MINUTES)
     custom_margin_minutes: int | None = Field(default=None, ge=0, le=MAX_MINUTES)
+    # A match scored per game takes its result from its games. Its score can only be set as an
+    # awarded walkover, in games won, and the award taken back with 0-0.
+    intent: Literal["result", "walkover"] = "result"
+    # The match's revision this edit was made from.
+    expected_revision: int
+    # The digest of the consequences the organizer agreed to: see `CorrectionImpact`.
+    acknowledged_impact: str | None = None
+    reason: CorrectionReason | None = None
 
     @model_validator(mode="after")
     def normalize_scoreless_result(self) -> Self:
@@ -176,6 +223,26 @@ class MatchBody(BaseModelORM):
         return bool(
             self.stage_item_input1_score or self.stage_item_input2_score or self.scoreless_result
         )
+
+
+class MatchGameBody(BaseModelORM):
+    """A game's final score, for the match's first slot and its second."""
+
+    score1: int = Field(ge=0, le=MAX_GAME_SCORE)
+    score2: int = Field(ge=0, le=MAX_GAME_SCORE)
+    map_name: MapName | None = None
+    # The match's revision this edit was made from.
+    expected_revision: int
+    # The digest of the consequences the organizer agreed to: see `CorrectionImpact`.
+    acknowledged_impact: str | None = None
+    reason: CorrectionReason | None = None
+
+
+class MatchSeriesBody(BaseModelORM):
+    """The match's own series length, or `None` to play its stage item's."""
+
+    best_of: SeriesLength | None
+    expected_revision: int
 
 
 class ScheduleDelayBody(BaseModelORM):

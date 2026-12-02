@@ -1,11 +1,12 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from bracket.logic.evidence import discard_match_evidence
 from bracket.logic.tournament_graph import TournamentGraph
 from bracket.models.db.match import Match, MatchWithSlots, with_slots
 from bracket.models.db.stage_item_inputs import StageItemInput
 from bracket.models.db.stage_tree import StageItemWithRounds
 from bracket.sql.matches import sql_set_input_ids_for_match
-from bracket.utils.id_types import MatchId, RoundId
+from bracket.utils.id_types import MatchId, RoundId, TournamentId
 
 
 def get_inputs_to_update_in_subsequent_elimination_rounds(
@@ -22,8 +23,8 @@ def get_inputs_to_update_in_subsequent_elimination_rounds(
     With `match_ids`, only the matches of the current round that changed are followed down the
     tree. Without them, every match of the tree after the current round is worked out again.
 
-    A match whose competitors change loses its result: that result was between other teams. Its
-    own winner is undecided again, which in turn empties the slot it fed.
+    A match whose competitors change loses its result and games: those were between other teams.
+    Its own winner is undecided again, which in turn empties the slot it fed.
     """
     rounds = sorted(stage_item.rounds, key=lambda round_: round_.id)
     current_round = next(round_ for round_ in rounds if round_.id == current_round_id)
@@ -64,6 +65,7 @@ def get_inputs_to_update_in_subsequent_elimination_rounds(
                     stage_item_input1_score=0,
                     stage_item_input2_score=0,
                     scoreless_result=False,
+                    games=[],
                 )
                 updates[subsequent_match.id] = updated_match
                 known_matches[subsequent_match.id] = updated_match
@@ -75,14 +77,21 @@ def get_inputs_to_update_in_subsequent_elimination_rounds(
 
 async def update_inputs_in_subsequent_elimination_rounds(
     session: AsyncSession,
+    tournament_id: TournamentId,
     graph: TournamentGraph,
     stage_item: StageItemWithRounds,
     current_round_id: RoundId,
     match_ids: set[MatchId] | None = None,
 ) -> None:
-    """Store the competitors the results of the round decide, in the database and the graph."""
+    """
+    Store the competitors the results of the round decide, in the database and the graph. What the
+    matches that get other competitors had with the previous ones is discarded.
+    """
     updates = get_inputs_to_update_in_subsequent_elimination_rounds(
         current_round_id, stage_item, match_ids
+    )
+    await discard_match_evidence(
+        session, tournament_id, graph, [graph.match(match_id) for match_id in updates]
     )
     for match in updates.values():
         await sql_set_input_ids_for_match(
@@ -90,17 +99,29 @@ async def update_inputs_in_subsequent_elimination_rounds(
             match.round_id,
             match.id,
             [match.stage_item_input1_id, match.stage_item_input2_id],
-            reset_result=True,
         )
-    graph.replace_matches(updates)
+    # The discarded matches carry their new revisions.
+    graph.replace_matches(
+        {
+            match_id: with_slots(
+                graph.match(match_id), update.stage_item_input1, update.stage_item_input2
+            )
+            for match_id, update in updates.items()
+        }
+    )
 
 
 async def update_inputs_in_complete_elimination_stage_item(
-    session: AsyncSession, graph: TournamentGraph, stage_item: StageItemWithRounds
+    session: AsyncSession,
+    tournament_id: TournamentId,
+    graph: TournamentGraph,
+    stage_item: StageItemWithRounds,
 ) -> None:
     """Work out every slot of the bracket again, starting from the results of the first round."""
     if len(stage_item.rounds) < 1:
         return
 
     first_round = min(stage_item.rounds, key=lambda round_: round_.id)
-    await update_inputs_in_subsequent_elimination_rounds(session, graph, stage_item, first_round.id)
+    await update_inputs_in_subsequent_elimination_rounds(
+        session, tournament_id, graph, stage_item, first_round.id
+    )

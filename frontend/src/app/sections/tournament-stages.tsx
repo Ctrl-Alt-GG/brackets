@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import { useWatch } from 'react-hook-form';
+import { useWatch, type UseFormRegisterReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 
@@ -30,6 +30,7 @@ import {
   inputLabel,
   isBracket,
   isScored,
+  seriesLengths,
   stageItemName,
   stageItemStandings,
   stageName,
@@ -124,15 +125,58 @@ function StageForm({
 // A bracket halves every round, so it starts from a power of two.
 const SINGLE_ELIMINATION_TEAM_COUNTS = [2, 4, 8, 16, 32];
 
-const newStageItemSchema = zStageItemCreateBody.refine(
-  (body) =>
-    body.type !== 'SINGLE_ELIMINATION' || SINGLE_ELIMINATION_TEAM_COUNTS.includes(body.team_count),
-  {
-    error: () =>
-      organizerT('validation.bracketSizes', { counts: SINGLE_ELIMINATION_TEAM_COUNTS.join(', ') }),
-    path: ['team_count'],
-  },
-);
+const newStageItemSchema = zStageItemCreateBody
+  .refine(
+    (body) =>
+      body.type !== 'SINGLE_ELIMINATION' ||
+      SINGLE_ELIMINATION_TEAM_COUNTS.includes(body.team_count),
+    {
+      error: () =>
+        organizerT('validation.bracketSizes', {
+          counts: SINGLE_ELIMINATION_TEAM_COUNTS.join(', '),
+        }),
+      path: ['team_count'],
+    },
+  )
+  .refine((body) => body.type !== 'SINGLE_ELIMINATION' || (body.best_of ?? 1) % 2 === 1, {
+    error: () => organizerT('stages.knockoutBestOf'),
+    path: ['best_of'],
+  });
+
+/** The fields of a stage item's series: how many games a match has, and how it is scored. */
+function SeriesFields({
+  bestOf,
+  locked = false,
+  scoringMode,
+  type,
+}: {
+  bestOf: UseFormRegisterReturn<'best_of'>;
+  /** Matches of the stage item are being played or prepared, so their scoring stays. */
+  locked?: boolean;
+  scoringMode: UseFormRegisterReturn<'scoring_mode'>;
+  type: OpenApi.StageType;
+}) {
+  const { t } = useOrganizerTranslation();
+  return (
+    <>
+      <Field label={t('stages.bestOf')}>
+        <select className="select w-full" {...bestOf}>
+          {seriesLengths(type).map((length) => (
+            <option key={length} value={length}>
+              {t('stages.bestOfOption', { count: length })}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={t('stages.scoring')}>
+        <select className="select w-full" disabled={locked} {...scoringMode}>
+          <option value="DIRECT">{t('stages.scoringDirect')}</option>
+          <option value="PER_GAME">{t('stages.scoringPerGame')}</option>
+        </select>
+      </Field>
+    </>
+  );
+}
 
 /** The bracket size closest to the number of teams the organizer had in mind. */
 function nearestBracketSize(teamCount: number) {
@@ -154,11 +198,13 @@ function NewStageItemForm({
   const { t: shared } = useTranslation();
   const form = useCreateForm({
     defaultValues: {
+      best_of: 1,
       name: '',
       ranking_id: rankings[0]?.id ?? null,
+      scoring_mode: 'DIRECT' as OpenApi.ScoringMode,
       stage_id: stageId,
       team_count: 8,
-      type: 'ROUND_ROBIN' as const,
+      type: 'ROUND_ROBIN' as OpenApi.StageType,
     },
     resolver: zodResolver(newStageItemSchema),
   });
@@ -196,6 +242,10 @@ function NewStageItemForm({
                   form.setValue('team_count', nearestBracketSize(form.getValues('team_count')), {
                     shouldValidate: true,
                   });
+                  // A knockout series has an odd number of games.
+                  if ((form.getValues('best_of') ?? 1) % 2 === 0) {
+                    form.setValue('best_of', (form.getValues('best_of') ?? 1) + 1);
+                  }
                 }
               },
             })}
@@ -230,6 +280,11 @@ function NewStageItemForm({
             />
           )}
         </Field>
+        <SeriesFields
+          bestOf={form.register('best_of', { valueAsNumber: true })}
+          scoringMode={form.register('scoring_mode')}
+          type={type}
+        />
         {rankings.length > 1 ? (
           <Field label={t('stages.ranking')}>
             <select
@@ -259,7 +314,18 @@ function NewStageItemForm({
   );
 }
 
-function StageItemNameForm({
+const stageItemSchema = zStageItemUpdateBody.required({ best_of: true, scoring_mode: true });
+
+/** Whether matches of the stage item are played or prepared, which keeps how they are scored. */
+function scoringIsKept(stageItem: OpenApi.StageItemWithRounds) {
+  return stageItem.rounds.some((round) =>
+    round.matches.some(
+      (match) => match.frozen_best_of != null || match.played || match.games.length > 0,
+    ),
+  );
+}
+
+function StageItemForm({
   fedStageItems,
   stageItem,
   tournamentId,
@@ -275,13 +341,17 @@ function StageItemNameForm({
   // the format's name in the page's language. It keeps its stored name unless another is typed.
   const shownName = stageItemName(stageItem, shared);
   const form = useSavedForm({
-    resolver: zodResolver(zStageItemUpdateBody),
-    values: { name: shownName },
+    resolver: zodResolver(stageItemSchema),
+    values: {
+      best_of: stageItem.best_of,
+      name: shownName,
+      scoring_mode: stageItem.scoring_mode,
+    },
   });
   const update = useMutation({
     ...form.saveCallbacks,
     ...updateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPutMutation(),
-    meta: { successMessage: t('stages.nameSaved') },
+    meta: { successMessage: t('stages.settingsSaved') },
   });
   const remove = useMutation({
     ...deleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDeleteMutation(),
@@ -291,47 +361,58 @@ function StageItemNameForm({
 
   return (
     <form
-      className="flex flex-col gap-2 md:flex-row"
+      className="space-y-2"
       onSubmit={form.handleSubmit((body) =>
         update.mutate({
-          body: { name: body.name === shownName ? stageItem.name : body.name },
+          body: { ...body, name: body.name === shownName ? stageItem.name : body.name },
           path,
         }),
       )}
     >
-      <input
-        aria-label={t('stages.itemName')}
-        className="input w-full"
-        placeholder={t('stages.itemName')}
-        {...form.register('name')}
-      />
-      <SaveButton dirty={form.formState.isDirty} disabled={update.isPending}>
-        {t('stages.saveName')}
-      </SaveButton>
-      <button
-        className="btn btn-error btn-soft"
-        disabled={remove.isPending}
-        onClick={async () => {
-          const fed = fedStageItems.map((item) => stageItemName(item, shared)).join(', ');
-          const question = t('stages.deleteItemQuestion', {
-            name: shownName,
-          });
-          if (
-            await confirm({
-              confirmLabel: t('stages.deleteItemConfirm'),
-              destructive: true,
-              message: fed
-                ? `${question} ${t('stages.deleteItemFeeds', { items: fed })}`
-                : question,
-            })
-          ) {
-            remove.mutate({ path });
-          }
-        }}
-        type="button"
-      >
-        {t('stages.deleteItem')}
-      </button>
+      <div className="grid items-end gap-x-4 md:grid-cols-3">
+        <Field error={form.formState.errors.name?.message} label={t('stages.itemName')}>
+          <input className="input w-full" {...form.register('name')} />
+        </Field>
+        <SeriesFields
+          bestOf={form.register('best_of', { valueAsNumber: true })}
+          locked={scoringIsKept(stageItem)}
+          scoringMode={form.register('scoring_mode')}
+          type={stageItem.type}
+        />
+      </div>
+      <p className="text-xs text-base-content/70">
+        {t('stages.seriesHelp')}
+        {scoringIsKept(stageItem) ? ` ${t('stages.scoringLocked')}` : null}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <SaveButton dirty={form.formState.isDirty} disabled={update.isPending}>
+          {t('stages.saveSettings')}
+        </SaveButton>
+        <button
+          className="btn btn-error btn-soft"
+          disabled={remove.isPending}
+          onClick={async () => {
+            const fed = fedStageItems.map((item) => stageItemName(item, shared)).join(', ');
+            const question = t('stages.deleteItemQuestion', {
+              name: shownName,
+            });
+            if (
+              await confirm({
+                confirmLabel: t('stages.deleteItemConfirm'),
+                destructive: true,
+                message: fed
+                  ? `${question} ${t('stages.deleteItemFeeds', { items: fed })}`
+                  : question,
+              })
+            ) {
+              remove.mutate({ path });
+            }
+          }}
+          type="button"
+        >
+          {t('stages.deleteItem')}
+        </button>
+      </div>
     </form>
   );
 }
@@ -437,6 +518,11 @@ export function StagesSection({ bundle }: { bundle: TournamentBundle }) {
   );
   const results = activeMatches.filter(isScored).length;
   const withoutResult = activeMatches.length - results;
+  // Going back discards what these matches recorded: results, games and server configs.
+  const records = activeMatches.filter(
+    (match) =>
+      isScored(match) || match.games.length > 0 || bundle.matchzy.runs[String(match.id)] != null,
+  ).length;
   // Places that only seeding decided, because the teams are level on every criterion.
   const seedingDecides = Object.values(bundle.nextStageRankings)
     .flat()
@@ -475,12 +561,12 @@ export function StagesSection({ bundle }: { bundle: TournamentBundle }) {
     // Going back releases the teams that advanced, and their results in this stage with them.
     if (
       activeStage != null &&
-      results > 0 &&
+      records > 0 &&
       !(await confirm({
         confirmLabel: t('stages.goBack'),
         destructive: true,
         message: t('stages.goBackQuestion', {
-          count: results,
+          count: records,
           stage: stageName(activeStage, shared),
         }),
       }))
@@ -488,7 +574,7 @@ export function StagesSection({ bundle }: { bundle: TournamentBundle }) {
       return;
     }
     activatePrevious.mutate({
-      body: { direction: 'previous', discard_results: results > 0 },
+      body: { direction: 'previous', discard_results: records > 0 },
       path,
     });
   };
@@ -576,7 +662,7 @@ export function StagesSection({ bundle }: { bundle: TournamentBundle }) {
                   </span>
                 </summary>
                 <div className="collapse-content space-y-5">
-                  <StageItemNameForm
+                  <StageItemForm
                     fedStageItems={[...stageItemsById.values()].filter((other) =>
                       other.inputs.some(
                         (input) => input.winner_from_stage_item_id === stageItem.id,
