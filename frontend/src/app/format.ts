@@ -20,6 +20,11 @@ function createFormats(locale: string) {
     // different points look equal, while the standings still rank by the difference.
     points: new Intl.NumberFormat(locale, { maximumFractionDigits: 6, useGrouping: false }),
     scoreDifference: new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }),
+    // Players' averages, such as damage per round, with as many decimals as the API sends.
+    statistic: new Intl.NumberFormat(locale, {
+      maximumFractionDigits: 2,
+      minimumFractionDigits: 1,
+    }),
     time: new Intl.DateTimeFormat(locale, time),
   };
 }
@@ -80,6 +85,15 @@ export function formatPoints(points: string) {
 
 export function formatScoreDifference(standing: OpenApi.StageItemInputStanding) {
   return formats().scoreDifference.format(standing.score_for - standing.score_against);
+}
+
+export function formatGameScoreDifference(standing: OpenApi.StageItemInputStanding) {
+  return formats().scoreDifference.format(standing.game_score_for - standing.game_score_against);
+}
+
+/** An average of players' statistics, or a dash where it has nothing to average over. */
+export function formatStatistic(value: number | null, suffix = '') {
+  return value == null ? '—' : `${formats().statistic.format(value)}${suffix}`;
 }
 
 /** Swiss stage items rank teams by an ELO rating instead of points. */

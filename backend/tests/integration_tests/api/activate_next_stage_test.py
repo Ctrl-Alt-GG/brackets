@@ -4,14 +4,14 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bracket.logic.scheduling.builder import build_matches_for_stage_item
-from bracket.models.db.match import MatchBody, MatchWithDetailsDefinitive
+from bracket.models.db.match import MatchWithDetailsDefinitive
 from bracket.models.db.stage_item import StageItemWithInputsCreate
 from bracket.models.db.stage_item_inputs import (
     StageItemInputCreateBodyFinal,
     StageItemInputCreateBodyTentative,
 )
 from bracket.models.db.stage_tree import StageWithStageItems
-from bracket.sql.matches import sql_update_match
+from bracket.sql.results import sql_set_match_result
 from bracket.sql.stage_items import sql_create_stage_item_with_inputs, sql_delete_stage_item
 from bracket.sql.stages import get_full_tournament_details
 from tests.dummy_records import (
@@ -105,10 +105,12 @@ async def test_activate_next_stage(
         match1 = prev_stage.stage_items[0].rounds[0].matches[0]
         assert isinstance(match1, MatchWithDetailsDefinitive)
         assert match1.stage_item_input2.team_id == team_inserted_4.id
-        await sql_update_match(
+        await sql_set_match_result(
             session,
             match1.id,
-            MatchBody(**match1.model_copy(update={"stage_item_input2_score": 42}).model_dump()),
+            match1.stage_item_input1_score,
+            42,
+            scoreless_result=False,
         )
 
         response = await send_tournament_request(

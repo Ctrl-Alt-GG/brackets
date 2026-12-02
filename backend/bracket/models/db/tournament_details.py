@@ -10,7 +10,7 @@ from bracket.models.db.stage_tree import StageWithStageItems
 from bracket.models.db.tournament import Tournament
 from bracket.models.results import TeamStatistics
 from bracket.models.schedule import ScheduleConflict
-from bracket.utils.id_types import StageId, StageItemId, StageItemInputId
+from bracket.utils.id_types import MatchId, StageId, StageItemId, StageItemInputId
 
 
 class StageItemInputStanding(TeamStatistics):
@@ -28,6 +28,22 @@ class TournamentDetails(ApiModel):
     rankings: list[Ranking]
     # The ranked inputs of every stage item by stage item id, best first.
     standings: dict[StageItemId, list[StageItemInputStanding]]
+
+
+class MatchZyRunState(ApiModel):
+    """
+    A match's current MatchZy config, and the games it has statistics for, whether their scores
+    are confirmed or not.
+    """
+
+    run_id: int
+    games_with_stats: list[int]
+
+
+class MatchZyWorkspace(ApiModel):
+    enabled: bool
+    # The matches with a current config, by id.
+    runs: dict[MatchId, MatchZyRunState]
 
 
 class TournamentWorkspace(ApiModel):
@@ -49,6 +65,7 @@ class TournamentWorkspace(ApiModel):
     next_stage_rankings: dict[StageItemId, list[StageItemInputUpdate]]
     # The matches whose teams, or players of them, play elsewhere at the same time.
     conflicts: list[ScheduleConflict]
+    matchzy: MatchZyWorkspace
 
 
 class TournamentAccess(ApiModel):

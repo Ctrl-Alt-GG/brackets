@@ -9,6 +9,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Enum,
     ForeignKey,
     ForeignKeyConstraint,
     Integer,
@@ -19,7 +20,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from bracket.models.enums import StageType
+from bracket.models.enums import ScoringMode, StageType
 from bracket.orm.base import Base
 from bracket.orm.types import StageTypeEnum
 
@@ -41,6 +42,13 @@ class StageItem(Base):
     team_count: Mapped[int] = mapped_column(Integer, nullable=False)
     ranking_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     type: Mapped[StageType] = mapped_column(StageTypeEnum(), nullable=False)
+    # The series length of its matches, unless a match has its own.
+    best_of: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
+    scoring_mode: Mapped[ScoringMode] = mapped_column(
+        Enum(ScoringMode, name="scoring_mode", values_callable=lambda e: [m.value for m in e]),
+        nullable=False,
+        server_default=ScoringMode.DIRECT.value,
+    )
     inputs: Mapped[list[StageItemInput]] = relationship(
         foreign_keys="[StageItemInput.stage_item_id, StageItemInput.tournament_id]",
         order_by="StageItemInput.slot",
@@ -68,6 +76,12 @@ class StageItem(Base):
         CheckConstraint(
             "type <> 'SINGLE_ELIMINATION' OR team_count IN (2, 4, 8, 16, 32)",
             name="ck_stage_items_knockout_team_count",
+        ),
+        CheckConstraint("best_of BETWEEN 1 AND 9", name="ck_stage_items_best_of"),
+        # A knockout series needs a winner, which an even number of games can't promise.
+        CheckConstraint(
+            "type <> 'SINGLE_ELIMINATION' OR best_of % 2 = 1",
+            name="ck_stage_items_knockout_best_of",
         ),
     )
 

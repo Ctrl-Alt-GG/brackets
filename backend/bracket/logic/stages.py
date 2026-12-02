@@ -7,13 +7,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from bracket import orm
+from bracket.logic.evidence import discard_match_evidence
 from bracket.logic.planning.matches import schedule_all_matches
 from bracket.logic.ranking.calculation import recalculate_ranking_for_stage_item
 from bracket.logic.ranking.elimination import update_inputs_in_complete_elimination_stage_item
 from bracket.logic.ranking.team_totals import add_team_totals
 from bracket.logic.scheduling.advancement import (
     check_teams_take_one_slot_each,
-    count_results_in_stage,
+    count_records_in_stage,
     get_adjacent_stage,
     get_updates_to_inputs_in_activated_stage,
 )
@@ -31,8 +32,9 @@ from bracket.models.db.stage_item_inputs import (
 from bracket.models.db.stage_tree import StageWithStageItems
 from bracket.models.db.user import UserPublic
 from bracket.models.enums import StageType
-from bracket.sql.matches import clear_results_for_matches_in_stage_item
+from bracket.sql.matchzy import get_match_evidence
 from bracket.sql.participation import get_tournament_teams
+from bracket.sql.results import advance_results_revision
 from bracket.sql.stage_item_inputs import sql_set_team_id_for_stage_item_input
 from bracket.sql.stages import (
     get_full_tournament_details,
@@ -149,19 +151,16 @@ async def release_teams_from_stage(
     """
     Release the teams that advanced into a stage that is deactivated, and discard its results.
 
-    The results belong to the teams that had advanced. Going forward again can put other teams in
-    those slots, so the results can't be kept.
+    The results, games, issued configs and statistics belong to the teams that had advanced.
+    Going forward again can put other teams in those slots, so they can't be kept.
     """
     for stage_item in stage.stage_items:
-        await clear_results_for_matches_in_stage_item(session, tournament_id, stage_item.id)
-        for round_ in stage_item.rounds:
-            for match in round_.matches:
-                graph.update_match(
-                    match.id,
-                    stage_item_input1_score=0,
-                    stage_item_input2_score=0,
-                    scoreless_result=False,
-                )
+        await discard_match_evidence(
+            session,
+            tournament_id,
+            graph,
+            [match for round_ in stage_item.rounds for match in round_.matches],
+        )
 
         released = {
             slot.id: StageItemInputTentative.model_validate(slot.model_dump() | {"team_id": None})
@@ -175,8 +174,11 @@ async def release_teams_from_stage(
         # Without results there are no winners, so the later rounds of a bracket empty out, and
         # the statistics kept with every slot start over.
         if stage_item.type is StageType.SINGLE_ELIMINATION:
-            await update_inputs_in_complete_elimination_stage_item(session, graph, stage_item)
+            await update_inputs_in_complete_elimination_stage_item(
+                session, tournament_id, graph, stage_item
+            )
         await recalculate_ranking_for_stage_item(session, tournament_id, stage_item)
+    await advance_results_revision(session, tournament_id)
 
 
 async def activate_adjacent_stage(
@@ -212,16 +214,18 @@ async def activate_adjacent_stage(
     if direction == "next":
         await advance_teams_into_stage(session, tournament_id, graph, new_active_stage.id)
     elif active_stage is not None:
-        results = count_results_in_stage(active_stage)
-        if results > 0 and not discard_results:
+        records = count_records_in_stage(
+            active_stage, await get_match_evidence(session, tournament_id)
+        )
+        if records > 0 and not discard_results:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=ngettext(
-                    "Going back discards the {count} result of {stage}. Confirm that it can be "
-                    "discarded.",
-                    "Going back discards the {count} results of {stage}. Confirm that they can be "
-                    "discarded.",
-                    results,
+                    "Going back discards what {count} match of {stage} recorded: its result, "
+                    "games and server config. Confirm that it can be discarded.",
+                    "Going back discards what {count} matches of {stage} recorded: their "
+                    "results, games and server configs. Confirm that they can be discarded.",
+                    records,
                     stage=stage_label(active_stage.name),
                 ),
             )

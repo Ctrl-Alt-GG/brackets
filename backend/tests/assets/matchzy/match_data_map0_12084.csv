@@ -1,0 +1,5 @@
+matchid,mapnumber,steamid64,team,name,kills,deaths,damage,assists,enemy5ks,enemy4ks,enemy3ks,enemy2ks,utility_count,utility_damage,utility_successes,utility_enemies,flash_count,flash_successes,health_points_removed_total,health_points_dealt_total,shots_fired_total,shots_on_target_total,v1_count,v1_wins,v2_count,v2_wins,entry_count,entry_wins,equipment_value,money_saved,kill_reward,live_time,head_shot_kills,cash_earned,enemies_flashed
+12084,0,76561198000000001,Alpha,A1,18,9,1874,4,0,1,1,3,14,96,5,7,9,4,1874,1874,402,121,2,1,1,0,6,4,64850,8200,8400,1590,8,41250,6
+12084,0,76561198000000002,Alpha,"A2, the second",11,12,1311,6,0,0,1,2,17,151,8,9,12,7,1311,1311,377,98,1,0,0,0,4,2,61200,9600,5700,1404,4,36150,11
+12084,0,76561198000000011,Bravo,B1,12,13,1402,3,0,0,1,2,12,64,4,6,8,3,1402,1402,388,104,1,1,1,0,5,3,59900,10150,6300,1377,7,35900,5
+12084,0,76561198000000012,Bravo,Bɑlint,9,16,1077,2,0,0,0,2,10,41,3,4,7,2,1077,1077,341,82,3,0,0,0,5,1,52300,11600,4500,1212,3,30750,4

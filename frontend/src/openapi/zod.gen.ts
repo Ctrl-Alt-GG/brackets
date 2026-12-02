@@ -32,6 +32,13 @@ export const zBodyLoginForAccessTokenApiTokenPost = z.object({
 });
 
 /**
+ * Body_receive_matchzy_stats_api_tournaments__tournament_id__matchzy_stats_post
+ */
+export const zBodyReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPost = z.object({
+  file: z.string(),
+});
+
+/**
  * Body_update_team_logo_api_teams__team_id__logo_post
  */
 export const zBodyUpdateTeamLogoApiTeamsTeamIdLogoPost = z.object({
@@ -46,11 +53,72 @@ export const zBodyUploadLogoApiTournamentsTournamentIdLogoPost = z.object({
 });
 
 /**
+ * ImpactedGame
+ *
+ * A confirmed game that stops counting.
+ */
+export const zImpactedGame = z.object({
+  game_number: z.int(),
+  has_stats: z.boolean(),
+  map_name: z.string().nullable(),
+  score1: z.int(),
+  score2: z.int(),
+});
+
+/**
+ * ImpactedMatch
+ *
+ * A later match whose competitors change. Its result, games, issued config and statistics belong
+ * to the teams that played or prepared it, so they are discarded with them.
+ */
+export const zImpactedMatch = z.object({
+  games: z.int(),
+  match_id: z.int(),
+  played: z.boolean(),
+  revision: z.int(),
+  run_id: z.int().nullable(),
+  stage_item_input1_score: z.int(),
+  stage_item_input2_score: z.int(),
+  statistics: z.int(),
+  teams_after: z.array(z.union([z.string(), z.null()])),
+  teams_before: z.array(z.union([z.string(), z.null()])),
+});
+
+/**
+ * LeaderboardPlayer
+ *
+ * A player's totals over the tournament's published games with statistics.
+ */
+export const zLeaderboardPlayer = z.object({
+  adr: z.number().nullable(),
+  assists: z.int(),
+  clutch_wins: z.int(),
+  damage: z.int(),
+  deaths: z.int(),
+  enemy4ks: z.int(),
+  enemy5ks: z.int(),
+  entry_wins: z.int(),
+  games: z.int(),
+  headshot_percentage: z.number().nullable(),
+  kd: z.number().nullable(),
+  kills: z.int(),
+  name: z.string(),
+  player_id: z.int(),
+  rounds: z.int(),
+  team_id: z.int().nullable(),
+  team_name: z.string().nullable(),
+});
+
+/**
  * MatchBody
  */
 export const zMatchBody = z.object({
+  acknowledged_impact: z.string().nullish(),
   custom_duration_minutes: z.int().gte(1).lte(1440).nullish(),
   custom_margin_minutes: z.int().gte(0).lte(1440).nullish(),
+  expected_revision: z.int(),
+  intent: z.enum(['result', 'walkover']).optional().default('result'),
+  reason: z.string().min(1).max(500).nullish(),
   scoreless_result: z.boolean().optional().default(false),
   stage_item_input1_score: z.int().gte(0).lte(100000).optional().default(0),
   stage_item_input2_score: z.int().gte(0).lte(100000).optional().default(0),
@@ -65,6 +133,161 @@ export const zMatchCreateBodyFrontend = z.object({
   stage_item_input1_winner_from_match_id: z.int().nullish(),
   stage_item_input2_id: z.int().nullish(),
   stage_item_input2_winner_from_match_id: z.int().nullish(),
+});
+
+/**
+ * MatchGame
+ *
+ * A confirmed game of a series, scored against the match's slots in their order.
+ */
+export const zMatchGame = z.object({
+  game_number: z.int(),
+  has_stats: z.boolean().default(false),
+  map_name: z.string().nullable(),
+  score1: z.int(),
+  score2: z.int(),
+});
+
+/**
+ * MatchGameBody
+ *
+ * A game's final score, for the match's first slot and its second.
+ */
+export const zMatchGameBody = z.object({
+  acknowledged_impact: z.string().nullish(),
+  expected_revision: z.int(),
+  map_name: z.string().min(1).max(64).nullish(),
+  reason: z.string().min(1).max(500).nullish(),
+  score1: z.int().gte(0).lte(1000),
+  score2: z.int().gte(0).lte(1000),
+});
+
+/**
+ * MatchSeriesBody
+ *
+ * The match's own series length, or `None` to play its stage item's.
+ */
+export const zMatchSeriesBody = z.object({
+  best_of: z.int().gte(1).lte(9).nullable(),
+  expected_revision: z.int(),
+});
+
+/**
+ * MatchZyCommand
+ *
+ * The console command that makes a server load a config, with the credential it carries.
+ */
+export const zMatchZyCommand = z.object({
+  command: z.string(),
+  header: z.string().default('X-Bracket-Key'),
+  token: z.string(),
+  url: z.string(),
+});
+
+/**
+ * MatchZyCommandResponse
+ */
+export const zMatchZyCommandResponse = z.object({
+  data: zMatchZyCommand,
+});
+
+/**
+ * MatchZyConfirmBody
+ *
+ * A game's score with its statistics file. A game that has other statistics keeps them unless
+ * the file replaces them on purpose (`replace`).
+ */
+export const zMatchZyConfirmBody = z.object({
+  acknowledged_impact: z.string().nullish(),
+  expected_revision: z.int(),
+  map_name: z.string().min(1).max(64).nullish(),
+  reason: z.string().min(1).max(500).nullish(),
+  replace: z.boolean().optional().default(false),
+  score1: z.int().gte(0).lte(1000),
+  score2: z.int().gte(0).lte(1000),
+});
+
+/**
+ * Body_confirm_matchzy_game_api_tournaments__tournament_id__matches__match_id__games__game_number__matchzy_confirm_post
+ */
+export const zBodyConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPost =
+  zMatchZyConfirmBody.and(
+    z.object({
+      file: z.string(),
+    }),
+  );
+
+/**
+ * MatchZyPlayer
+ *
+ * A player as a config lists them.
+ */
+export const zMatchZyPlayer = z.object({
+  name: z.string(),
+  player_id: z.int().nullable(),
+  steam_id64: z.string().regex(/^\d{17}$/),
+});
+
+/**
+ * MatchZyRunBody
+ *
+ * Issue the config that was reviewed, or replace the current one with it.
+ */
+export const zMatchZyRunBody = z.object({
+  expected_digest: z.string(),
+  replace: z.boolean().optional().default(false),
+});
+
+/**
+ * MatchZyRunState
+ *
+ * A match's current MatchZy config, and the games it has statistics for, whether their scores
+ * are confirmed or not.
+ */
+export const zMatchZyRunState = z.object({
+  games_with_stats: z.array(z.int()),
+  run_id: z.int(),
+});
+
+/**
+ * MatchZyServerKey
+ *
+ * What a game server, or a script on it, needs to send statistics files.
+ */
+export const zMatchZyServerKey = z.object({
+  header: z.string().default('X-Bracket-Key'),
+  key: z.string(),
+  upload_url: z.string(),
+});
+
+/**
+ * MatchZyServerKeyResponse
+ */
+export const zMatchZyServerKeyResponse = z.object({
+  data: zMatchZyServerKey,
+});
+
+/**
+ * MatchZyTeam
+ *
+ * A team of a match as MatchZy gets it: team 1 is the match's first slot.
+ */
+export const zMatchZyTeam = z.object({
+  label: z.string(),
+  missing_steam_ids: z.array(z.string()),
+  name: z.string(),
+  players: z.array(zMatchZyPlayer),
+  reserves: z.array(z.string()),
+  slot: z.int(),
+  team_id: z.int(),
+});
+
+/**
+ * MatchZyWorkspace
+ */
+export const zMatchZyWorkspace = z.object({
+  enabled: z.boolean(),
+  runs: z.record(z.string(), zMatchZyRunState),
 });
 
 /**
@@ -85,7 +308,7 @@ export const zOwnerUpdateBody = z.object({
  * Player
  *
  * Someone who plays. Players are shared by every tournament: one takes part in a tournament as an
- * active member of one of its teams.
+ * active member of one of its teams. Everyone who follows a tournament sees its players this way.
  */
 export const zPlayer = z.object({
   created: z.iso.datetime(),
@@ -98,6 +321,21 @@ export const zPlayer = z.object({
  */
 export const zPlayerBody = z.object({
   name: z.string().min(1).max(30),
+  steam_id64: z.string().nullish(),
+});
+
+/**
+ * PlayerLeaderboard
+ */
+export const zPlayerLeaderboard = z.object({
+  players: z.array(zLeaderboardPlayer),
+});
+
+/**
+ * PlayerLeaderboardResponse
+ */
+export const zPlayerLeaderboardResponse = z.object({
+  data: zPlayerLeaderboard,
 });
 
 /**
@@ -105,13 +343,104 @@ export const zPlayerBody = z.object({
  */
 export const zPlayerMultiBody = z.object({
   names: z.string().min(1),
+  with_steam_ids: z.boolean().optional().default(false),
+});
+
+/**
+ * PlayerWithSteamId
+ *
+ * A player as organizers manage them, with the Steam account game servers know them by. The
+ * SteamID itself goes only to the organizers of the tournaments the player plays in: other
+ * organizers learn that the player has one.
+ */
+export const zPlayerWithSteamId = z.object({
+  created: z.iso.datetime(),
+  has_steam_id: z.boolean(),
+  id: z.int(),
+  name: z.string(),
+  steam_id64: z
+    .string()
+    .regex(/^\d{17}$/)
+    .nullable(),
 });
 
 /**
  * PlayersResponse
  */
 export const zPlayersResponse = z.object({
-  data: z.array(zPlayer),
+  data: z.array(zPlayerWithSteamId),
+});
+
+/**
+ * ProblemCode
+ */
+export const zProblemCode = z.enum([
+  'stale_revision',
+  'impact_not_acknowledged',
+  'stale_preparation',
+  'config_already_issued',
+  'run_retired',
+  'stats_conflict',
+  'game_confirmed',
+  'invalid_stats_file',
+  'file_too_large',
+]);
+
+/**
+ * Problem
+ */
+export const zProblem = z.object({
+  code: zProblemCode,
+  message: z.string(),
+});
+
+/**
+ * ProblemResponse
+ *
+ * A refusal that clients act on: see `bracket.models.problems`.
+ */
+export const zProblemResponse = z.object({
+  detail: zProblem,
+});
+
+/**
+ * QualifierChange
+ *
+ * A team that already took a place of a later stage, which the change would give another team.
+ * The later stage keeps its teams: going back a stage and activating it again moves them.
+ */
+export const zQualifierChange = z.object({
+  position: z.int(),
+  stage_item_id: z.int(),
+  team_after: z.string().nullable(),
+  team_before: z.string(),
+});
+
+/**
+ * CorrectionImpact
+ *
+ * What a change to a match's result takes back besides the result itself. An organizer agrees to
+ * it by sending its `digest` with the edit again; it covers the revisions it was worked out from.
+ */
+export const zCorrectionImpact = z.object({
+  digest: z.string(),
+  dropped_statistics: z.int(),
+  matches: z.array(zImpactedMatch),
+  qualifiers: z.array(zQualifierChange),
+  retired_run_id: z.int().nullable(),
+  voided_games: z.array(zImpactedGame),
+});
+
+/**
+ * ImpactProblem
+ *
+ * The edit takes back more than the result itself, which the organizer has to agree to.
+ */
+export const zImpactProblem = z.object({
+  code: zProblemCode,
+  impact: zCorrectionImpact,
+  message: z.string(),
+  revision: z.int(),
 });
 
 /**
@@ -166,6 +495,44 @@ export const zRankingsResponse = z.object({
 });
 
 /**
+ * ReadinessCode
+ */
+export const zReadinessCode = z.enum([
+  'not_enabled',
+  'not_scored_per_game',
+  'draft_round',
+  'teams_unknown',
+  'already_played',
+  'empty_map_pool',
+  'map_pool_too_small',
+  'too_few_players',
+  'duplicate_player',
+  'team_name_empty',
+  'team_names_identical',
+  'maps_in_order',
+  'missing_steam_ids',
+]);
+
+/**
+ * ReadinessIssue
+ */
+export const zReadinessIssue = z.object({
+  code: zReadinessCode,
+  message: z.string(),
+});
+
+/**
+ * RosterChange
+ *
+ * A player whom the issued config lists differently from the lineup as it is now.
+ */
+export const zRosterChange = z.object({
+  in_config: z.boolean(),
+  name: z.string(),
+  slot: z.int(),
+});
+
+/**
  * RoundCreateBody
  */
 export const zRoundCreateBody = z.object({
@@ -179,6 +546,77 @@ export const zRoundCreateBody = z.object({
 export const zRoundUpdateBody = z.object({
   is_draft: z.boolean(),
   name: z.string().min(1).max(100),
+});
+
+/**
+ * RunRetirement
+ *
+ * Why an issued MatchZy config stopped being the match's current one.
+ */
+export const zRunRetirement = z.enum(['REPLACED', 'INVALIDATED']);
+
+/**
+ * MatchZyRun
+ *
+ * A config issued for a match, under the id MatchZy uses as its match id.
+ */
+export const zMatchZyRun = z.object({
+  best_of: z.int(),
+  created: z.iso.datetime(),
+  loadable: z.boolean(),
+  match_id: z.int().nullable(),
+  retired: z.iso.datetime().nullable(),
+  retirement: zRunRetirement.nullable(),
+  roster_changes: z.array(zRosterChange),
+  run_id: z.int(),
+});
+
+/**
+ * MatchZyPreparation
+ *
+ * What issuing a config for the match would give a server, and what keeps it from being issued.
+ * Issuing sends `digest` back, so that a config is issued as it was reviewed.
+ */
+export const zMatchZyPreparation = z.object({
+  best_of: z.int(),
+  current_run: zMatchZyRun.nullable(),
+  digest: z.string().nullable(),
+  map_pool: z.array(z.string()),
+  match_id: z.int(),
+  notices: z.array(zReadinessIssue),
+  problems: z.array(zReadinessIssue),
+  teams: z.array(zMatchZyTeam),
+});
+
+/**
+ * MatchZyPreparationResponse
+ */
+export const zMatchZyPreparationResponse = z.object({
+  data: zMatchZyPreparation,
+});
+
+/**
+ * MatchZyRunResponse
+ */
+export const zMatchZyRunResponse = z.object({
+  data: zMatchZyRun,
+});
+
+/**
+ * SavedStatistics
+ *
+ * Where a statistics file was saved: as the statistics of this game of this match.
+ */
+export const zSavedStatistics = z.object({
+  game_number: z.int(),
+  match_id: z.int(),
+});
+
+/**
+ * SavedStatisticsResponse
+ */
+export const zSavedStatisticsResponse = z.object({
+  data: zSavedStatistics,
 });
 
 /**
@@ -205,10 +643,124 @@ export const zScheduleDelayBody = z.object({
 });
 
 /**
+ * ScoreboardPlayer
+ *
+ * A player's statistics of one game.
+ */
+export const zScoreboardPlayer = z.object({
+  adr: z.number().nullable(),
+  assists: z.int(),
+  damage: z.int(),
+  deaths: z.int(),
+  enemies_flashed: z.int(),
+  enemy2ks: z.int(),
+  enemy3ks: z.int(),
+  enemy4ks: z.int(),
+  enemy5ks: z.int(),
+  entry_wins: z.int(),
+  headshot_percentage: z.number().nullable(),
+  kills: z.int(),
+  name: z.string().nullable(),
+  player_id: z.int().nullable(),
+  utility_damage: z.int(),
+  v1_wins: z.int(),
+  v2_wins: z.int(),
+});
+
+/**
+ * ScoreboardSide
+ *
+ * The players of a game who played for a slot of the match: `None` for those of neither.
+ */
+export const zScoreboardSide = z.object({
+  players: z.array(zScoreboardPlayer),
+  slot: z.int().nullable(),
+});
+
+/**
+ * ScoreboardGame
+ */
+export const zScoreboardGame = z.object({
+  game_number: z.int(),
+  has_stats: z.boolean(),
+  map_name: z.string().nullable(),
+  score1: z.int(),
+  score2: z.int(),
+  sides: z.array(zScoreboardSide),
+});
+
+/**
+ * MatchScoreboard
+ *
+ * The confirmed games of a published match, with the statistics of those that have any.
+ */
+export const zMatchScoreboard = z.object({
+  games: z.array(zScoreboardGame),
+  match_id: z.int(),
+});
+
+/**
+ * MatchScoreboardResponse
+ */
+export const zMatchScoreboardResponse = z.object({
+  data: zMatchScoreboard,
+});
+
+/**
+ * ScoringMode
+ *
+ * What organizers enter for a stage item's matches. With `DIRECT`, a match's score, in whatever
+ * unit the event counts. With `PER_GAME`, the final score of each game of a series, from which
+ * the series result follows in games won.
+ */
+export const zScoringMode = z.enum(['DIRECT', 'PER_GAME']);
+
+/**
+ * SeriesLengthSource
+ *
+ * Where a match's series length comes from.
+ */
+export const zSeriesLengthSource = z.enum(['frozen', 'match', 'stage_item']);
+
+/**
+ * MatchSeries
+ *
+ * A match's series: its length, its confirmed games and where it stands after them.
+ */
+export const zMatchSeries = z.object({
+  best_of: z.int(),
+  best_of_locked: z.boolean(),
+  best_of_source: zSeriesLengthSource,
+  decided: z.boolean(),
+  games: z.array(zMatchGame),
+  match_id: z.int(),
+  revision: z.int(),
+  scoreless_result: z.boolean(),
+  stage_item_input1_score: z.int(),
+  stage_item_input2_score: z.int(),
+  wins1: z.int(),
+  wins2: z.int(),
+});
+
+/**
+ * MatchSeriesResponse
+ */
+export const zMatchSeriesResponse = z.object({
+  data: zMatchSeries,
+});
+
+/**
+ * SideType
+ *
+ * How MatchZy picks the starting sides of a map. The values are MatchZy's own.
+ */
+export const zSideType = z.enum(['standard', 'always_knife', 'never_knife', 'random']);
+
+/**
  * SinglePlayerResponse
  */
 export const zSinglePlayerResponse = z.object({
-  data: zPlayer,
+  data: zPlayerWithSteamId,
 });
 
 /**
@@ -270,6 +822,9 @@ export const zStageItemInputOptionsResponse = z.object({
  */
 export const zStageItemInputStanding = z.object({
   draws: z.int().default(0),
+  game_score_against: z.int().default(0),
+  game_score_for: z.int().default(0),
+  games_played: z.int().default(0),
   losses: z.int().default(0),
   points: z.string().default('0.00'),
   score_against: z.int().default(0),
@@ -325,7 +880,9 @@ export const zStageItemInputUpdateBodyTentative = z.object({
  * StageItemUpdateBody
  */
 export const zStageItemUpdateBody = z.object({
+  best_of: z.int().gte(1).lte(9).nullish(),
   name: z.string().min(1).max(100),
+  scoring_mode: zScoringMode.nullish(),
 });
 
 /**
@@ -337,8 +894,10 @@ export const zStageType = z.enum(['ROUND_ROBIN', 'SINGLE_ELIMINATION', 'SWISS'])
  * StageItemCreateBody
  */
 export const zStageItemCreateBody = z.object({
+  best_of: z.int().gte(1).lte(9).optional().default(1),
   name: z.string().min(1).max(100).nullish(),
   ranking_id: z.int().nullish(),
+  scoring_mode: zScoringMode.optional().default('DIRECT'),
   stage_id: z.int(),
   team_count: z.int().gte(2).lte(64),
   type: zStageType,
@@ -353,10 +912,51 @@ export const zStageUpdateBody = z.object({
 });
 
 /**
+ * StaleRevisionProblem
+ *
+ * The match changed since the edit was made. Its current revision is `revision`.
+ */
+export const zStaleRevisionProblem = z.object({
+  code: zProblemCode,
+  message: z.string(),
+  revision: z.int(),
+});
+
+/**
+ * ResultConflictResponse
+ *
+ * The match changed since the edit, or the edit has consequences to agree to first.
+ */
+export const zResultConflictResponse = z.object({
+  detail: z.union([zImpactProblem, zStaleRevisionProblem]),
+});
+
+/**
  * StandingsResponse
  */
 export const zStandingsResponse = z.object({
   data: z.record(z.string(), z.array(zStageItemInputStanding)),
+});
+
+/**
+ * StatsFileProblem
+ *
+ * A file that isn't a statistics file this reads. A row counts the header as row 1.
+ */
+export const zStatsFileProblem = z.object({
+  code: zProblemCode,
+  column: z.string().nullable(),
+  message: z.string(),
+  row: z.int().nullable(),
+});
+
+/**
+ * StatsProblemResponse
+ *
+ * A statistics file that can't be read, or that its game can't take.
+ */
+export const zStatsProblemResponse = z.object({
+  detail: z.union([zStatsFileProblem, zProblem]),
 });
 
 /**
@@ -630,13 +1230,17 @@ export const zStageItemInputFinal = z.object({
  * Match
  */
 export const zMatch = z.object({
+  best_of: z.int().gte(1).lte(9).nullable(),
   created: z.iso.datetime(),
   custom_duration_minutes: z.int().nullable(),
   custom_margin_minutes: z.int().nullable(),
   duration_minutes: z.int(),
+  frozen_best_of: z.int().gte(1).lte(9).nullable(),
+  games: z.array(zMatchGame),
   id: z.int(),
   margin_minutes: z.int(),
   played: z.boolean().readonly(),
+  revision: z.int().default(0),
   round_id: z.int(),
   scoreless_result: z.boolean().default(false),
   stage_item_input1: z
@@ -661,13 +1265,17 @@ export const zMatch = z.object({
  * for the winner of an earlier match.
  */
 export const zMatchWithDetails = z.object({
+  best_of: z.int().gte(1).lte(9).nullable(),
   created: z.iso.datetime(),
   custom_duration_minutes: z.int().nullable(),
   custom_margin_minutes: z.int().nullable(),
   duration_minutes: z.int(),
+  frozen_best_of: z.int().gte(1).lte(9).nullable(),
+  games: z.array(zMatchGame),
   id: z.int(),
   margin_minutes: z.int(),
   played: z.boolean().readonly(),
+  revision: z.int().default(0),
   round_id: z.int(),
   scoreless_result: z.boolean().default(false),
   stage_item_input1: z
@@ -692,13 +1300,17 @@ export const zMatchWithDetails = z.object({
  * advance from an earlier stage.
  */
 export const zMatchWithDetailsDefinitive = z.object({
+  best_of: z.int().gte(1).lte(9).nullable(),
   created: z.iso.datetime(),
   custom_duration_minutes: z.int().nullable(),
   custom_margin_minutes: z.int().nullable(),
   duration_minutes: z.int(),
+  frozen_best_of: z.int().gte(1).lte(9).nullable(),
+  games: z.array(zMatchGame),
   id: z.int(),
   margin_minutes: z.int(),
   played: z.boolean().readonly(),
+  revision: z.int().default(0),
   round_id: z.int(),
   scoreless_result: z.boolean().default(false),
   stage_item_input1: z.union([
@@ -754,12 +1366,14 @@ export const zStageItemInputUpdate = z.object({
  * StageItemWithRounds
  */
 export const zStageItemWithRounds = z.object({
+  best_of: z.int().gte(1).lte(9).default(1),
   created: z.iso.datetime(),
   id: z.int(),
   inputs: z.array(z.union([zStageItemInputTentative, zStageItemInputFinal, zStageItemInputEmpty])),
   name: z.string(),
   ranking_id: z.int(),
   rounds: z.array(zRoundWithMatches),
+  scoring_mode: zScoringMode.default('DIRECT'),
   stage_id: z.int(),
   team_count: z.int().gte(2).lte(64),
   type: zStageType,
@@ -905,6 +1519,7 @@ export const zTournamentWorkspace = z.object({
     z.array(z.union([zStageItemInputOptionTentative, zStageItemInputOptionFinal])),
   ),
   conflicts: z.array(zScheduleConflict),
+  matchzy: zMatchZyWorkspace,
   next_stage_rankings: z.record(z.string(), z.array(zStageItemInputUpdate)),
   players: z.array(zTournamentPlayer),
   rankings: z.array(zRanking),
@@ -996,15 +1611,59 @@ export const zHttpValidationError = z.object({
 });
 
 /**
+ * VetoFirst
+ *
+ * Which team bans first in MatchZy's map veto. The values are MatchZy's own.
+ */
+export const zVetoFirst = z.enum(['team1', 'team2', 'random']);
+
+/**
+ * MatchZySettings
+ */
+export const zMatchZySettings = z.object({
+  enabled: z.boolean(),
+  map_pool: z.array(z.string().regex(/^[A-Za-z0-9_]{1,64}$/)).max(20),
+  players_per_team: z.int().gte(1).lte(5),
+  side_type: zSideType.default('standard'),
+  tournament_id: z.int(),
+  veto_first: zVetoFirst.default('team1'),
+  wingman: z.boolean().default(false),
+});
+
+/**
+ * MatchZySettingsBody
+ *
+ * How the tournament's matches are set up on MatchZy servers.
+ */
+export const zMatchZySettingsBody = z.object({
+  map_pool: z.array(z.string().regex(/^[A-Za-z0-9_]{1,64}$/)).max(20),
+  players_per_team: z.int().gte(1).lte(5),
+  side_type: zSideType.optional().default('standard'),
+  veto_first: zVetoFirst.optional().default('team1'),
+  wingman: z.boolean().optional().default(false),
+});
+
+/**
+ * MatchZySettingsResponse
+ */
+export const zMatchZySettingsResponse = z.object({
+  data: zMatchZySettings,
+});
+
+/**
  * Match
  */
 export const zMatchWritable = z.object({
+  best_of: z.int().gte(1).lte(9).nullable(),
   created: z.iso.datetime(),
   custom_duration_minutes: z.int().nullable(),
   custom_margin_minutes: z.int().nullable(),
   duration_minutes: z.int(),
+  frozen_best_of: z.int().gte(1).lte(9).nullable(),
+  games: z.array(zMatchGame),
   id: z.int(),
   margin_minutes: z.int(),
+  revision: z.int().default(0),
   round_id: z.int(),
   scoreless_result: z.boolean().default(false),
   stage_item_input1: z
@@ -1029,12 +1688,16 @@ export const zMatchWritable = z.object({
  * for the winner of an earlier match.
  */
 export const zMatchWithDetailsWritable = z.object({
+  best_of: z.int().gte(1).lte(9).nullable(),
   created: z.iso.datetime(),
   custom_duration_minutes: z.int().nullable(),
   custom_margin_minutes: z.int().nullable(),
   duration_minutes: z.int(),
+  frozen_best_of: z.int().gte(1).lte(9).nullable(),
+  games: z.array(zMatchGame),
   id: z.int(),
   margin_minutes: z.int(),
+  revision: z.int().default(0),
   round_id: z.int(),
   scoreless_result: z.boolean().default(false),
   stage_item_input1: z
@@ -1059,12 +1722,16 @@ export const zMatchWithDetailsWritable = z.object({
  * advance from an earlier stage.
  */
 export const zMatchWithDetailsDefinitiveWritable = z.object({
+  best_of: z.int().gte(1).lte(9).nullable(),
   created: z.iso.datetime(),
   custom_duration_minutes: z.int().nullable(),
   custom_margin_minutes: z.int().nullable(),
   duration_minutes: z.int(),
+  frozen_best_of: z.int().gte(1).lte(9).nullable(),
+  games: z.array(zMatchGame),
   id: z.int(),
   margin_minutes: z.int(),
+  revision: z.int().default(0),
   round_id: z.int(),
   scoreless_result: z.boolean().default(false),
   stage_item_input1: z.union([
@@ -1109,12 +1776,14 @@ export const zSingleMatchResponseWritable = z.object({
  * StageItemWithRounds
  */
 export const zStageItemWithRoundsWritable = z.object({
+  best_of: z.int().gte(1).lte(9).default(1),
   created: z.iso.datetime(),
   id: z.int(),
   inputs: z.array(z.union([zStageItemInputTentative, zStageItemInputFinal, zStageItemInputEmpty])),
   name: z.string(),
   ranking_id: z.int(),
   rounds: z.array(zRoundWithMatchesWritable),
+  scoring_mode: zScoringMode.default('DIRECT'),
   stage_id: z.int(),
   team_count: z.int().gte(2).lte(64),
   type: zStageType,
@@ -1173,6 +1842,7 @@ export const zTournamentWorkspaceWritable = z.object({
     z.array(z.union([zStageItemInputOptionTentative, zStageItemInputOptionFinal])),
   ),
   conflicts: z.array(zScheduleConflict),
+  matchzy: zMatchZyWorkspace,
   next_stage_rankings: z.record(z.string(), z.array(zStageItemInputUpdate)),
   players: z.array(zTournamentPlayer),
   rankings: z.array(zRanking),
@@ -1198,6 +1868,16 @@ export const zGetAuthFeaturesApiAuthFeaturesGetResponse = zAuthFeatureFlagsRespo
  * Successful Response
  */
 export const zLogoutApiLogoutPostResponse = z.void();
+
+export const zLoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetHeaders =
+  z.object({
+    'X-Bracket-Key': z.string().nullish(),
+  });
+
+export const zLoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetPath = z.object({
+  tournament_id: z.int(),
+  run_id: z.int().gte(1).lte(2147483647),
+});
 
 /**
  * Response Ping Api Ping Get
@@ -1227,16 +1907,16 @@ export const zDeletePlayerApiPlayersPlayerIdDeletePath = z.object({
  */
 export const zDeletePlayerApiPlayersPlayerIdDeleteResponse = zSuccessResponse;
 
-export const zRenamePlayerApiPlayersPlayerIdPutBody = zPlayerBody;
+export const zUpdatePlayerApiPlayersPlayerIdPutBody = zPlayerBody;
 
-export const zRenamePlayerApiPlayersPlayerIdPutPath = z.object({
+export const zUpdatePlayerApiPlayersPlayerIdPutPath = z.object({
   player_id: z.int(),
 });
 
 /**
  * Successful Response
  */
-export const zRenamePlayerApiPlayersPlayerIdPutResponse = zSinglePlayerResponse;
+export const zUpdatePlayerApiPlayersPlayerIdPutResponse = zSinglePlayerResponse;
 
 export const zCreatePlayersApiPlayersMultiPostBody = zPlayerMultiBody;
 
@@ -1447,6 +2127,216 @@ export const zUpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutPath = z
  */
 export const zUpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutResponse = zSuccessResponse;
 
+export const zRetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeletePath =
+  z.object({
+    game_number: z.int().gte(1).lte(9),
+    tournament_id: z.int(),
+    match_id: z.int(),
+  });
+
+export const zRetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteQuery =
+  z.object({
+    expected_revision: z.int(),
+    acknowledged_impact: z.string().nullish(),
+  });
+
+/**
+ * Successful Response
+ */
+export const zRetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteResponse =
+  zMatchSeriesResponse;
+
+export const zSaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutBody =
+  zMatchGameBody;
+
+export const zSaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutPath =
+  z.object({
+    game_number: z.int().gte(1).lte(9),
+    tournament_id: z.int(),
+    match_id: z.int(),
+  });
+
+/**
+ * Successful Response
+ */
+export const zSaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutResponse =
+  zMatchSeriesResponse;
+
+export const zConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostBody =
+  zBodyConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPost;
+
+export const zConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostPath =
+  z.object({
+    game_number: z.int().gte(1).lte(9),
+    tournament_id: z.int(),
+    match_id: z.int(),
+  });
+
+/**
+ * Successful Response
+ */
+export const zConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostResponse =
+  zMatchSeriesResponse;
+
+export const zRemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeletePath =
+  z.object({
+    game_number: z.int().gte(1).lte(9),
+    tournament_id: z.int(),
+    match_id: z.int(),
+  });
+
+export const zRemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteQuery =
+  z.object({
+    expected_revision: z.int(),
+  });
+
+/**
+ * Successful Response
+ */
+export const zRemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteResponse =
+  zMatchSeriesResponse;
+
+export const zGetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetPath = z.object({
+  tournament_id: z.int(),
+  match_id: z.int(),
+});
+
+/**
+ * Successful Response
+ */
+export const zGetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponse =
+  zMatchZyPreparationResponse;
+
+export const zIssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostBody =
+  zMatchZyRunBody;
+
+export const zIssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostPath = z.object(
+  {
+    tournament_id: z.int(),
+    match_id: z.int(),
+  },
+);
+
+/**
+ * Successful Response
+ */
+export const zIssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostResponse =
+  zMatchZyRunResponse;
+
+export const zGetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetPath =
+  z.object({
+    tournament_id: z.int(),
+    run_id: z.int().gte(1).lte(2147483647),
+    match_id: z.int(),
+  });
+
+/**
+ * Successful Response
+ */
+export const zGetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetResponse =
+  zMatchZyCommandResponse;
+
+export const zDownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetPath =
+  z.object({
+    tournament_id: z.int(),
+    run_id: z.int().gte(1).lte(2147483647),
+    match_id: z.int(),
+  });
+
+export const zGetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetPath =
+  z.object({
+    tournament_id: z.int(),
+    match_id: z.int(),
+  });
+
+/**
+ * Successful Response
+ */
+export const zGetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetResponse =
+  zMatchScoreboardResponse;
+
+export const zUpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutBody =
+  zMatchSeriesBody;
+
+export const zUpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutPath = z.object({
+  tournament_id: z.int(),
+  match_id: z.int(),
+});
+
+/**
+ * Successful Response
+ */
+export const zUpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutResponse =
+  zMatchSeriesResponse;
+
+export const zDisableMatchzyApiTournamentsTournamentIdMatchzyDeletePath = z.object({
+  tournament_id: z.int(),
+});
+
+/**
+ * Successful Response
+ */
+export const zDisableMatchzyApiTournamentsTournamentIdMatchzyDeleteResponse = zSuccessResponse;
+
+export const zGetMatchzySettingsApiTournamentsTournamentIdMatchzyGetPath = z.object({
+  tournament_id: z.int(),
+});
+
+/**
+ * Successful Response
+ */
+export const zGetMatchzySettingsApiTournamentsTournamentIdMatchzyGetResponse =
+  zMatchZySettingsResponse;
+
+export const zSaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutBody = zMatchZySettingsBody;
+
+export const zSaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutPath = z.object({
+  tournament_id: z.int(),
+});
+
+/**
+ * Successful Response
+ */
+export const zSaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutResponse =
+  zMatchZySettingsResponse;
+
+export const zGetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetPath = z.object({
+  tournament_id: z.int(),
+});
+
+/**
+ * Successful Response
+ */
+export const zGetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetResponse =
+  zMatchZyServerKeyResponse;
+
+export const zRotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostPath = z.object({
+  tournament_id: z.int(),
+});
+
+/**
+ * Successful Response
+ */
+export const zRotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostResponse =
+  zMatchZyServerKeyResponse;
+
+export const zReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostBody =
+  zBodyReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPost;
+
+export const zReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostHeaders = z.object({
+  'X-Bracket-Key': z.string().nullish(),
+});
+
+export const zReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostPath = z.object({
+  tournament_id: z.int(),
+});
+
+/**
+ * Successful Response
+ */
+export const zReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostResponse =
+  zSavedStatisticsResponse;
+
 export const zGetNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetPath = z.object({
   tournament_id: z.int(),
 });
@@ -1503,6 +2393,16 @@ export const zTransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutPath 
  */
 export const zTransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutResponse =
   zOrganizersResponse;
+
+export const zGetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetPath = z.object({
+  tournament_id: z.int(),
+});
+
+/**
+ * Successful Response
+ */
+export const zGetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetResponse =
+  zPlayerLeaderboardResponse;
 
 export const zGetTournamentPlayersApiTournamentsTournamentIdPlayersGetPath = z.object({
   tournament_id: z.int(),

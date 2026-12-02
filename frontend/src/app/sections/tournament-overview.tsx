@@ -235,7 +235,12 @@ export function OverviewSection({
   );
   const editor = (entry: FlattenedMatch) =>
     workspace ? (
-      <MatchScoreEditor entry={entry} stageItemsById={stageItemsById} tournamentId={tournamentId} />
+      <MatchScoreEditor
+        match={entry.match}
+        stageItem={entry.stageItem}
+        stageItemsById={stageItemsById}
+        tournamentId={tournamentId}
+      />
     ) : undefined;
 
   // Until teams play in its stages, organizers see what is left to set up, and nothing else.

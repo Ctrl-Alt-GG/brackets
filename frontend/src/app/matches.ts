@@ -118,16 +118,80 @@ export function inputLabel(
     : t('common.undecided');
 }
 
+type Match = OpenApi.MatchWithDetails | OpenApi.MatchWithDetailsDefinitive;
+
+/**
+ * How many games the match is played with: the length it keeps once play started, its own, or its
+ * stage item's.
+ */
+export function seriesLength(
+  match: Match,
+  stageItem: Pick<OpenApi.StageItemWithRounds, 'best_of'>,
+) {
+  return match.frozen_best_of ?? match.best_of ?? stageItem.best_of;
+}
+
+/** The series lengths a match of the stage item type can have: odd ones in a knockout bracket. */
+export function seriesLengths(type: OpenApi.StageType) {
+  return Array.from({ length: 9 }, (_, index) => index + 1).filter(
+    (length) => type !== 'SINGLE_ELIMINATION' || length % 2 === 1,
+  );
+}
+
+/** Whether organizers enter the score of each game, from which the match's result follows. */
+export function isScoredPerGame(stageItem: Pick<OpenApi.StageItemWithRounds, 'scoring_mode'>) {
+  return stageItem.scoring_mode === 'PER_GAME';
+}
+
+export type SeriesState = { counted: number; decided: boolean; wins1: number; wins2: number };
+
+/**
+ * Where a series stands after its games, by the rules the API and MatchZy share: a drawn game
+ * counts for neither team but uses up a game, and a team that leads by more games than are left
+ * has won.
+ */
+export function seriesState(
+  games: ReadonlyArray<Pick<OpenApi.MatchGame, 'score1' | 'score2'>>,
+  bestOf: number,
+): SeriesState {
+  const state: SeriesState = { counted: 0, decided: false, wins1: 0, wins2: 0 };
+  for (const game of games) {
+    if (state.decided) break;
+    state.counted += 1;
+    if (game.score1 > game.score2) state.wins1 += 1;
+    if (game.score2 > game.score1) state.wins2 += 1;
+    const remaining = bestOf - state.counted;
+    state.decided = remaining <= 0 || Math.abs(state.wins1 - state.wins2) > remaining;
+  }
+  return state;
+}
+
+/** Whether the match is a series whose games have begun but which isn't decided yet. */
+export function isSeriesUnderway(match: Match) {
+  return match.games.length > 0 && !match.played;
+}
+
+/** Whether a published game of the tournament has players' statistics. */
+export function hasPlayerStatistics(stages: OpenApi.StageWithStageItems[]) {
+  return stages.some((stage) =>
+    stage.stage_items.some((stageItem) =>
+      stageItem.rounds.some(
+        (round) =>
+          !round.is_draft &&
+          round.matches.some((match) => match.games.some((game) => game.has_stats)),
+      ),
+    ),
+  );
+}
+
 /** Whether the match has a result. An unplayed match reads 0-0, so the API says which it is. */
-export function isScored(match: OpenApi.MatchWithDetails | OpenApi.MatchWithDetailsDefinitive) {
+export function isScored(match: Match) {
   return match.played;
 }
 
 export type MatchOutcome = 1 | 2 | 'draw' | null;
 
-export function matchWinner(
-  match: OpenApi.MatchWithDetails | OpenApi.MatchWithDetailsDefinitive,
-): MatchOutcome {
+export function matchWinner(match: Match): MatchOutcome {
   if (!isScored(match)) return null;
   if (match.stage_item_input1_score > match.stage_item_input2_score) return 1;
   if (match.stage_item_input2_score > match.stage_item_input1_score) return 2;

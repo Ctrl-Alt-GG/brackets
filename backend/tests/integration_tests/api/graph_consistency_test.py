@@ -12,8 +12,7 @@ from bracket.database import session_factory
 from bracket.logic.ranking.elimination import update_inputs_in_subsequent_elimination_rounds
 from bracket.logic.stages import advance_teams_into_stage, release_teams_from_stage
 from bracket.logic.tournament_graph import TournamentGraph
-from bracket.models.db.match import MatchBody
-from bracket.sql.matches import sql_update_match
+from bracket.sql.results import sql_set_match_result
 from bracket.sql.stages import get_full_tournament_details
 from bracket.utils.id_types import StageId, StageItemId, TournamentId
 from tests.integration_tests.api.flows import api_tournament
@@ -43,6 +42,7 @@ async def assert_graph_is_stored(
 
 async def record(
     session: AsyncSession,
+    tournament_id: TournamentId,
     graph: TournamentGraph,
     stage_item_id: StageItemId,
     score: tuple[int, int],
@@ -51,11 +51,10 @@ async def record(
     stage_item = graph.stage_item(stage_item_id)
     first_round = min(stage_item.rounds, key=lambda round_: round_.id)
     match = first_round.matches[0]
-    body = MatchBody(stage_item_input1_score=score[0], stage_item_input2_score=score[1])
-    await sql_update_match(session, match.id, body)
-    graph.update_match(match.id, **body.model_dump())
+    await sql_set_match_result(session, match.id, *score, scoreless_result=False)
+    graph.update_match(match.id, stage_item_input1_score=score[0], stage_item_input2_score=score[1])
     await update_inputs_in_subsequent_elimination_rounds(
-        session, graph, stage_item, first_round.id, {match.id}
+        session, tournament_id, graph, stage_item, first_round.id, {match.id}
     )
 
 
@@ -83,10 +82,10 @@ async def test_activation_results_and_going_back_keep_the_graph_stored(
                 await advance_teams_into_stage(session, tournament_id, graph, StageId(playoffs))
                 await assert_graph_is_stored(session, tournament_id, graph)
 
-                await record(session, graph, StageItemId(knockout), (2, 1))
+                await record(session, tournament_id, graph, StageItemId(knockout), (2, 1))
                 await assert_graph_is_stored(session, tournament_id, graph)
                 # A correction changes who reached the final, and clears the final's result.
-                await record(session, graph, StageItemId(knockout), (1, 2))
+                await record(session, tournament_id, graph, StageItemId(knockout), (1, 2))
                 await assert_graph_is_stored(session, tournament_id, graph)
 
                 stage = next(stage for stage in graph.stages if stage.id == playoffs)

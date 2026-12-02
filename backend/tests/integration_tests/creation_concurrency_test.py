@@ -19,6 +19,7 @@ from bracket.logic.participation import add_teams
 from bracket.logic.subscriptions import LIMITS, Limit
 from bracket.logic.teams import create_team, update_team
 from bracket.logic.tournaments import create_tournament
+from bracket.models.db.player import PlayerEntry
 from bracket.models.db.team import TeamBody, TeamMemberBody, TeamWithMembers
 from bracket.models.db.tournament import Tournament, TournamentBody
 from bracket.models.db.user import UserInDB, UserPublic
@@ -71,7 +72,7 @@ async def tournament_with_teams(
     """A tournament, teams that have no members yet, and a player who is in no team."""
     async with session_scope() as session:
         tournament = await create_tournament(session, tournament_body("Cup"), owner)
-        [player_id] = await insert_players(session, ["Alex"])
+        [player_id] = await insert_players(session, [PlayerEntry(name="Alex")])
         teams = [await create_team(session, TeamBody(name=name), owner) for name in team_names]
     try:
         yield tournament, teams, player_id

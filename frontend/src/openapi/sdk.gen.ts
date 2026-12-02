@@ -23,6 +23,9 @@ import type {
   ChangeStatusApiTournamentsTournamentIdChangeStatusPostData,
   ChangeStatusApiTournamentsTournamentIdChangeStatusPostErrors,
   ChangeStatusApiTournamentsTournamentIdChangeStatusPostResponses,
+  ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostData,
+  ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostErrors,
+  ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostResponses,
   CreateMatchApiTournamentsTournamentIdMatchesPostData,
   CreateMatchApiTournamentsTournamentIdMatchesPostErrors,
   CreateMatchApiTournamentsTournamentIdMatchesPostResponses,
@@ -80,6 +83,12 @@ import type {
   DeleteTournamentApiTournamentsTournamentIdDeleteData,
   DeleteTournamentApiTournamentsTournamentIdDeleteErrors,
   DeleteTournamentApiTournamentsTournamentIdDeleteResponses,
+  DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteData,
+  DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteErrors,
+  DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteResponses,
+  DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetData,
+  DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetErrors,
+  DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetResponses,
   GetAllPlayersApiPlayersGetData,
   GetAllPlayersApiPlayersGetResponses,
   GetAuthFeaturesApiAuthFeaturesGetData,
@@ -87,12 +96,30 @@ import type {
   GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetData,
   GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetErrors,
   GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetResponses,
+  GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetData,
+  GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetErrors,
+  GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponses,
+  GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetData,
+  GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetErrors,
+  GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetResponses,
+  GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetData,
+  GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetErrors,
+  GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetResponses,
+  GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetData,
+  GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetErrors,
+  GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetResponses,
+  GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetData,
+  GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetErrors,
+  GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetResponses,
   GetMeApiUsersUserIdGetData,
   GetMeApiUsersUserIdGetErrors,
   GetMeApiUsersUserIdGetResponses,
   GetNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetData,
   GetNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetErrors,
   GetNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetResponses,
+  GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetData,
+  GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetErrors,
+  GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetResponses,
   GetRankingsApiTournamentsTournamentIdRankingsGetData,
   GetRankingsApiTournamentsTournamentIdRankingsGetErrors,
   GetRankingsApiTournamentsTournamentIdRankingsGetResponses,
@@ -136,6 +163,12 @@ import type {
   GetTournamentWorkspaceApiTournamentsTournamentIdWorkspaceGetResponses,
   GetUserApiUsersMeGetData,
   GetUserApiUsersMeGetResponses,
+  IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostData,
+  IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostErrors,
+  IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostResponses,
+  LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetData,
+  LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetErrors,
+  LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetResponses,
   LoginForAccessTokenApiTokenPostData,
   LoginForAccessTokenApiTokenPostErrors,
   LoginForAccessTokenApiTokenPostResponses,
@@ -146,21 +179,36 @@ import type {
   PutUserPasswordApiUsersUserIdPasswordPutData,
   PutUserPasswordApiUsersUserIdPasswordPutErrors,
   PutUserPasswordApiUsersUserIdPasswordPutResponses,
+  ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostData,
+  ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostErrors,
+  ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostResponses,
   RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostData,
   RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostErrors,
   RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostResponses,
   RegisterUserApiUsersRegisterPostData,
   RegisterUserApiUsersRegisterPostErrors,
   RegisterUserApiUsersRegisterPostResponses,
+  RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteData,
+  RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteErrors,
+  RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteResponses,
   RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteData,
   RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteErrors,
   RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteResponses,
   RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteData,
   RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteErrors,
   RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteResponses,
-  RenamePlayerApiPlayersPlayerIdPutData,
-  RenamePlayerApiPlayersPlayerIdPutErrors,
-  RenamePlayerApiPlayersPlayerIdPutResponses,
+  RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteData,
+  RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteErrors,
+  RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteResponses,
+  RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostData,
+  RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostErrors,
+  RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostResponses,
+  SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutData,
+  SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutErrors,
+  SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutResponses,
+  SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutData,
+  SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutErrors,
+  SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutResponses,
   ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostData,
   ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostErrors,
   ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostResponses,
@@ -170,6 +218,12 @@ import type {
   UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutData,
   UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutErrors,
   UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutResponses,
+  UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutData,
+  UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutErrors,
+  UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutResponses,
+  UpdatePlayerApiPlayersPlayerIdPutData,
+  UpdatePlayerApiPlayersPlayerIdPutErrors,
+  UpdatePlayerApiPlayersPlayerIdPutResponses,
   UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutData,
   UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutErrors,
   UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutResponses,
@@ -262,6 +316,35 @@ export const logoutApiLogoutPost = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Load Matchzy Config
+ *
+ * The issued config, for a game server that sends the config's read token. It can be loaded
+ * until a game of the match is confirmed or its result recorded, and while it is the match's
+ * current config.
+ */
+export const loadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetData,
+    ThrowOnError
+  >,
+): RequestResult<
+  LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetResponses,
+  LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetResponses,
+    LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    url: '/api/matchzy/tournaments/{tournament_id}/runs/{run_id}/config',
+    ...options,
+  });
+
+/**
  * Healthcheck ping
  */
 export const pingApiPingGet = <ThrowOnError extends boolean = false>(
@@ -276,7 +359,9 @@ export const pingApiPingGet = <ThrowOnError extends boolean = false>(
 /**
  * Get All Players
  *
- * Every player by name. The teams they are in come with the teams.
+ * Every player by name. The teams they are in come with the teams. A player's SteamID goes only
+ * to the organizers of the tournaments they play in; others learn that they have one, and the
+ * pages of tournaments show neither.
  */
 export const getAllPlayersApiPlayersGet = <ThrowOnError extends boolean = false>(
   options?: Options<GetAllPlayersApiPlayersGetData, ThrowOnError>,
@@ -358,18 +443,21 @@ export const deletePlayerApiPlayersPlayerIdDelete = <ThrowOnError extends boolea
   });
 
 /**
- * Rename Player
+ * Update Player
+ *
+ * Rename the player, or change their SteamID. Left out, the SteamID stays: an organizer who
+ * doesn't see it can still replace it.
  */
-export const renamePlayerApiPlayersPlayerIdPut = <ThrowOnError extends boolean = false>(
-  options: Options<RenamePlayerApiPlayersPlayerIdPutData, ThrowOnError>,
+export const updatePlayerApiPlayersPlayerIdPut = <ThrowOnError extends boolean = false>(
+  options: Options<UpdatePlayerApiPlayersPlayerIdPutData, ThrowOnError>,
 ): RequestResult<
-  RenamePlayerApiPlayersPlayerIdPutResponses,
-  RenamePlayerApiPlayersPlayerIdPutErrors,
+  UpdatePlayerApiPlayersPlayerIdPutResponses,
+  UpdatePlayerApiPlayersPlayerIdPutErrors,
   ThrowOnError
 > =>
   (options.client ?? client).put<
-    RenamePlayerApiPlayersPlayerIdPutResponses,
-    RenamePlayerApiPlayersPlayerIdPutErrors,
+    UpdatePlayerApiPlayersPlayerIdPutResponses,
+    UpdatePlayerApiPlayersPlayerIdPutErrors,
     ThrowOnError
   >({
     responseType: 'json',
@@ -391,6 +479,8 @@ export const renamePlayerApiPlayersPlayerIdPut = <ThrowOnError extends boolean =
 
 /**
  * Create Players
+ *
+ * One player per line. With `with_steam_ids`, each line also has the player's SteamID.
  */
 export const createPlayersApiPlayersMultiPost = <ThrowOnError extends boolean = false>(
   options: Options<CreatePlayersApiPlayersMultiPostData, ThrowOnError>,
@@ -1078,6 +1168,9 @@ export const deleteMatchApiTournamentsTournamentIdMatchesMatchIdDelete = <
 
 /**
  * Update Match By Id
+ *
+ * Save a match's score and custom timing. A match scored per game takes its result from its
+ * games: its score here is an awarded walkover (`intent`), or 0-0 to take the award back.
  */
 export const updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPut = <
   ThrowOnError extends boolean = false,
@@ -1106,6 +1199,581 @@ export const updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPut = <
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Retract Match Game
+ *
+ * Take back the last confirmed game, with the series result it decided.
+ */
+export const retractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDelete = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteData,
+    ThrowOnError
+  >,
+): RequestResult<
+  RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteResponses,
+  RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteResponses,
+    RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/matches/{match_id}/games/{game_number}',
+    ...options,
+  });
+
+/**
+ * Save Match Game
+ *
+ * Confirm the next game of the match's series with its final score, or correct a confirmed one.
+ * The series result follows from the games.
+ */
+export const saveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPut = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutData,
+    ThrowOnError
+  >,
+): RequestResult<
+  SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutResponses,
+  SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutResponses,
+    SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/matches/{match_id}/games/{game_number}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Confirm Matchzy Game
+ *
+ * Confirm a game with its score and its statistics file, or give a confirmed game its file. The
+ * score and the statistics are saved together, or not at all. Other statistics of the game are
+ * only replaced with `replace`.
+ */
+export const confirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPost =
+  <ThrowOnError extends boolean = false>(
+    options: Options<
+      ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostData,
+      ThrowOnError
+    >,
+  ): RequestResult<
+    ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostResponses,
+    ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostErrors,
+    ThrowOnError
+  > =>
+    (options.client ?? client).post<
+      ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostResponses,
+      ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostErrors,
+      ThrowOnError
+    >({
+      ...formDataBodySerializer,
+      responseType: 'json',
+      security: [
+        { scheme: 'bearer', type: 'http' },
+        {
+          in: 'cookie',
+          name: 'bracket_session',
+          type: 'apiKey',
+        },
+      ],
+      url: '/api/tournaments/{tournament_id}/matches/{match_id}/games/{game_number}/matchzy/confirm',
+      ...options,
+      headers: {
+        'Content-Type': null,
+        ...options.headers,
+      },
+    });
+
+/**
+ * Remove Matchzy Stats
+ *
+ * Drop the statistics of a game, confirmed or not. The game's score and the series stay.
+ */
+export const removeMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDelete =
+  <ThrowOnError extends boolean = false>(
+    options: Options<
+      RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteData,
+      ThrowOnError
+    >,
+  ): RequestResult<
+    RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteResponses,
+    RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteErrors,
+    ThrowOnError
+  > =>
+    (options.client ?? client).delete<
+      RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteResponses,
+      RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteErrors,
+      ThrowOnError
+    >({
+      responseType: 'json',
+      security: [
+        { scheme: 'bearer', type: 'http' },
+        {
+          in: 'cookie',
+          name: 'bracket_session',
+          type: 'apiKey',
+        },
+      ],
+      url: '/api/tournaments/{tournament_id}/matches/{match_id}/games/{game_number}/stats',
+      ...options,
+    });
+
+/**
+ * Get Match Matchzy
+ *
+ * Whether the match is ready for a config, what that config would list, and the config issued
+ * for it, if any.
+ */
+export const getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetData,
+    ThrowOnError
+  >,
+): RequestResult<
+  GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponses,
+  GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponses,
+    GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/matches/{match_id}/matchzy',
+    ...options,
+  });
+
+/**
+ * Issue Matchzy Run
+ *
+ * Issue the config that was reviewed, under a new run id. The same config again returns the one
+ * issued; replacing it with another needs `replace`, and is only possible before play starts.
+ */
+export const issueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostData,
+    ThrowOnError
+  >,
+): RequestResult<
+  IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostResponses,
+  IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostResponses,
+    IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/matches/{match_id}/matchzy/runs',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Get Matchzy Command
+ *
+ * The console command that makes a server load the match's current config.
+ */
+export const getMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetData,
+    ThrowOnError
+  >,
+): RequestResult<
+  GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetResponses,
+  GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetResponses,
+    GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/matches/{match_id}/matchzy/runs/{run_id}/command',
+    ...options,
+  });
+
+/**
+ * Download Matchzy Config
+ *
+ * The config exactly as issued, as a file to load on a server with `matchzy_loadmatch`.
+ */
+export const downloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGet =
+  <ThrowOnError extends boolean = false>(
+    options: Options<
+      DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetData,
+      ThrowOnError
+    >,
+  ): RequestResult<
+    DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetResponses,
+    DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetErrors,
+    ThrowOnError
+  > =>
+    (options.client ?? client).get<
+      DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetResponses,
+      DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetErrors,
+      ThrowOnError
+    >({
+      responseType: 'json',
+      security: [
+        { scheme: 'bearer', type: 'http' },
+        {
+          in: 'cookie',
+          name: 'bracket_session',
+          type: 'apiKey',
+        },
+      ],
+      url: '/api/tournaments/{tournament_id}/matches/{match_id}/matchzy/runs/{run_id}/config',
+      ...options,
+    });
+
+/**
+ * Get Match Scoreboard
+ *
+ * The players' statistics of every confirmed game of a published match. Many visitors share one
+ * computation of it, until a score, statistics or a round's publication changes.
+ */
+export const getMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetData,
+    ThrowOnError
+  >,
+): RequestResult<
+  GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetResponses,
+  GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetResponses,
+    GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/matches/{match_id}/scoreboard',
+    ...options,
+  });
+
+/**
+ * Update Match Series
+ *
+ * Give the match a series length of its own, or `null` for its stage item's. Once the match is
+ * being played, it keeps the length it is played with.
+ */
+export const updateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPut = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutData,
+    ThrowOnError
+  >,
+): RequestResult<
+  UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutResponses,
+  UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutResponses,
+    UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/matches/{match_id}/series',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Disable Matchzy
+ *
+ * Disable MatchZy: servers can no longer load configs or send statistics, with any credential.
+ * Settings, configs and statistics stay.
+ */
+export const disableMatchzyApiTournamentsTournamentIdMatchzyDelete = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteData, ThrowOnError>,
+): RequestResult<
+  DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteResponses,
+  DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteResponses,
+    DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/matchzy',
+    ...options,
+  });
+
+/**
+ * Get Matchzy Settings
+ */
+export const getMatchzySettingsApiTournamentsTournamentIdMatchzyGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetData, ThrowOnError>,
+): RequestResult<
+  GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetResponses,
+  GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetResponses,
+    GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/matchzy',
+    ...options,
+  });
+
+/**
+ * Save Matchzy Settings
+ *
+ * Save the settings and enable MatchZy. Enabling it issues new credentials; configs issued before
+ * keep the settings they were issued with.
+ */
+export const saveMatchzySettingsApiTournamentsTournamentIdMatchzyPut = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutData, ThrowOnError>,
+): RequestResult<
+  SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutResponses,
+  SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutResponses,
+    SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/matchzy',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Get Matchzy Server Key
+ *
+ * The key that the tournament's servers send statistics files with, and where to.
+ */
+export const getMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetData,
+    ThrowOnError
+  >,
+): RequestResult<
+  GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetResponses,
+  GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetResponses,
+    GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/matchzy/server_key',
+    ...options,
+  });
+
+/**
+ * Rotate Matchzy Server Key
+ *
+ * Replace every credential of the tournament's servers: the upload key, and the read tokens of
+ * the copied load commands.
+ */
+export const rotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostData,
+    ThrowOnError
+  >,
+): RequestResult<
+  RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostResponses,
+  RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostResponses,
+    RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/matchzy/server_key',
+    ...options,
+  });
+
+/**
+ * Receive Matchzy Stats
+ *
+ * A statistics file that MatchZy wrote after a map, from a game server. It becomes the
+ * statistics of its game at once, which visitors see when the game's score is confirmed. The
+ * file names its match and map, so this needs nothing else. The same file again changes nothing;
+ * another file for a game that has statistics is refused, and so is one for a game whose score
+ * is confirmed: organizers send that with the score.
+ */
+export const receiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostData, ThrowOnError>,
+): RequestResult<
+  ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostResponses,
+  ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostResponses,
+    ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostErrors,
+    ThrowOnError
+  >({
+    ...formDataBodySerializer,
+    responseType: 'json',
+    url: '/api/tournaments/{tournament_id}/matchzy/stats',
+    ...options,
+    headers: {
+      'Content-Type': null,
       ...options.headers,
     },
   });
@@ -1293,6 +1961,39 @@ export const transferTournamentOwnershipApiTournamentsTournamentIdOwnerPut = <
       'Content-Type': 'application/json',
       ...options.headers,
     },
+  });
+
+/**
+ * Get Player Stats
+ *
+ * Every player's totals over the tournament's published games with statistics. Shared by many
+ * visitors like the scoreboards.
+ */
+export const getPlayerStatsApiTournamentsTournamentIdPlayerStatsGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetData, ThrowOnError>,
+): RequestResult<
+  GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetResponses,
+  GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetResponses,
+    GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/player_stats',
+    ...options,
   });
 
 /**
@@ -1710,6 +2411,9 @@ export const deleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDelet
 
 /**
  * Update Stage Item
+ *
+ * Rename the stage item, or change the series length of its matches and how they are scored.
+ * A match that is being played keeps the length it is played with.
  */
 export const updateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPut = <
   ThrowOnError extends boolean = false,

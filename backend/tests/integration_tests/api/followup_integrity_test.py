@@ -39,7 +39,7 @@ async def test_replacing_a_scored_team_requires_clearing_its_results(
         noop = await flow.set_slot(item, 1, {"team_id": teams["A"]})
         unchanged = await flow.stage_item(item)
 
-        await flow.score(first, 0, 0)
+        await flow.score(first, 0, 0, acknowledge=True)
         accepted = await flow.set_slot(item, 1, {"team_id": teams["Replacement"]})
         changed = await flow.stage_item(item)
 
@@ -187,7 +187,9 @@ async def test_regeneration_keeps_the_draft_when_pairing_or_inserting_fails(
     assert accepted == SUCCESS_RESPONSE
     assert after["id"] == before["id"] and after["name"] == "My draft"
     assert after["matches"][0]["id"] != before["matches"][0]["id"]
-    assert scored == {"detail": "Clear the draft's results before regenerating its pairings"}
+    assert scored == {
+        "detail": "Clear the draft's results and games before regenerating its pairings"
+    }
     assert published == {"detail": "Only a draft Swiss round can be regenerated"}
 
 

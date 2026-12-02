@@ -40,8 +40,9 @@ def plan_match_timings(
     `lineups`, play a match of another tournament then (`elsewhere`). Such a match waits until all
     of them are free.
 
-    The tournament's match duration is a default that a stage can overwrite for its matches. The
-    custom duration of a match takes precedence over both.
+    The tournament's game duration is a default that a stage can overwrite for its matches. A
+    match takes a game's duration for every game of its series, even when the series is decided
+    early, and its margin once. The custom duration of a match is its whole duration instead.
     """
     lineups = lineups if lineups is not None else Lineups({})
     elsewhere = elsewhere if elsewhere is not None else Calendar()
@@ -50,7 +51,7 @@ def plan_match_timings(
 
     for stage in sorted(stages, key=lambda stage: stage.id):
         stage_end = stage_start
-        stage_duration_minutes = (
+        game_duration_minutes = (
             tournament.duration_minutes
             if stage.custom_duration_minutes is None
             else stage.custom_duration_minutes
@@ -64,7 +65,7 @@ def plan_match_timings(
 
                 for match in round_.matches:
                     duration_minutes = (
-                        stage_duration_minutes
+                        game_duration_minutes * match.series_length(stage_item.best_of)
                         if match.custom_duration_minutes is None
                         else match.custom_duration_minutes
                     )

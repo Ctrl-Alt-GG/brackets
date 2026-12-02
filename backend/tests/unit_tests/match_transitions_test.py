@@ -25,6 +25,7 @@ def test_match_result_normalizes_the_scoreless_marker(
         scoreless_result=marker,
         custom_duration_minutes=None,
         custom_margin_minutes=None,
+        expected_revision=0,
     )
     assert result.scoreless_result is expected
     assert result.model_dump()["scoreless_result"] is expected

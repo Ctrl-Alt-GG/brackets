@@ -21,6 +21,8 @@ export default defineConfig({
         ADMIN_PASSWORD: ORGANIZER.password,
         API_PREFIX: '/api',
         ENVIRONMENT: 'DEVELOPMENT',
+        // Only for these tests: MatchZy's credentials are derived from it.
+        MATCHZY_KEY_SECRET: 'smoke-tests-only-matchzy-key-secret-0123456789',
       },
       reuseExistingServer: false,
       url: 'http://127.0.0.1:8400/api/ping',

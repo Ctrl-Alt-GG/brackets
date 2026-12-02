@@ -236,6 +236,7 @@ test('Swiss regeneration uses one atomic request and retains pairings after a fa
   const swiss = (matchId: number) =>
     stage(1, true, [
       {
+        best_of: 1,
         created: liveTournament.created,
         id: 3,
         inputs: slots,
@@ -247,6 +248,7 @@ test('Swiss regeneration uses one atomic request and retains pairings after a fa
             name: 'Round 01',
           }),
         ],
+        scoring_mode: 'DIRECT',
         stage_id: 1,
         team_count: 2,
         type: 'SWISS',

@@ -31,6 +31,9 @@ services:
       # Accounts can always be created with `cli.py register-user`.
       ALLOW_USER_REGISTRATION: ${ALLOW_USER_REGISTRATION:-false}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      # Optional: without it, MatchZy can't be turned on. See "MatchZy" in the README.
+      MATCHZY_KEY_SECRET: ${MATCHZY_KEY_SECRET:-}
+      MATCHZY_BASE_URL: ${MATCHZY_BASE_URL:-}
       RATE_LIMIT_STORAGE_URI: redis://redis:6379/0
       # The reverse proxy whose X-Forwarded-For is trusted, so that rate limits count per client:
       # the gateway of bracket_lan above. See "Reverse proxy" in the README.

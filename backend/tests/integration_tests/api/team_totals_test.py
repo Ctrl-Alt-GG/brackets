@@ -193,13 +193,14 @@ async def test_filtered_stage_responses_keep_tournament_totals_without_duplicate
         connection = (await session.connection()).sync_connection
         event.listen(connection, "before_cursor_execute", count_queries)
         try:
-            # Checks and planning only need the stages: the totals replay every match.
+            # Checks and planning only need the stages: the totals replay every match. The tree
+            # is a query per level: stages, stage items, slots, rounds, matches and their games.
             await get_full_tournament_details(
                 session,
                 TournamentId(flow.id),
                 stage_item_ids={StageItemId(group_a), StageItemId(group_b)},
             )
-            assert query_count == 5
+            assert query_count == 6
             query_count = 0
             both = await stages_with_totals(
                 session,
@@ -208,7 +209,7 @@ async def test_filtered_stage_responses_keep_tournament_totals_without_duplicate
             )
         finally:
             event.remove(connection, "before_cursor_execute", count_queries)
-        assert query_count <= 6
+        assert query_count <= 7
         assert len(both) == 1
         assert [item.id for item in both[0].stage_items] == [group_a, group_b]
         round_id = (await flow.stage_item(group_a))["rounds"][0]["id"]

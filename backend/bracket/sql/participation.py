@@ -366,3 +366,43 @@ async def sync_lineups(session: AsyncSession, scope: LineupScope) -> None:
             .order_by(desired.c.tournament_id, desired.c.player_id),
         )
     )
+
+
+@dataclass(frozen=True, slots=True)
+class RosterPlayer:
+    """A player of a team's roster, with the Steam account game servers know them by."""
+
+    player_id: PlayerId
+    name: str
+    steam_id64: int | None
+
+
+class TeamRoster(NamedTuple):
+    # Who plays for the team in the tournament.
+    lineup: list[RosterPlayer]
+    # The team's other members, who don't.
+    reserves: list[RosterPlayer]
+
+
+async def get_team_roster(
+    session: AsyncSession, tournament_id: TournamentId, team_id: TeamId
+) -> TeamRoster:
+    plays_here = select(orm.TournamentPlayer.player_id).where(
+        orm.TournamentPlayer.tournament_id == tournament_id,
+        orm.TournamentPlayer.team_id == team_id,
+    )
+    lineup = await session.execute(
+        select(orm.Player.id, orm.Player.name, orm.Player.steam_id64)
+        .where(orm.Player.id.in_(plays_here))
+        .order_by(orm.Player.name, orm.Player.id)
+    )
+    reserves = await session.execute(
+        select(orm.Player.id, orm.Player.name, orm.Player.steam_id64)
+        .join(orm.TeamMember, orm.TeamMember.player_id == orm.Player.id)
+        .where(orm.TeamMember.team_id == team_id, orm.Player.id.not_in(plays_here))
+        .order_by(orm.Player.name, orm.Player.id)
+    )
+    return TeamRoster(
+        lineup=[RosterPlayer(PlayerId(id_), name, steam_id) for id_, name, steam_id in lineup],
+        reserves=[RosterPlayer(PlayerId(id_), name, steam_id) for id_, name, steam_id in reserves],
+    )

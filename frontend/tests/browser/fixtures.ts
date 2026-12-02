@@ -69,8 +69,23 @@ export function player(id: number, name: string, teamId = 1) {
 }
 
 /** A player of the pool that every tournament shares. */
-export function sharedPlayer(id: number, name: string) {
-  return { created: CREATED, id, name } satisfies OpenApi.Player;
+/**
+ * A player of the pool, with their SteamID if they have one. Only the organizers of the player's
+ * tournaments see it: for others it isn't `shown`.
+ */
+export function sharedPlayer(
+  id: number,
+  name: string,
+  steamId64: string | null = null,
+  { shown = true } = {},
+) {
+  return {
+    created: CREATED,
+    has_steam_id: steamId64 != null,
+    id,
+    name,
+    steam_id64: shown ? steamId64 : null,
+  } satisfies OpenApi.PlayerWithSteamId;
 }
 
 /**
@@ -146,13 +161,17 @@ export function match(
   overrides: Partial<OpenApi.MatchWithDetails> = {},
 ) {
   return {
+    best_of: null,
     created: CREATED,
     custom_duration_minutes: null,
     custom_margin_minutes: null,
     duration_minutes: 30,
+    frozen_best_of: null,
+    games: [],
     id,
     margin_minutes: 5,
     played: false,
+    revision: 0,
     round_id: roundId,
     scoreless_result: false,
     stage_item_input1: input1,
@@ -185,10 +204,28 @@ export function round(
   } satisfies OpenApi.RoundWithMatches;
 }
 
+/** A confirmed game of a series. */
+export function game(
+  gameNumber: number,
+  score1: number,
+  score2: number,
+  overrides: Partial<OpenApi.MatchGame> = {},
+) {
+  return {
+    game_number: gameNumber,
+    has_stats: false,
+    map_name: null,
+    score1,
+    score2,
+    ...overrides,
+  } satisfies OpenApi.MatchGame;
+}
+
 /** A knockout of four teams: two semi-finals and a final that waits for their winners. */
 export function bracket(stageItemId = 3) {
   const slots = inputs(stageItemId, [1, 2, 3, 4]);
   return {
+    best_of: 1,
     created: CREATED,
     id: stageItemId,
     inputs: slots,
@@ -210,6 +247,7 @@ export function bracket(stageItemId = 3) {
         { name: 'Round 02' },
       ),
     ],
+    scoring_mode: 'DIRECT',
     stage_id: 1,
     team_count: 4,
     type: 'SINGLE_ELIMINATION',
@@ -255,7 +293,16 @@ export type ApiState = {
   organizers: OpenApi.Organizer[];
   players: OpenApi.TournamentPlayer[];
   /** The teams and players every tournament shares. By default the tournament's own. */
-  pool?: { players: OpenApi.Player[]; teams: OpenApi.TeamWithMembers[] };
+  pool?: { players: OpenApi.PlayerWithSteamId[]; teams: OpenApi.TeamWithMembers[] };
+  /** MatchZy, for organizers: by default off. */
+  matchzy: OpenApi.MatchZyWorkspace;
+  /** The tournament's MatchZy settings, by default never set. */
+  matchzySettings: OpenApi.MatchZySettings;
+  /** What preparing each match for a game server shows, by match id. */
+  preparations: Record<number, OpenApi.MatchZyPreparation>;
+  /** Players' statistics of each match's games, by match id. */
+  scoreboards: Record<number, OpenApi.MatchScoreboard>;
+  leaderboard: OpenApi.PlayerLeaderboard;
   rankings: OpenApi.Ranking[];
   stages: OpenApi.StageWithStageItems[];
   standings: OpenApi.TournamentDetails['standings'];
@@ -288,10 +335,23 @@ export async function tournamentApi(
   const state: ApiState = {
     canManage: true,
     conflicts: [],
+    leaderboard: { players: [] },
+    matchzy: { enabled: false, runs: {} },
+    matchzySettings: {
+      enabled: false,
+      map_pool: [],
+      players_per_team: 5,
+      side_type: 'standard',
+      tournament_id: 7,
+      veto_first: 'team1',
+      wingman: false,
+    },
     nextStageRankings: {},
     organizers: [{ email: user.email, name: user.name, role: 'OWNER', user_id: user.id }],
     players: [],
+    preparations: {},
     rankings: [ranking()],
+    scoreboards: {},
     stages: [],
     standings: {},
     teams,
@@ -304,7 +364,12 @@ export async function tournamentApi(
     const request = route.request();
     const path = new URL(request.url()).pathname;
     if (request.method() !== 'GET') {
-      const write = { body: request.postDataJSON() as unknown, method: request.method(), path };
+      // Files and the fields that come with them are kept as the multipart text they are sent as.
+      const isMultipart = request.headers()['content-type']?.startsWith('multipart/') ?? false;
+      const body: unknown = isMultipart
+        ? { multipart: request.postData() ?? '' }
+        : (request.postDataJSON() as unknown);
+      const write = { body, method: request.method(), path };
       writes.push(write);
       const reply = (await answer?.(write)) ?? {
         json: { success: true } satisfies OpenApi.SuccessResponse,
@@ -321,7 +386,13 @@ export async function tournamentApi(
       tournament: state.tournament,
     } satisfies OpenApi.TournamentDetails;
     const pool = state.pool ?? {
-      players: state.teams.flatMap((tournamentTeam) => tournamentTeam.players),
+      players: state.teams.flatMap((tournamentTeam) =>
+        tournamentTeam.players.map((member) => ({
+          ...member,
+          has_steam_id: false,
+          steam_id64: null,
+        })),
+      ),
       teams: sharedTeams(state.teams),
     };
     const responses: Record<string, unknown> = {
@@ -333,9 +404,41 @@ export async function tournamentApi(
       '/api/tournaments/7': state.tournament,
       '/api/tournaments/7/access': { can_manage: state.canManage },
       '/api/tournaments/7/details': details,
+      '/api/tournaments/7/matchzy': state.matchzySettings,
+      '/api/tournaments/7/matchzy/server_key': {
+        header: 'X-Bracket-Key',
+        key: 'server-upload-key',
+        upload_url: 'https://bracket.example.org/api/tournaments/7/matchzy/stats',
+      } satisfies OpenApi.MatchZyServerKey,
       '/api/tournaments/7/organizers': state.organizers,
+      '/api/tournaments/7/player_stats': state.leaderboard,
       '/api/users/me': user,
     };
+    const matchPath = /^\/api\/tournaments\/7\/matches\/(\d+)\/(scoreboard|matchzy)$/.exec(path);
+    if (matchPath) {
+      const [, matchId, resource] = matchPath;
+      const data =
+        resource === 'scoreboard'
+          ? state.scoreboards[Number(matchId)]
+          : state.preparations[Number(matchId)];
+      return data
+        ? json(route, { data })
+        : json(route, { detail: `Could not find match with id ${matchId}` }, 404);
+    }
+    const command = /^\/api\/tournaments\/7\/matches\/(\d+)\/matchzy\/runs\/(\d+)\/command$/.exec(
+      path,
+    );
+    if (command) {
+      const url = `https://bracket.example.org/api/matchzy/tournaments/7/runs/${command[2]}/config`;
+      return json(route, {
+        data: {
+          command: `matchzy_loadmatch_url "${url}" "X-Bracket-Key" "read-token"`,
+          header: 'X-Bracket-Key',
+          token: 'read-token',
+          url,
+        } satisfies OpenApi.MatchZyCommand,
+      });
+    }
     if (path === '/api/tournaments/7/workspace') {
       return state.canManage
         ? json(route, {
@@ -343,6 +446,7 @@ export async function tournamentApi(
               ...details,
               available_inputs: {},
               conflicts: state.conflicts,
+              matchzy: state.matchzy,
               next_stage_rankings: state.nextStageRankings,
             } satisfies OpenApi.TournamentWorkspace,
           })

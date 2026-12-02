@@ -7,6 +7,7 @@ from bracket import orm
 from bracket.models.db.stage_item import StageItem, StageItemCreateBody, StageItemWithInputsCreate
 from bracket.models.db.stage_item_inputs import StageItemInputCreateBodyEmpty
 from bracket.models.db.stage_tree import StageItemWithRounds
+from bracket.models.enums import ScoringMode
 from bracket.sql.matches import sql_delete_matches_for_stage_item_id
 from bracket.sql.rankings import get_default_rankings_in_tournament
 from bracket.sql.stage_item_inputs import sql_create_stage_item_inputs, sql_delete_stage_item_inputs
@@ -24,6 +25,8 @@ async def _create_stage_item(
         stage_id=stage_item.stage_id,
         name=stage_item.get_name_or_default_name(),
         team_count=stage_item.team_count,
+        best_of=stage_item.best_of,
+        scoring_mode=stage_item.scoring_mode,
         ranking_id=stage_item.ranking_id
         if stage_item.ranking_id
         else (await get_default_rankings_in_tournament(session, tournament_id)).id,
@@ -62,12 +65,19 @@ async def sql_delete_stage_item(session: AsyncSession, stage_item_id: StageItemI
     await session.execute(delete(orm.StageItem).where(orm.StageItem.id == stage_item_id))
 
 
-async def sql_update_stage_item_name(
-    session: AsyncSession, stage_item_id: StageItemId, name: str
+async def sql_update_stage_item(
+    session: AsyncSession,
+    stage_item_id: StageItemId,
+    *,
+    name: str,
+    best_of: int,
+    scoring_mode: ScoringMode,
 ) -> None:
     entity = await session.get(orm.StageItem, stage_item_id, populate_existing=True)
     if entity is not None:
         entity.name = name
+        entity.best_of = best_of
+        entity.scoring_mode = scoring_mode
         await session.flush()
 
 

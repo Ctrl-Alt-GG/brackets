@@ -21,6 +21,12 @@ describe('getErrorMessage', () => {
     );
   });
 
+  it('shows the message of a problem the API explains with a code', () => {
+    const detail = { code: 'stale_revision', message: 'This match was changed.', revision: 3 };
+
+    expect(getErrorMessage(response(409, { detail }))).toBe('This match was changed.');
+  });
+
   it('shows a validation message without where it came from', () => {
     const detail = [{ loc: ['body', 'names'], msg: 'Value error, Enter at least one name' }];
 

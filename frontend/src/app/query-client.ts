@@ -5,7 +5,7 @@ import {
   getAuthFeaturesApiAuthFeaturesGetQueryKey,
   getUserApiUsersMeGetQueryKey,
 } from '../openapi/@tanstack/react-query.gen';
-import { getErrorMessage } from './errors';
+import { Cancelled, getErrorMessage, getProblem } from './errors';
 
 declare module '@tanstack/react-query' {
   interface Register {
@@ -34,7 +34,14 @@ export const queryClient: QueryClient = new QueryClient({
   // refresh fails keeps its data and says that it may be out of date.
   mutationCache: new MutationCache({
     onError: (error) => {
+      if (error instanceof Cancelled) return;
       toast.error(getErrorMessage(error));
+      // Someone else changed it meanwhile, or a game server sent the game's statistics: the page
+      // shows what is there now, to edit again.
+      const code = getProblem(error)?.code;
+      if (code === 'stale_revision' || code === 'stats_conflict') {
+        void queryClient.invalidateQueries();
+      }
     },
     onSuccess: (_data, _variables, _context, mutation) => {
       const { invalidates, successMessage } = mutation.meta ?? {};

@@ -3,9 +3,10 @@ from typing import Self
 from heliclockter import datetime_utc
 from pydantic import Field, model_validator
 
+from bracket.models.db.match import SeriesLength
 from bracket.models.db.shared import BaseModelORM
 from bracket.models.db.stage_item_inputs import StageItemInputCreateBody
-from bracket.models.enums import StageType
+from bracket.models.enums import ScoringMode, StageType
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import RankingId, StageId, StageItemId
 from bracket.utils.pydantic import Name
@@ -19,6 +20,9 @@ class StageItemInsertable(BaseModelORM):
     team_count: int = Field(ge=2, le=64)
     # The tournament's ranking whose rules decide the stage item's standings.
     ranking_id: RankingId
+    # The series length of its matches, unless a match has its own.
+    best_of: SeriesLength = 1
+    scoring_mode: ScoringMode = ScoringMode.DIRECT
 
     @property
     def label(self) -> str:
@@ -37,6 +41,15 @@ class StageItem(StageItemInsertable):
 
 class StageItemUpdateBody(BaseModelORM):
     name: Name
+    # Left out, they stay as they are.
+    best_of: SeriesLength | None = None
+    scoring_mode: ScoringMode | None = None
+
+
+def check_knockout_series_length(stage_type: StageType, best_of: int) -> None:
+    """A knockout match needs a winner, which an even number of games can't promise."""
+    if stage_type is StageType.SINGLE_ELIMINATION and best_of % 2 == 0:
+        raise ValueError(gettext("A knockout series has an odd number of games"))
 
 
 # A knockout bracket halves every round, so it starts from a power of two.
@@ -50,6 +63,13 @@ class StageItemCreateBody(BaseModelORM):
     team_count: int = Field(ge=2, le=64)
     # Without one, the stage item uses the tournament's first ranking.
     ranking_id: RankingId | None = None
+    best_of: SeriesLength = 1
+    scoring_mode: ScoringMode = ScoringMode.DIRECT
+
+    @model_validator(mode="after")
+    def series_length_fits_type(self) -> Self:
+        check_knockout_series_length(self.type, self.best_of)
+        return self
 
     @model_validator(mode="after")
     def team_count_fits_type(self) -> Self:

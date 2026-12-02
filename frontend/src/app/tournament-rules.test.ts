@@ -28,6 +28,13 @@ describe('matchStatus', () => {
     expect(isInProgress(status)).toBe(true);
   });
 
+  it('is live while a series with a confirmed game goes on, whatever the time', () => {
+    const game = { game_number: 1, has_stats: false, map_name: null, score1: 13, score2: 7 };
+
+    expect(matchStatus(match({ games: [game] }), at(-HOUR))).toBe('live');
+    expect(matchStatus(match({ games: [game] }), at(5 * HOUR))).toBe('live');
+  });
+
   it('is finished once it has a result, whenever that is entered', () => {
     expect(matchStatus(match({ played: true }), at(-HOUR))).toBe('finished');
   });

@@ -47,6 +47,7 @@ export type TournamentSection =
   | 'dashboard-bracket'
   | 'dashboard-teams'
   | 'dashboard-team'
+  | 'dashboard-stats'
   | 'dashboard-present-schedule'
   | 'dashboard-present-standings';
 
@@ -62,6 +63,8 @@ export type TournamentBundle = OpenApi.TournamentDetails & {
    * tournament or another one. Only organizers get them.
    */
   conflicts: OpenApi.TournamentWorkspace['conflicts'];
+  /** Whether MatchZy is enabled, and the matches with a config. Only organizers get it. */
+  matchzy: OpenApi.MatchZyWorkspace;
 };
 
 export type FlattenedMatch = {

@@ -1,6 +1,6 @@
-from sqlalchemy import delete, select, update
+from sqlalchemy import and_, delete, exists, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import joinedload, selectinload, with_expression
 from sqlalchemy.sql.elements import ColumnElement
 
 from bracket import orm
@@ -10,6 +10,18 @@ from bracket.utils.id_types import RoundId, StageId, StageItemId, TournamentId
 
 # Loads a slot's team: its participation in the tournament, with the team itself.
 SLOT_TEAM = joinedload(orm.StageItemInput.team).joinedload(orm.TournamentTeam.team)
+# Loads a match's games, with whether each has players' statistics.
+MATCH_GAMES = selectinload(orm.Match.games).options(
+    with_expression(
+        orm.MatchGame.has_stats,
+        exists().where(
+            and_(
+                orm.MatchZyGameStats.match_id == orm.MatchGame.match_id,
+                orm.MatchZyGameStats.game_number == orm.MatchGame.game_number,
+            )
+        ),
+    )
+)
 
 
 async def get_full_tournament_details(
@@ -48,6 +60,7 @@ async def get_full_tournament_details(
                 round_loader.selectinload(orm.Round.matches).options(
                     joinedload(orm.Match.stage_item_input1).options(SLOT_TEAM),
                     joinedload(orm.Match.stage_item_input2).options(SLOT_TEAM),
+                    MATCH_GAMES,
                 ),
             )
         )

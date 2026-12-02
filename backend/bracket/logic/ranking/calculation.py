@@ -5,7 +5,8 @@ from typing import NamedTuple
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bracket.logic.ranking.elo import K, expected_result
-from bracket.models.db.match import MatchWithDetailsDefinitive, is_played
+from bracket.logic.series import tally_series
+from bracket.models.db.match import MatchGame, MatchWithDetailsDefinitive, is_played
 from bracket.models.db.ranking import Ranking
 from bracket.models.db.stage_tree import StageItemWithRounds, StageWithStageItems
 from bracket.models.enums import StageType
@@ -56,6 +57,12 @@ def get_played_matches(stage_item: StageItemWithRounds) -> list[MatchWithDetails
     ]
 
 
+def counted_games(match: MatchWithDetailsDefinitive, best_of: int) -> list[MatchGame]:
+    """The games of a played match that its series result counts."""
+    length = match.series_length(best_of)
+    return match.games[: tally_series(length, match.games).games_counted]
+
+
 def determine_ranking_for_stage_item(
     stage_item: StageItemWithRounds,
     ranking: Ranking,
@@ -66,6 +73,8 @@ def determine_ranking_for_stage_item(
     Every input with a team is included, also before it has played. In Swiss stage items the
     points are an ELO rating that starts at START_ELO, and every match changes it based on the
     ratings before that match. Elsewhere they are what the ranking awards.
+
+    The games of a series add their scores, such as a map's rounds, to both teams' game totals.
     """
     is_swiss = stage_item.type is StageType.SWISS
     initial_points = START_ELO if is_swiss else Decimal("0.00")
@@ -78,6 +87,11 @@ def determine_ranking_for_stage_item(
 
     for match in get_played_matches(stage_item):
         scores = (match.stage_item_input1_score, match.stage_item_input2_score)
+        games = counted_games(match, stage_item.best_of)
+        game_scores = (
+            sum(game.score1 for game in games),
+            sum(game.score2 for game in games),
+        )
         # Both ratings move by the ratings before the match, so neither may see the other's update.
         ratings_before = [input_x_stats[input_id].points for input_id in match.stage_item_input_ids]
         for index, input_id in enumerate(match.stage_item_input_ids):
@@ -85,6 +99,9 @@ def determine_ranking_for_stage_item(
             statistics = input_x_stats[input_id]
             statistics.score_for += team_score
             statistics.score_against += opponent_score
+            statistics.games_played += len(games)
+            statistics.game_score_for += game_scores[index]
+            statistics.game_score_against += game_scores[1 - index]
 
             if team_score > opponent_score:
                 statistics.wins += 1
@@ -161,8 +178,9 @@ def determine_team_ranking_for_stage_item(
 
     Points decide. Teams with the same points are compared by their matches against each other:
     first by the points those earned them, then by the score difference in them. After that, the
-    score difference over all matches decides, then the total score, then the number of wins.
-    Teams that are still level keep the order of their slots.
+    score difference over all matches decides, then the difference of the games' scores (such as
+    rounds), then the total score, then the number of wins. Teams that are still level keep the
+    order of their slots.
     """
     slots = {input_.id: input_.slot for input_ in stage_item.inputs}
     statistics = determine_ranking_for_stage_item(stage_item, ranking)
@@ -176,6 +194,7 @@ def determine_team_ranking_for_stage_item(
                 -head_to_head.get(input_id, HeadToHead()).points,
                 Decimal(-head_to_head.get(input_id, HeadToHead()).score_difference),
                 Decimal(-input_statistics.score_difference),
+                Decimal(-input_statistics.game_score_difference),
                 Decimal(-input_statistics.score_for),
                 Decimal(-input_statistics.wins),
             ),

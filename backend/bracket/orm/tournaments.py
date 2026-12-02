@@ -49,6 +49,9 @@ class Tournament(Base):
         server_default="OPEN",
         index=True,
     )
+    # Advances with every change to what the public match statistics show: scores, games, their
+    # statistics and which rounds are published. Cached answers are kept per revision.
+    results_revision: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
     matches_total: Mapped[int] = query_expression()
     matches_played: Mapped[int] = query_expression()
     last_match_end: Mapped[datetime | None] = query_expression()

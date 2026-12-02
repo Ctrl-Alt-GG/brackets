@@ -6,11 +6,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, joinedload
 
 from bracket import orm
-from bracket.models.db.match import Match, MatchBody, MatchCreateBody, MatchInsertable, MatchTiming
+from bracket.models.db.match import Match, MatchCreateBody, MatchInsertable, MatchTiming
 from bracket.models.enums import TournamentStatus
 from bracket.models.results import TeamMatchResult
 from bracket.models.schedule import MatchElsewhere
-from bracket.sql.stages import SLOT_TEAM
+from bracket.sql.stages import MATCH_GAMES, SLOT_TEAM
 from bracket.utils.id_types import (
     MatchId,
     PlayerId,
@@ -38,10 +38,24 @@ async def get_match_with_slots(
         .options(
             joinedload(orm.Match.stage_item_input1).options(SLOT_TEAM),
             joinedload(orm.Match.stage_item_input2).options(SLOT_TEAM),
+            MATCH_GAMES,
         )
         .execution_options(populate_existing=True)
     )
     return Match.model_validate(entity) if entity is not None else None
+
+
+async def get_published_match(
+    session: AsyncSession, tournament_id: TournamentId, match_id: MatchId
+) -> Match | None:
+    """The match with its slots and games, if it is in a published round of the tournament."""
+    match = await get_match_with_slots(session, tournament_id, match_id)
+    if match is None:
+        return None
+    is_draft = await session.scalar(
+        select(orm.Round.is_draft).where(orm.Round.id == match.round_id)
+    )
+    return match if is_draft is False else None
 
 
 async def get_played_team_results(
@@ -221,10 +235,20 @@ async def sql_create_matches(
     return [match_without_details(entity) for entity in entities]
 
 
-async def sql_update_match(session: AsyncSession, match_id: MatchId, match: MatchBody) -> None:
-    """Save a result. The match stays in its round: scores never move it."""
+async def sql_set_match_timing(
+    session: AsyncSession,
+    match_id: MatchId,
+    custom_duration_minutes: int | None,
+    custom_margin_minutes: int | None,
+) -> None:
+    """A match's own duration and margin, instead of those the planner gives it."""
     await session.execute(
-        update(orm.Match).where(orm.Match.id == match_id).values(**match.model_dump())
+        update(orm.Match)
+        .where(orm.Match.id == match_id)
+        .values(
+            custom_duration_minutes=custom_duration_minutes,
+            custom_margin_minutes=custom_margin_minutes,
+        )
     )
 
 
@@ -233,17 +257,12 @@ async def sql_set_input_ids_for_match(
     round_id: RoundId,
     match_id: MatchId,
     input_ids: list[StageItemInputId | None],
-    *,
-    reset_result: bool = False,
 ) -> None:
-    """Set competitors, discarding the previous competitors' result when requested."""
-    statement = update(orm.Match).where(orm.Match.round_id == round_id, orm.Match.id == match_id)
-    if reset_result:
-        statement = statement.values(
-            stage_item_input1_score=0, stage_item_input2_score=0, scoreless_result=False
-        )
+    """Set a match's competitors. `bracket.logic.evidence` discards what the previous ones had."""
     await session.execute(
-        statement.values(stage_item_input1_id=input_ids[0], stage_item_input2_id=input_ids[1])
+        update(orm.Match)
+        .where(orm.Match.round_id == round_id, orm.Match.id == match_id)
+        .values(stage_item_input1_id=input_ids[0], stage_item_input2_id=input_ids[1])
     )
 
 
@@ -286,18 +305,3 @@ async def sql_get_match(session: AsyncSession, match_id: MatchId) -> Match:
     if entity is None:
         raise ValueError("Match not found")
     return match_without_details(entity)
-
-
-async def clear_results_for_matches_in_stage_item(
-    session: AsyncSession, tournament_id: TournamentId, stage_item_id: StageItemId
-) -> None:
-    await session.execute(
-        update(orm.Match)
-        .where(
-            orm.Match.tournament_id == tournament_id,
-            orm.Match.round_id.in_(
-                select(orm.Round.id).where(orm.Round.stage_item_id == stage_item_id)
-            ),
-        )
-        .values(stage_item_input1_score=0, stage_item_input2_score=0, scoreless_result=False)
-    )

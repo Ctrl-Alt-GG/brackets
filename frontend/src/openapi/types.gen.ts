@@ -22,6 +22,17 @@ export type AuthFeatureFlagsResponse = {
 };
 
 /**
+ * Body_confirm_matchzy_game_api_tournaments__tournament_id__matches__match_id__games__game_number__matchzy_confirm_post
+ */
+export type BodyConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPost =
+  MatchZyConfirmBody & {
+    /**
+     * File
+     */
+    file: Blob | File;
+  };
+
+/**
  * Body_login_for_access_token_api_token_post
  */
 export type BodyLoginForAccessTokenApiTokenPost = {
@@ -52,6 +63,16 @@ export type BodyLoginForAccessTokenApiTokenPost = {
 };
 
 /**
+ * Body_receive_matchzy_stats_api_tournaments__tournament_id__matchzy_stats_post
+ */
+export type BodyReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPost = {
+  /**
+   * File
+   */
+  file: Blob | File;
+};
+
+/**
  * Body_update_team_logo_api_teams__team_id__logo_post
  */
 export type BodyUpdateTeamLogoApiTeamsTeamIdLogoPost = {
@@ -72,6 +93,39 @@ export type BodyUploadLogoApiTournamentsTournamentIdLogoPost = {
 };
 
 /**
+ * CorrectionImpact
+ *
+ * What a change to a match's result takes back besides the result itself. An organizer agrees to
+ * it by sending its `digest` with the edit again; it covers the revisions it was worked out from.
+ */
+export type CorrectionImpact = {
+  /**
+   * Digest
+   */
+  digest: string;
+  /**
+   * Dropped Statistics
+   */
+  dropped_statistics: number;
+  /**
+   * Matches
+   */
+  matches: Array<ImpactedMatch>;
+  /**
+   * Qualifiers
+   */
+  qualifiers: Array<QualifierChange>;
+  /**
+   * Retired Run Id
+   */
+  retired_run_id: number | null;
+  /**
+   * Voided Games
+   */
+  voided_games: Array<ImpactedGame>;
+};
+
+/**
  * HTTPValidationError
  */
 export type HttpValidationError = {
@@ -82,9 +136,184 @@ export type HttpValidationError = {
 };
 
 /**
+ * ImpactProblem
+ *
+ * The edit takes back more than the result itself, which the organizer has to agree to.
+ */
+export type ImpactProblem = {
+  code: ProblemCode;
+  impact: CorrectionImpact;
+  /**
+   * Message
+   */
+  message: string;
+  /**
+   * Revision
+   */
+  revision: number;
+};
+
+/**
+ * ImpactedGame
+ *
+ * A confirmed game that stops counting.
+ */
+export type ImpactedGame = {
+  /**
+   * Game Number
+   */
+  game_number: number;
+  /**
+   * Has Stats
+   */
+  has_stats: boolean;
+  /**
+   * Map Name
+   */
+  map_name: string | null;
+  /**
+   * Score1
+   */
+  score1: number;
+  /**
+   * Score2
+   */
+  score2: number;
+};
+
+/**
+ * ImpactedMatch
+ *
+ * A later match whose competitors change. Its result, games, issued config and statistics belong
+ * to the teams that played or prepared it, so they are discarded with them.
+ */
+export type ImpactedMatch = {
+  /**
+   * Games
+   */
+  games: number;
+  /**
+   * Match Id
+   */
+  match_id: number;
+  /**
+   * Played
+   */
+  played: boolean;
+  /**
+   * Revision
+   */
+  revision: number;
+  /**
+   * Run Id
+   */
+  run_id: number | null;
+  /**
+   * Stage Item Input1 Score
+   */
+  stage_item_input1_score: number;
+  /**
+   * Stage Item Input2 Score
+   */
+  stage_item_input2_score: number;
+  /**
+   * Statistics
+   */
+  statistics: number;
+  /**
+   * Teams After
+   */
+  teams_after: Array<string | null>;
+  /**
+   * Teams Before
+   */
+  teams_before: Array<string | null>;
+};
+
+/**
+ * LeaderboardPlayer
+ *
+ * A player's totals over the tournament's published games with statistics.
+ */
+export type LeaderboardPlayer = {
+  /**
+   * Adr
+   */
+  adr: number | null;
+  /**
+   * Assists
+   */
+  assists: number;
+  /**
+   * Clutch Wins
+   */
+  clutch_wins: number;
+  /**
+   * Damage
+   */
+  damage: number;
+  /**
+   * Deaths
+   */
+  deaths: number;
+  /**
+   * Enemy4Ks
+   */
+  enemy4ks: number;
+  /**
+   * Enemy5Ks
+   */
+  enemy5ks: number;
+  /**
+   * Entry Wins
+   */
+  entry_wins: number;
+  /**
+   * Games
+   */
+  games: number;
+  /**
+   * Headshot Percentage
+   */
+  headshot_percentage: number | null;
+  /**
+   * Kd
+   */
+  kd: number | null;
+  /**
+   * Kills
+   */
+  kills: number;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Player Id
+   */
+  player_id: number;
+  /**
+   * Rounds
+   */
+  rounds: number;
+  /**
+   * Team Id
+   */
+  team_id: number | null;
+  /**
+   * Team Name
+   */
+  team_name: string | null;
+};
+
+/**
  * Match
  */
 export type Match = {
+  /**
+   * Best Of
+   */
+  best_of: number | null;
   /**
    * Created
    */
@@ -102,6 +331,14 @@ export type Match = {
    */
   duration_minutes: number;
   /**
+   * Frozen Best Of
+   */
+  frozen_best_of: number | null;
+  /**
+   * Games
+   */
+  games: Array<MatchGame>;
+  /**
    * Id
    */
   id: number;
@@ -115,6 +352,10 @@ export type Match = {
    * Whether the match has a result.
    */
   readonly played: boolean;
+  /**
+   * Revision
+   */
+  revision: number;
   /**
    * Round Id
    */
@@ -166,6 +407,10 @@ export type Match = {
  */
 export type MatchBody = {
   /**
+   * Acknowledged Impact
+   */
+  acknowledged_impact?: string | null;
+  /**
    * Custom Duration Minutes
    */
   custom_duration_minutes?: number | null;
@@ -173,6 +418,18 @@ export type MatchBody = {
    * Custom Margin Minutes
    */
   custom_margin_minutes?: number | null;
+  /**
+   * Expected Revision
+   */
+  expected_revision: number;
+  /**
+   * Intent
+   */
+  intent?: 'result' | 'walkover';
+  /**
+   * Reason
+   */
+  reason?: string | null;
   /**
    * Scoreless Result
    */
@@ -214,12 +471,175 @@ export type MatchCreateBodyFrontend = {
 };
 
 /**
+ * MatchGame
+ *
+ * A confirmed game of a series, scored against the match's slots in their order.
+ */
+export type MatchGame = {
+  /**
+   * Game Number
+   */
+  game_number: number;
+  /**
+   * Has Stats
+   */
+  has_stats: boolean;
+  /**
+   * Map Name
+   */
+  map_name: string | null;
+  /**
+   * Score1
+   */
+  score1: number;
+  /**
+   * Score2
+   */
+  score2: number;
+};
+
+/**
+ * MatchGameBody
+ *
+ * A game's final score, for the match's first slot and its second.
+ */
+export type MatchGameBody = {
+  /**
+   * Acknowledged Impact
+   */
+  acknowledged_impact?: string | null;
+  /**
+   * Expected Revision
+   */
+  expected_revision: number;
+  /**
+   * Map Name
+   */
+  map_name?: string | null;
+  /**
+   * Reason
+   */
+  reason?: string | null;
+  /**
+   * Score1
+   */
+  score1: number;
+  /**
+   * Score2
+   */
+  score2: number;
+};
+
+/**
+ * MatchScoreboard
+ *
+ * The confirmed games of a published match, with the statistics of those that have any.
+ */
+export type MatchScoreboard = {
+  /**
+   * Games
+   */
+  games: Array<ScoreboardGame>;
+  /**
+   * Match Id
+   */
+  match_id: number;
+};
+
+/**
+ * MatchScoreboardResponse
+ */
+export type MatchScoreboardResponse = {
+  data: MatchScoreboard;
+};
+
+/**
+ * MatchSeries
+ *
+ * A match's series: its length, its confirmed games and where it stands after them.
+ */
+export type MatchSeries = {
+  /**
+   * Best Of
+   */
+  best_of: number;
+  /**
+   * Best Of Locked
+   */
+  best_of_locked: boolean;
+  best_of_source: SeriesLengthSource;
+  /**
+   * Decided
+   */
+  decided: boolean;
+  /**
+   * Games
+   */
+  games: Array<MatchGame>;
+  /**
+   * Match Id
+   */
+  match_id: number;
+  /**
+   * Revision
+   */
+  revision: number;
+  /**
+   * Scoreless Result
+   */
+  scoreless_result: boolean;
+  /**
+   * Stage Item Input1 Score
+   */
+  stage_item_input1_score: number;
+  /**
+   * Stage Item Input2 Score
+   */
+  stage_item_input2_score: number;
+  /**
+   * Wins1
+   */
+  wins1: number;
+  /**
+   * Wins2
+   */
+  wins2: number;
+};
+
+/**
+ * MatchSeriesBody
+ *
+ * The match's own series length, or `None` to play its stage item's.
+ */
+export type MatchSeriesBody = {
+  /**
+   * Best Of
+   */
+  best_of: number | null;
+  /**
+   * Expected Revision
+   */
+  expected_revision: number;
+};
+
+/**
+ * MatchSeriesResponse
+ */
+export type MatchSeriesResponse = {
+  data: MatchSeries;
+};
+
+/**
  * MatchWithDetails
  *
  * A match with its slots loaded, of which at most one is known yet: a knockout match that waits
  * for the winner of an earlier match.
  */
 export type MatchWithDetails = {
+  /**
+   * Best Of
+   */
+  best_of: number | null;
   /**
    * Created
    */
@@ -237,6 +657,14 @@ export type MatchWithDetails = {
    */
   duration_minutes: number;
   /**
+   * Frozen Best Of
+   */
+  frozen_best_of: number | null;
+  /**
+   * Games
+   */
+  games: Array<MatchGame>;
+  /**
    * Id
    */
   id: number;
@@ -250,6 +678,10 @@ export type MatchWithDetails = {
    * Whether the match has a result.
    */
   readonly played: boolean;
+  /**
+   * Revision
+   */
+  revision: number;
   /**
    * Round Id
    */
@@ -304,6 +736,10 @@ export type MatchWithDetails = {
  */
 export type MatchWithDetailsDefinitive = {
   /**
+   * Best Of
+   */
+  best_of: number | null;
+  /**
    * Created
    */
   created: string;
@@ -320,6 +756,14 @@ export type MatchWithDetailsDefinitive = {
    */
   duration_minutes: number;
   /**
+   * Frozen Best Of
+   */
+  frozen_best_of: number | null;
+  /**
+   * Games
+   */
+  games: Array<MatchGame>;
+  /**
    * Id
    */
   id: number;
@@ -333,6 +777,10 @@ export type MatchWithDetailsDefinitive = {
    * Whether the match has a result.
    */
   readonly played: boolean;
+  /**
+   * Revision
+   */
+  revision: number;
   /**
    * Round Id
    */
@@ -377,6 +825,352 @@ export type MatchWithDetailsDefinitive = {
    * Start Time
    */
   start_time: string | null;
+};
+
+/**
+ * MatchZyCommand
+ *
+ * The console command that makes a server load a config, with the credential it carries.
+ */
+export type MatchZyCommand = {
+  /**
+   * Command
+   */
+  command: string;
+  /**
+   * Header
+   */
+  header: string;
+  /**
+   * Token
+   */
+  token: string;
+  /**
+   * Url
+   */
+  url: string;
+};
+
+/**
+ * MatchZyCommandResponse
+ */
+export type MatchZyCommandResponse = {
+  data: MatchZyCommand;
+};
+
+/**
+ * MatchZyConfirmBody
+ *
+ * A game's score with its statistics file. A game that has other statistics keeps them unless
+ * the file replaces them on purpose (`replace`).
+ */
+export type MatchZyConfirmBody = {
+  /**
+   * Acknowledged Impact
+   */
+  acknowledged_impact?: string | null;
+  /**
+   * Expected Revision
+   */
+  expected_revision: number;
+  /**
+   * Map Name
+   */
+  map_name?: string | null;
+  /**
+   * Reason
+   */
+  reason?: string | null;
+  /**
+   * Replace
+   */
+  replace?: boolean;
+  /**
+   * Score1
+   */
+  score1: number;
+  /**
+   * Score2
+   */
+  score2: number;
+};
+
+/**
+ * MatchZyPlayer
+ *
+ * A player as a config lists them.
+ */
+export type MatchZyPlayer = {
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Player Id
+   */
+  player_id: number | null;
+  /**
+   * Steam Id64
+   */
+  steam_id64: string;
+};
+
+/**
+ * MatchZyPreparation
+ *
+ * What issuing a config for the match would give a server, and what keeps it from being issued.
+ * Issuing sends `digest` back, so that a config is issued as it was reviewed.
+ */
+export type MatchZyPreparation = {
+  /**
+   * Best Of
+   */
+  best_of: number;
+  current_run: MatchZyRun | null;
+  /**
+   * Digest
+   */
+  digest: string | null;
+  /**
+   * Map Pool
+   */
+  map_pool: Array<string>;
+  /**
+   * Match Id
+   */
+  match_id: number;
+  /**
+   * Notices
+   */
+  notices: Array<ReadinessIssue>;
+  /**
+   * Problems
+   */
+  problems: Array<ReadinessIssue>;
+  /**
+   * Teams
+   */
+  teams: Array<MatchZyTeam>;
+};
+
+/**
+ * MatchZyPreparationResponse
+ */
+export type MatchZyPreparationResponse = {
+  data: MatchZyPreparation;
+};
+
+/**
+ * MatchZyRun
+ *
+ * A config issued for a match, under the id MatchZy uses as its match id.
+ */
+export type MatchZyRun = {
+  /**
+   * Best Of
+   */
+  best_of: number;
+  /**
+   * Created
+   */
+  created: string;
+  /**
+   * Loadable
+   */
+  loadable: boolean;
+  /**
+   * Match Id
+   */
+  match_id: number | null;
+  /**
+   * Retired
+   */
+  retired: string | null;
+  retirement: RunRetirement | null;
+  /**
+   * Roster Changes
+   */
+  roster_changes: Array<RosterChange>;
+  /**
+   * Run Id
+   */
+  run_id: number;
+};
+
+/**
+ * MatchZyRunBody
+ *
+ * Issue the config that was reviewed, or replace the current one with it.
+ */
+export type MatchZyRunBody = {
+  /**
+   * Expected Digest
+   */
+  expected_digest: string;
+  /**
+   * Replace
+   */
+  replace?: boolean;
+};
+
+/**
+ * MatchZyRunResponse
+ */
+export type MatchZyRunResponse = {
+  data: MatchZyRun;
+};
+
+/**
+ * MatchZyRunState
+ *
+ * A match's current MatchZy config, and the games it has statistics for, whether their scores
+ * are confirmed or not.
+ */
+export type MatchZyRunState = {
+  /**
+   * Games With Stats
+   */
+  games_with_stats: Array<number>;
+  /**
+   * Run Id
+   */
+  run_id: number;
+};
+
+/**
+ * MatchZyServerKey
+ *
+ * What a game server, or a script on it, needs to send statistics files.
+ */
+export type MatchZyServerKey = {
+  /**
+   * Header
+   */
+  header: string;
+  /**
+   * Key
+   */
+  key: string;
+  /**
+   * Upload Url
+   */
+  upload_url: string;
+};
+
+/**
+ * MatchZyServerKeyResponse
+ */
+export type MatchZyServerKeyResponse = {
+  data: MatchZyServerKey;
+};
+
+/**
+ * MatchZySettings
+ */
+export type MatchZySettings = {
+  /**
+   * Enabled
+   */
+  enabled: boolean;
+  /**
+   * Map Pool
+   */
+  map_pool: Array<string>;
+  /**
+   * Players Per Team
+   */
+  players_per_team: number;
+  side_type: SideType;
+  /**
+   * Tournament Id
+   */
+  tournament_id: number;
+  veto_first: VetoFirst;
+  /**
+   * Wingman
+   */
+  wingman: boolean;
+};
+
+/**
+ * MatchZySettingsBody
+ *
+ * How the tournament's matches are set up on MatchZy servers.
+ */
+export type MatchZySettingsBody = {
+  /**
+   * Map Pool
+   */
+  map_pool: Array<string>;
+  /**
+   * Players Per Team
+   */
+  players_per_team: number;
+  side_type?: SideType;
+  veto_first?: VetoFirst;
+  /**
+   * Wingman
+   */
+  wingman?: boolean;
+};
+
+/**
+ * MatchZySettingsResponse
+ */
+export type MatchZySettingsResponse = {
+  data: MatchZySettings;
+};
+
+/**
+ * MatchZyTeam
+ *
+ * A team of a match as MatchZy gets it: team 1 is the match's first slot.
+ */
+export type MatchZyTeam = {
+  /**
+   * Label
+   */
+  label: string;
+  /**
+   * Missing Steam Ids
+   */
+  missing_steam_ids: Array<string>;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Players
+   */
+  players: Array<MatchZyPlayer>;
+  /**
+   * Reserves
+   */
+  reserves: Array<string>;
+  /**
+   * Slot
+   */
+  slot: number;
+  /**
+   * Team Id
+   */
+  team_id: number;
+};
+
+/**
+ * MatchZyWorkspace
+ */
+export type MatchZyWorkspace = {
+  /**
+   * Enabled
+   */
+  enabled: boolean;
+  /**
+   * Runs
+   */
+  runs: {
+    [key: string]: MatchZyRunState;
+  };
 };
 
 /**
@@ -462,7 +1256,7 @@ export type PaginatedTournamentTeams = {
  * Player
  *
  * Someone who plays. Players are shared by every tournament: one takes part in a tournament as an
- * active member of one of its teams.
+ * active member of one of its teams. Everyone who follows a tournament sees its players this way.
  */
 export type Player = {
   /**
@@ -487,6 +1281,27 @@ export type PlayerBody = {
    * Name
    */
   name: string;
+  /**
+   * Steam Id64
+   */
+  steam_id64?: string | null;
+};
+
+/**
+ * PlayerLeaderboard
+ */
+export type PlayerLeaderboard = {
+  /**
+   * Players
+   */
+  players: Array<LeaderboardPlayer>;
+};
+
+/**
+ * PlayerLeaderboardResponse
+ */
+export type PlayerLeaderboardResponse = {
+  data: PlayerLeaderboard;
 };
 
 /**
@@ -497,6 +1312,40 @@ export type PlayerMultiBody = {
    * Names
    */
   names: string;
+  /**
+   * With Steam Ids
+   */
+  with_steam_ids?: boolean;
+};
+
+/**
+ * PlayerWithSteamId
+ *
+ * A player as organizers manage them, with the Steam account game servers know them by. The
+ * SteamID itself goes only to the organizers of the tournaments the player plays in: other
+ * organizers learn that the player has one.
+ */
+export type PlayerWithSteamId = {
+  /**
+   * Created
+   */
+  created: string;
+  /**
+   * Has Steam Id
+   */
+  has_steam_id: boolean;
+  /**
+   * Id
+   */
+  id: number;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Steam Id64
+   */
+  steam_id64: string | null;
 };
 
 /**
@@ -506,7 +1355,66 @@ export type PlayersResponse = {
   /**
    * Data
    */
-  data: Array<Player>;
+  data: Array<PlayerWithSteamId>;
+};
+
+/**
+ * Problem
+ */
+export type Problem = {
+  code: ProblemCode;
+  /**
+   * Message
+   */
+  message: string;
+};
+
+/**
+ * ProblemCode
+ */
+export type ProblemCode =
+  | 'stale_revision'
+  | 'impact_not_acknowledged'
+  | 'stale_preparation'
+  | 'config_already_issued'
+  | 'run_retired'
+  | 'stats_conflict'
+  | 'game_confirmed'
+  | 'invalid_stats_file'
+  | 'file_too_large';
+
+/**
+ * ProblemResponse
+ *
+ * A refusal that clients act on: see `bracket.models.problems`.
+ */
+export type ProblemResponse = {
+  detail: Problem;
+};
+
+/**
+ * QualifierChange
+ *
+ * A team that already took a place of a later stage, which the change would give another team.
+ * The later stage keeps its teams: going back a stage and activating it again moves them.
+ */
+export type QualifierChange = {
+  /**
+   * Position
+   */
+  position: number;
+  /**
+   * Stage Item Id
+   */
+  stage_item_id: number;
+  /**
+   * Team After
+   */
+  team_after: string | null;
+  /**
+   * Team Before
+   */
+  team_before: string;
 };
 
 /**
@@ -606,6 +1514,67 @@ export type RankingsResponse = {
 };
 
 /**
+ * ReadinessCode
+ */
+export type ReadinessCode =
+  | 'not_enabled'
+  | 'not_scored_per_game'
+  | 'draft_round'
+  | 'teams_unknown'
+  | 'already_played'
+  | 'empty_map_pool'
+  | 'map_pool_too_small'
+  | 'too_few_players'
+  | 'duplicate_player'
+  | 'team_name_empty'
+  | 'team_names_identical'
+  | 'maps_in_order'
+  | 'missing_steam_ids';
+
+/**
+ * ReadinessIssue
+ */
+export type ReadinessIssue = {
+  code: ReadinessCode;
+  /**
+   * Message
+   */
+  message: string;
+};
+
+/**
+ * ResultConflictResponse
+ *
+ * The match changed since the edit, or the edit has consequences to agree to first.
+ */
+export type ResultConflictResponse = {
+  /**
+   * Detail
+   */
+  detail: ImpactProblem | StaleRevisionProblem;
+};
+
+/**
+ * RosterChange
+ *
+ * A player whom the issued config lists differently from the lineup as it is now.
+ */
+export type RosterChange = {
+  /**
+   * In Config
+   */
+  in_config: boolean;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Slot
+   */
+  slot: number;
+};
+
+/**
  * RoundCreateBody
  */
 export type RoundCreateBody = {
@@ -664,6 +1633,36 @@ export type RoundWithMatches = {
 };
 
 /**
+ * RunRetirement
+ *
+ * Why an issued MatchZy config stopped being the match's current one.
+ */
+export type RunRetirement = 'REPLACED' | 'INVALIDATED';
+
+/**
+ * SavedStatistics
+ *
+ * Where a statistics file was saved: as the statistics of this game of this match.
+ */
+export type SavedStatistics = {
+  /**
+   * Game Number
+   */
+  game_number: number;
+  /**
+   * Match Id
+   */
+  match_id: number;
+};
+
+/**
+ * SavedStatisticsResponse
+ */
+export type SavedStatisticsResponse = {
+  data: SavedStatistics;
+};
+
+/**
  * ScheduleConflict
  *
  * A team of a match that has to be somewhere else at the same time: the team, or some of its
@@ -708,6 +1707,151 @@ export type ScheduleDelayBody = {
 };
 
 /**
+ * ScoreboardGame
+ */
+export type ScoreboardGame = {
+  /**
+   * Game Number
+   */
+  game_number: number;
+  /**
+   * Has Stats
+   */
+  has_stats: boolean;
+  /**
+   * Map Name
+   */
+  map_name: string | null;
+  /**
+   * Score1
+   */
+  score1: number;
+  /**
+   * Score2
+   */
+  score2: number;
+  /**
+   * Sides
+   */
+  sides: Array<ScoreboardSide>;
+};
+
+/**
+ * ScoreboardPlayer
+ *
+ * A player's statistics of one game.
+ */
+export type ScoreboardPlayer = {
+  /**
+   * Adr
+   */
+  adr: number | null;
+  /**
+   * Assists
+   */
+  assists: number;
+  /**
+   * Damage
+   */
+  damage: number;
+  /**
+   * Deaths
+   */
+  deaths: number;
+  /**
+   * Enemies Flashed
+   */
+  enemies_flashed: number;
+  /**
+   * Enemy2Ks
+   */
+  enemy2ks: number;
+  /**
+   * Enemy3Ks
+   */
+  enemy3ks: number;
+  /**
+   * Enemy4Ks
+   */
+  enemy4ks: number;
+  /**
+   * Enemy5Ks
+   */
+  enemy5ks: number;
+  /**
+   * Entry Wins
+   */
+  entry_wins: number;
+  /**
+   * Headshot Percentage
+   */
+  headshot_percentage: number | null;
+  /**
+   * Kills
+   */
+  kills: number;
+  /**
+   * Name
+   */
+  name: string | null;
+  /**
+   * Player Id
+   */
+  player_id: number | null;
+  /**
+   * Utility Damage
+   */
+  utility_damage: number;
+  /**
+   * V1 Wins
+   */
+  v1_wins: number;
+  /**
+   * V2 Wins
+   */
+  v2_wins: number;
+};
+
+/**
+ * ScoreboardSide
+ *
+ * The players of a game who played for a slot of the match: `None` for those of neither.
+ */
+export type ScoreboardSide = {
+  /**
+   * Players
+   */
+  players: Array<ScoreboardPlayer>;
+  /**
+   * Slot
+   */
+  slot: number | null;
+};
+
+/**
+ * ScoringMode
+ *
+ * What organizers enter for a stage item's matches. With `DIRECT`, a match's score, in whatever
+ * unit the event counts. With `PER_GAME`, the final score of each game of a series, from which
+ * the series result follows in games won.
+ */
+export type ScoringMode = 'DIRECT' | 'PER_GAME';
+
+/**
+ * SeriesLengthSource
+ *
+ * Where a match's series length comes from.
+ */
+export type SeriesLengthSource = 'frozen' | 'match' | 'stage_item';
+
+/**
+ * SideType
+ *
+ * How MatchZy picks the starting sides of a map. The values are MatchZy's own.
+ */
+export type SideType = 'standard' | 'always_knife' | 'never_knife' | 'random';
+
+/**
  * SingleMatchResponse
  */
 export type SingleMatchResponse = {
@@ -718,7 +1862,7 @@ export type SingleMatchResponse = {
  * SinglePlayerResponse
  */
 export type SinglePlayerResponse = {
-  data: Player;
+  data: PlayerWithSteamId;
 };
 
 /**
@@ -747,6 +1891,10 @@ export type StageActivateBody = {
  */
 export type StageItemCreateBody = {
   /**
+   * Best Of
+   */
+  best_of?: number;
+  /**
    * Name
    */
   name?: string | null;
@@ -754,6 +1902,7 @@ export type StageItemCreateBody = {
    * Ranking Id
    */
   ranking_id?: number | null;
+  scoring_mode?: ScoringMode;
   /**
    * Stage Id
    */
@@ -923,6 +2072,18 @@ export type StageItemInputStanding = {
    */
   draws: number;
   /**
+   * Game Score Against
+   */
+  game_score_against: number;
+  /**
+   * Game Score For
+   */
+  game_score_for: number;
+  /**
+   * Games Played
+   */
+  games_played: number;
+  /**
    * Losses
    */
   losses: number;
@@ -1058,15 +2219,24 @@ export type StageItemInputUpdateBodyTentative = {
  */
 export type StageItemUpdateBody = {
   /**
+   * Best Of
+   */
+  best_of?: number | null;
+  /**
    * Name
    */
   name: string;
+  scoring_mode?: ScoringMode | null;
 };
 
 /**
  * StageItemWithRounds
  */
 export type StageItemWithRounds = {
+  /**
+   * Best Of
+   */
+  best_of: number;
   /**
    * Created
    */
@@ -1091,6 +2261,7 @@ export type StageItemWithRounds = {
    * Rounds
    */
   rounds: Array<RoundWithMatches>;
+  scoring_mode: ScoringMode;
   /**
    * Stage Id
    */
@@ -1182,6 +2353,23 @@ export type StagesWithStageItemsResponse = {
 };
 
 /**
+ * StaleRevisionProblem
+ *
+ * The match changed since the edit was made. Its current revision is `revision`.
+ */
+export type StaleRevisionProblem = {
+  code: ProblemCode;
+  /**
+   * Message
+   */
+  message: string;
+  /**
+   * Revision
+   */
+  revision: number;
+};
+
+/**
  * StandingsResponse
  */
 export type StandingsResponse = {
@@ -1191,6 +2379,39 @@ export type StandingsResponse = {
   data: {
     [key: string]: Array<StageItemInputStanding>;
   };
+};
+
+/**
+ * StatsFileProblem
+ *
+ * A file that isn't a statistics file this reads. A row counts the header as row 1.
+ */
+export type StatsFileProblem = {
+  code: ProblemCode;
+  /**
+   * Column
+   */
+  column: string | null;
+  /**
+   * Message
+   */
+  message: string;
+  /**
+   * Row
+   */
+  row: number | null;
+};
+
+/**
+ * StatsProblemResponse
+ *
+ * A statistics file that can't be read, or that its game can't take.
+ */
+export type StatsProblemResponse = {
+  /**
+   * Detail
+   */
+  detail: StatsFileProblem | Problem;
 };
 
 /**
@@ -1799,6 +3020,7 @@ export type TournamentWorkspace = {
    * Conflicts
    */
   conflicts: Array<ScheduleConflict>;
+  matchzy: MatchZyWorkspace;
   /**
    * Next Stage Rankings
    */
@@ -1961,9 +3183,20 @@ export type ValidationError = {
 };
 
 /**
+ * VetoFirst
+ *
+ * Which team bans first in MatchZy's map veto. The values are MatchZy's own.
+ */
+export type VetoFirst = 'team1' | 'team2' | 'random';
+
+/**
  * Match
  */
 export type MatchWritable = {
+  /**
+   * Best Of
+   */
+  best_of: number | null;
   /**
    * Created
    */
@@ -1981,6 +3214,14 @@ export type MatchWritable = {
    */
   duration_minutes: number;
   /**
+   * Frozen Best Of
+   */
+  frozen_best_of: number | null;
+  /**
+   * Games
+   */
+  games: Array<MatchGame>;
+  /**
    * Id
    */
   id: number;
@@ -1988,6 +3229,10 @@ export type MatchWritable = {
    * Margin Minutes
    */
   margin_minutes: number;
+  /**
+   * Revision
+   */
+  revision: number;
   /**
    * Round Id
    */
@@ -2042,6 +3287,10 @@ export type MatchWritable = {
  */
 export type MatchWithDetailsWritable = {
   /**
+   * Best Of
+   */
+  best_of: number | null;
+  /**
    * Created
    */
   created: string;
@@ -2058,6 +3307,14 @@ export type MatchWithDetailsWritable = {
    */
   duration_minutes: number;
   /**
+   * Frozen Best Of
+   */
+  frozen_best_of: number | null;
+  /**
+   * Games
+   */
+  games: Array<MatchGame>;
+  /**
    * Id
    */
   id: number;
@@ -2065,6 +3322,10 @@ export type MatchWithDetailsWritable = {
    * Margin Minutes
    */
   margin_minutes: number;
+  /**
+   * Revision
+   */
+  revision: number;
   /**
    * Round Id
    */
@@ -2119,6 +3380,10 @@ export type MatchWithDetailsWritable = {
  */
 export type MatchWithDetailsDefinitiveWritable = {
   /**
+   * Best Of
+   */
+  best_of: number | null;
+  /**
    * Created
    */
   created: string;
@@ -2135,6 +3400,14 @@ export type MatchWithDetailsDefinitiveWritable = {
    */
   duration_minutes: number;
   /**
+   * Frozen Best Of
+   */
+  frozen_best_of: number | null;
+  /**
+   * Games
+   */
+  games: Array<MatchGame>;
+  /**
    * Id
    */
   id: number;
@@ -2142,6 +3415,10 @@ export type MatchWithDetailsDefinitiveWritable = {
    * Margin Minutes
    */
   margin_minutes: number;
+  /**
+   * Revision
+   */
+  revision: number;
   /**
    * Round Id
    */
@@ -2230,6 +3507,10 @@ export type SingleMatchResponseWritable = {
  */
 export type StageItemWithRoundsWritable = {
   /**
+   * Best Of
+   */
+  best_of: number;
+  /**
    * Created
    */
   created: string;
@@ -2253,6 +3534,7 @@ export type StageItemWithRoundsWritable = {
    * Rounds
    */
   rounds: Array<RoundWithMatchesWritable>;
+  scoring_mode: ScoringMode;
   /**
    * Stage Id
    */
@@ -2363,6 +3645,7 @@ export type TournamentWorkspaceWritable = {
    * Conflicts
    */
   conflicts: Array<ScheduleConflict>;
+  matchzy: MatchZyWorkspace;
   /**
    * Next Stage Rankings
    */
@@ -2434,6 +3717,49 @@ export type LogoutApiLogoutPostResponses = {
 
 export type LogoutApiLogoutPostResponse =
   LogoutApiLogoutPostResponses[keyof LogoutApiLogoutPostResponses];
+
+export type LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetData = {
+  body?: never;
+  headers?: {
+    /**
+     * X-Bracket-Key
+     */
+    'X-Bracket-Key'?: string | null;
+  };
+  path: {
+    /**
+     * Tournament Id
+     */
+    tournament_id: number;
+    /**
+     * Run Id
+     */
+    run_id: number;
+  };
+  query?: never;
+  url: '/api/matchzy/tournaments/{tournament_id}/runs/{run_id}/config';
+};
+
+export type LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetErrors = {
+  /**
+   * Forbidden
+   */
+  403: ProblemResponse;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetError =
+  LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetErrors[keyof LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetErrors];
+
+export type LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
 
 export type PingApiPingGetData = {
   body?: never;
@@ -2529,7 +3855,7 @@ export type DeletePlayerApiPlayersPlayerIdDeleteResponses = {
 export type DeletePlayerApiPlayersPlayerIdDeleteResponse =
   DeletePlayerApiPlayersPlayerIdDeleteResponses[keyof DeletePlayerApiPlayersPlayerIdDeleteResponses];
 
-export type RenamePlayerApiPlayersPlayerIdPutData = {
+export type UpdatePlayerApiPlayersPlayerIdPutData = {
   body: PlayerBody;
   path: {
     /**
@@ -2541,25 +3867,25 @@ export type RenamePlayerApiPlayersPlayerIdPutData = {
   url: '/api/players/{player_id}';
 };
 
-export type RenamePlayerApiPlayersPlayerIdPutErrors = {
+export type UpdatePlayerApiPlayersPlayerIdPutErrors = {
   /**
    * Validation Error
    */
   422: HttpValidationError;
 };
 
-export type RenamePlayerApiPlayersPlayerIdPutError =
-  RenamePlayerApiPlayersPlayerIdPutErrors[keyof RenamePlayerApiPlayersPlayerIdPutErrors];
+export type UpdatePlayerApiPlayersPlayerIdPutError =
+  UpdatePlayerApiPlayersPlayerIdPutErrors[keyof UpdatePlayerApiPlayersPlayerIdPutErrors];
 
-export type RenamePlayerApiPlayersPlayerIdPutResponses = {
+export type UpdatePlayerApiPlayersPlayerIdPutResponses = {
   /**
    * Successful Response
    */
   200: SinglePlayerResponse;
 };
 
-export type RenamePlayerApiPlayersPlayerIdPutResponse =
-  RenamePlayerApiPlayersPlayerIdPutResponses[keyof RenamePlayerApiPlayersPlayerIdPutResponses];
+export type UpdatePlayerApiPlayersPlayerIdPutResponse =
+  UpdatePlayerApiPlayersPlayerIdPutResponses[keyof UpdatePlayerApiPlayersPlayerIdPutResponses];
 
 export type CreatePlayersApiPlayersMultiPostData = {
   body: PlayerMultiBody;
@@ -3250,6 +4576,10 @@ export type UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutData = {
 
 export type UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutErrors = {
   /**
+   * Conflict
+   */
+  409: ResultConflictResponse;
+  /**
    * Validation Error
    */
   422: HttpValidationError;
@@ -3267,6 +4597,662 @@ export type UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutResponses 
 
 export type UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutResponse =
   UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutResponses[keyof UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutResponses];
+
+export type RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteData = {
+  body?: never;
+  path: {
+    /**
+     * Game Number
+     */
+    game_number: number;
+    /**
+     * Tournament Id
+     */
+    tournament_id: number;
+    /**
+     * Match Id
+     */
+    match_id: number;
+  };
+  query: {
+    /**
+     * Expected Revision
+     */
+    expected_revision: number;
+    /**
+     * Acknowledged Impact
+     */
+    acknowledged_impact?: string | null;
+  };
+  url: '/api/tournaments/{tournament_id}/matches/{match_id}/games/{game_number}';
+};
+
+export type RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteErrors = {
+  /**
+   * Conflict
+   */
+  409: ResultConflictResponse;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteError =
+  RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteErrors[keyof RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteErrors];
+
+export type RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteResponses =
+  {
+    /**
+     * Successful Response
+     */
+    200: MatchSeriesResponse;
+  };
+
+export type RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteResponse =
+  RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteResponses[keyof RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteResponses];
+
+export type SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutData = {
+  body: MatchGameBody;
+  path: {
+    /**
+     * Game Number
+     */
+    game_number: number;
+    /**
+     * Tournament Id
+     */
+    tournament_id: number;
+    /**
+     * Match Id
+     */
+    match_id: number;
+  };
+  query?: never;
+  url: '/api/tournaments/{tournament_id}/matches/{match_id}/games/{game_number}';
+};
+
+export type SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutErrors = {
+  /**
+   * Conflict
+   */
+  409: ResultConflictResponse;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutError =
+  SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutErrors[keyof SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutErrors];
+
+export type SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutResponses = {
+  /**
+   * Successful Response
+   */
+  200: MatchSeriesResponse;
+};
+
+export type SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutResponse =
+  SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutResponses[keyof SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutResponses];
+
+export type ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostData =
+  {
+    body: BodyConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPost;
+    path: {
+      /**
+       * Game Number
+       */
+      game_number: number;
+      /**
+       * Tournament Id
+       */
+      tournament_id: number;
+      /**
+       * Match Id
+       */
+      match_id: number;
+    };
+    query?: never;
+    url: '/api/tournaments/{tournament_id}/matches/{match_id}/games/{game_number}/matchzy/confirm';
+  };
+
+export type ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostErrors =
+  {
+    /**
+     * Bad Request
+     */
+    400: StatsProblemResponse;
+    /**
+     * Response 409 Confirm Matchzy Game Api Tournaments  Tournament Id  Matches  Match Id  Games  Game Number  Matchzy Confirm Post
+     *
+     * Conflict
+     */
+    409: ResultConflictResponse | StatsProblemResponse;
+    /**
+     * Content Too Large
+     */
+    413: ProblemResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+  };
+
+export type ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostError =
+  ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostErrors[keyof ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostErrors];
+
+export type ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostResponses =
+  {
+    /**
+     * Successful Response
+     */
+    200: MatchSeriesResponse;
+  };
+
+export type ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostResponse =
+  ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostResponses[keyof ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostResponses];
+
+export type RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteData =
+  {
+    body?: never;
+    path: {
+      /**
+       * Game Number
+       */
+      game_number: number;
+      /**
+       * Tournament Id
+       */
+      tournament_id: number;
+      /**
+       * Match Id
+       */
+      match_id: number;
+    };
+    query: {
+      /**
+       * Expected Revision
+       */
+      expected_revision: number;
+    };
+    url: '/api/tournaments/{tournament_id}/matches/{match_id}/games/{game_number}/stats';
+  };
+
+export type RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteErrors =
+  {
+    /**
+     * Conflict
+     */
+    409: ResultConflictResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+  };
+
+export type RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteError =
+  RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteErrors[keyof RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteErrors];
+
+export type RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteResponses =
+  {
+    /**
+     * Successful Response
+     */
+    200: MatchSeriesResponse;
+  };
+
+export type RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteResponse =
+  RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteResponses[keyof RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteResponses];
+
+export type GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetData = {
+  body?: never;
+  path: {
+    /**
+     * Tournament Id
+     */
+    tournament_id: number;
+    /**
+     * Match Id
+     */
+    match_id: number;
+  };
+  query?: never;
+  url: '/api/tournaments/{tournament_id}/matches/{match_id}/matchzy';
+};
+
+export type GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetError =
+  GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetErrors[keyof GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetErrors];
+
+export type GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: MatchZyPreparationResponse;
+};
+
+export type GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponse =
+  GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponses[keyof GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponses];
+
+export type IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostData = {
+  body: MatchZyRunBody;
+  path: {
+    /**
+     * Tournament Id
+     */
+    tournament_id: number;
+    /**
+     * Match Id
+     */
+    match_id: number;
+  };
+  query?: never;
+  url: '/api/tournaments/{tournament_id}/matches/{match_id}/matchzy/runs';
+};
+
+export type IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostErrors = {
+  /**
+   * Conflict
+   */
+  409: ProblemResponse;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostError =
+  IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostErrors[keyof IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostErrors];
+
+export type IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostResponses = {
+  /**
+   * Successful Response
+   */
+  200: MatchZyRunResponse;
+};
+
+export type IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostResponse =
+  IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostResponses[keyof IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostResponses];
+
+export type GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetData =
+  {
+    body?: never;
+    path: {
+      /**
+       * Tournament Id
+       */
+      tournament_id: number;
+      /**
+       * Run Id
+       */
+      run_id: number;
+      /**
+       * Match Id
+       */
+      match_id: number;
+    };
+    query?: never;
+    url: '/api/tournaments/{tournament_id}/matches/{match_id}/matchzy/runs/{run_id}/command';
+  };
+
+export type GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetErrors =
+  {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+  };
+
+export type GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetError =
+  GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetErrors[keyof GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetErrors];
+
+export type GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetResponses =
+  {
+    /**
+     * Successful Response
+     */
+    200: MatchZyCommandResponse;
+  };
+
+export type GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetResponse =
+  GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetResponses[keyof GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetResponses];
+
+export type DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetData =
+  {
+    body?: never;
+    path: {
+      /**
+       * Tournament Id
+       */
+      tournament_id: number;
+      /**
+       * Run Id
+       */
+      run_id: number;
+      /**
+       * Match Id
+       */
+      match_id: number;
+    };
+    query?: never;
+    url: '/api/tournaments/{tournament_id}/matches/{match_id}/matchzy/runs/{run_id}/config';
+  };
+
+export type DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetErrors =
+  {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+  };
+
+export type DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetError =
+  DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetErrors[keyof DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetErrors];
+
+export type DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetResponses =
+  {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+  };
+
+export type GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetData = {
+  body?: never;
+  path: {
+    /**
+     * Tournament Id
+     */
+    tournament_id: number;
+    /**
+     * Match Id
+     */
+    match_id: number;
+  };
+  query?: never;
+  url: '/api/tournaments/{tournament_id}/matches/{match_id}/scoreboard';
+};
+
+export type GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetError =
+  GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetErrors[keyof GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetErrors];
+
+export type GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: MatchScoreboardResponse;
+};
+
+export type GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetResponse =
+  GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetResponses[keyof GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetResponses];
+
+export type UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutData = {
+  body: MatchSeriesBody;
+  path: {
+    /**
+     * Tournament Id
+     */
+    tournament_id: number;
+    /**
+     * Match Id
+     */
+    match_id: number;
+  };
+  query?: never;
+  url: '/api/tournaments/{tournament_id}/matches/{match_id}/series';
+};
+
+export type UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutErrors = {
+  /**
+   * Conflict
+   */
+  409: ResultConflictResponse;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutError =
+  UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutErrors[keyof UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutErrors];
+
+export type UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutResponses = {
+  /**
+   * Successful Response
+   */
+  200: MatchSeriesResponse;
+};
+
+export type UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutResponse =
+  UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutResponses[keyof UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutResponses];
+
+export type DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteData = {
+  body?: never;
+  path: {
+    /**
+     * Tournament Id
+     */
+    tournament_id: number;
+  };
+  query?: never;
+  url: '/api/tournaments/{tournament_id}/matchzy';
+};
+
+export type DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteError =
+  DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteErrors[keyof DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteErrors];
+
+export type DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteResponses = {
+  /**
+   * Successful Response
+   */
+  200: SuccessResponse;
+};
+
+export type DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteResponse =
+  DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteResponses[keyof DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteResponses];
+
+export type GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetData = {
+  body?: never;
+  path: {
+    /**
+     * Tournament Id
+     */
+    tournament_id: number;
+  };
+  query?: never;
+  url: '/api/tournaments/{tournament_id}/matchzy';
+};
+
+export type GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetError =
+  GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetErrors[keyof GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetErrors];
+
+export type GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: MatchZySettingsResponse;
+};
+
+export type GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetResponse =
+  GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetResponses[keyof GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetResponses];
+
+export type SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutData = {
+  body: MatchZySettingsBody;
+  path: {
+    /**
+     * Tournament Id
+     */
+    tournament_id: number;
+  };
+  query?: never;
+  url: '/api/tournaments/{tournament_id}/matchzy';
+};
+
+export type SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutError =
+  SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutErrors[keyof SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutErrors];
+
+export type SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutResponses = {
+  /**
+   * Successful Response
+   */
+  200: MatchZySettingsResponse;
+};
+
+export type SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutResponse =
+  SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutResponses[keyof SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutResponses];
+
+export type GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetData = {
+  body?: never;
+  path: {
+    /**
+     * Tournament Id
+     */
+    tournament_id: number;
+  };
+  query?: never;
+  url: '/api/tournaments/{tournament_id}/matchzy/server_key';
+};
+
+export type GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetError =
+  GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetErrors[keyof GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetErrors];
+
+export type GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: MatchZyServerKeyResponse;
+};
+
+export type GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetResponse =
+  GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetResponses[keyof GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetResponses];
+
+export type RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostData = {
+  body?: never;
+  path: {
+    /**
+     * Tournament Id
+     */
+    tournament_id: number;
+  };
+  query?: never;
+  url: '/api/tournaments/{tournament_id}/matchzy/server_key';
+};
+
+export type RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostError =
+  RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostErrors[keyof RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostErrors];
+
+export type RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostResponses = {
+  /**
+   * Successful Response
+   */
+  200: MatchZyServerKeyResponse;
+};
+
+export type RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostResponse =
+  RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostResponses[keyof RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostResponses];
+
+export type ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostData = {
+  body: BodyReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPost;
+  headers?: {
+    /**
+     * X-Bracket-Key
+     */
+    'X-Bracket-Key'?: string | null;
+  };
+  path: {
+    /**
+     * Tournament Id
+     */
+    tournament_id: number;
+  };
+  query?: never;
+  url: '/api/tournaments/{tournament_id}/matchzy/stats';
+};
+
+export type ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostErrors = {
+  /**
+   * Bad Request
+   */
+  400: StatsProblemResponse;
+  /**
+   * Forbidden
+   */
+  403: ProblemResponse;
+  /**
+   * Conflict
+   */
+  409: StatsProblemResponse;
+  /**
+   * Content Too Large
+   */
+  413: ProblemResponse;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostError =
+  ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostErrors[keyof ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostErrors];
+
+export type ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostResponses = {
+  /**
+   * Successful Response
+   */
+  200: SavedStatisticsResponse;
+};
+
+export type ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostResponse =
+  ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostResponses[keyof ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostResponses];
 
 export type GetNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetData = {
   body?: never;
@@ -3431,6 +5417,38 @@ export type TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutRespons
 
 export type TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutResponse =
   TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutResponses[keyof TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutResponses];
+
+export type GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetData = {
+  body?: never;
+  path: {
+    /**
+     * Tournament Id
+     */
+    tournament_id: number;
+  };
+  query?: never;
+  url: '/api/tournaments/{tournament_id}/player_stats';
+};
+
+export type GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetError =
+  GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetErrors[keyof GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetErrors];
+
+export type GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: PlayerLeaderboardResponse;
+};
+
+export type GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetResponse =
+  GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetResponses[keyof GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetResponses];
 
 export type GetTournamentPlayersApiTournamentsTournamentIdPlayersGetData = {
   body?: never;

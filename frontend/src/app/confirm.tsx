@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { confirmable, createConfirmation, type ConfirmDialogProps } from 'react-confirm';
 
 import { useOrganizerTranslation } from './organizer-locales';
+import { Modal } from './ui';
 
 type ConfirmOptions = {
   /** What is about to happen, as a question, or the paragraphs that lead up to it. */
@@ -26,46 +27,28 @@ function ConfirmDialog({
   show,
 }: ConfirmDialogProps<ConfirmOptions, boolean>) {
   const { t } = useOrganizerTranslation();
-  const dialog = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    if (show) dialog.current?.showModal();
-    else dialog.current?.close();
-  }, [show]);
 
   return (
-    <dialog
-      className="modal"
-      // Escape cancels.
-      onCancel={(event) => {
-        event.preventDefault();
-        proceed(false);
-      }}
-      ref={dialog}
+    <Modal
+      boxClassName="space-y-2"
+      closeLabel={t('common.cancel')}
+      onClose={() => proceed(false)}
+      open={show}
     >
-      <div className="modal-box space-y-2">
-        {typeof message === 'string' ? <p>{message}</p> : message}
-        <div className="modal-action">
-          <button className="btn btn-ghost" onClick={() => proceed(false)} type="button">
-            {t('common.cancel')}
-          </button>
-          <button
-            className={destructive ? 'btn btn-error' : 'btn btn-primary'}
-            onClick={() => proceed(true)}
-            type="button"
-          >
-            {confirmLabel}
-          </button>
-        </div>
-      </div>
-      {/* daisyUI's backdrop: a click next to the dialog cancels too. Only for the pointer, as
-          the keyboard has Escape and the Cancel button. */}
-      <form className="modal-backdrop" method="dialog">
-        <button aria-hidden="true" onClick={() => proceed(false)} tabIndex={-1} type="submit">
+      {typeof message === 'string' ? <p>{message}</p> : message}
+      <div className="modal-action">
+        <button className="btn btn-ghost" onClick={() => proceed(false)} type="button">
           {t('common.cancel')}
         </button>
-      </form>
-    </dialog>
+        <button
+          className={destructive ? 'btn btn-error' : 'btn btn-primary'}
+          onClick={() => proceed(true)}
+          type="button"
+        >
+          {confirmLabel}
+        </button>
+      </div>
+    </Modal>
   );
 }
 
