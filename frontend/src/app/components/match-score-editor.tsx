@@ -30,6 +30,7 @@ export function MatchScoreEditor({
 }) {
   const { t } = useTranslation();
   const { matchzy } = useTournamentContext();
+  if (!matchzy) return null;
   const label1 = inputLabel(match.stage_item_input1, stageItemsById, t);
   const label2 = inputLabel(match.stage_item_input2, stageItemsById, t);
   // A form starts over when the match gets other teams.

@@ -11,10 +11,11 @@ from typing import Any
 import aiohttp
 import pytest
 from pydantic import SecretStr
-from sqlalchemy import event
+from sqlalchemy import delete, event, update
 
+from bracket import orm
 from bracket.config import config
-from bracket.database import engine
+from bracket.database import engine, session_scope
 from bracket.utils.types import JsonDict
 from tests.integration_tests.api.flows import TournamentFlow, api_tournament
 from tests.integration_tests.api.shared import (
@@ -890,3 +891,57 @@ async def test_a_venue_full_of_readers_shares_one_leaderboard(
 
     assert statuses.count(200) == 500
     assert aggregates == 1
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_loading_a_config_only_reads_the_issued_match_and_refuses_any_result(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext, matchzy_secret: None
+) -> None:
+    async with prepared_match(auth_context, best_of=3) as prepared:
+        await set_steam_ids(prepared.flow, NATIVE_STEAM_IDS)
+        run_id = (await prepared.issue())["data"]["run_id"]
+        key = (await prepared.command(run_id))["token"]
+        queries: list[str] = []
+
+        def capture(_conn: object, _cursor: object, statement: str, *_: object) -> None:
+            queries.append(statement)
+
+        event.listen(engine.sync_engine, "before_cursor_execute", capture)
+        try:
+            assert (await prepared.load(run_id, key)).status == 200
+        finally:
+            event.remove(engine.sync_engine, "before_cursor_execute", capture)
+        assert not any("FROM stages" in sql or "GROUP BY" in sql for sql in queries)
+
+        denied = await prepared.load(run_id, "wrong")
+        assert denied.status == 403
+        for first, second, drawn in [(0, 0, True), (1, 0, False), (0, 1, False), (0, 0, False)]:
+            async with session_scope() as session:
+                await session.execute(
+                    update(orm.Match)
+                    .where(orm.Match.id == prepared.match["id"])
+                    .values(
+                        stage_item_input1_score=first,
+                        stage_item_input2_score=second,
+                        scoreless_result=drawn,
+                    )
+                )
+            loaded = await prepared.load(run_id, key)
+            if first or second or drawn:
+                assert (loaded.status, loaded.body) == (denied.status, denied.body)
+            else:
+                assert loaded.status == 200
+
+        await prepared.call(HTTPMethod.POST, "change-status", {"status": "ARCHIVED"})
+        assert (await prepared.load(run_id, key)).status == 403
+        await prepared.call(HTTPMethod.POST, "change-status", {"status": "OPEN"})
+        assert (await prepared.load(run_id, key)).status == 200
+
+        game = await prepared.flow.game(prepared.match, 1, 13, 9)
+        assert game["data"]["decided"] is False
+        assert (await prepared.load(run_id, key)).status == 403
+
+        async with session_scope() as session:
+            await session.execute(delete(orm.Match).where(orm.Match.id == prepared.match["id"]))
+        deleted = await prepared.load(run_id, key)
+        assert (deleted.status, deleted.body) == (denied.status, denied.body)

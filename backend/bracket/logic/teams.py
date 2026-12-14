@@ -16,16 +16,16 @@ from bracket.logic.planning.matches import schedule_all_matches
 from bracket.logic.subscriptions import Limit, check_requirement
 from bracket.models.db.team import TeamBody, TeamWithMembers
 from bracket.models.db.user import UserPublic
-from bracket.sql.participation import LineupScope, get_open_tournament_ids
+from bracket.sql.participation import LineupScope, lock_open_tournaments_for_team
 from bracket.sql.teams import (
     get_teams_with_members,
     lock_team,
+    roster_members,
     sql_create_team,
     sql_delete_team,
     sql_rename_team,
     sql_replace_team_members,
 )
-from bracket.sql.tournaments import lock_tournament
 from bracket.sql.validation import validate_player_ids
 from bracket.utils.errors import ForeignKey, check_foreign_key_violation
 from bracket.utils.i18n import gettext
@@ -64,20 +64,25 @@ async def update_team(
 ) -> TeamWithMembers:
     """Rename the team and replace its roster."""
     await _check_roster(session, body, user)
-    if not await lock_team(session, team_id):
+    name = await lock_team(session, team_id)
+    if name is None:
         raise _team_not_found(team_id)
-    # One deleted before its lock is taken has no lineup left to follow the roster.
-    tournament_ids = [
-        tournament_id
-        for tournament_id in await get_open_tournament_ids(session, team_id)
-        if await lock_tournament(session, tournament_id)
-    ]
-
-    await sql_rename_team(session, team_id, body.name)
-    await sql_replace_team_members(session, team_id, body.members)
-    await follow_rosters(session, LineupScope.of_teams({team_id}))
-    for tournament_id in tournament_ids:
-        await schedule_all_matches(session, tournament_id)
+    current = await roster_members(session, team_id)
+    proposed = {member.player_id: member.active for member in body.members}
+    active_changed = {player for player, active in current.items() if active} != {
+        player for player, active in proposed.items() if active
+    }
+    tournament_ids = (
+        await lock_open_tournaments_for_team(session, team_id) if active_changed else []
+    )
+    if name != body.name:
+        await sql_rename_team(session, team_id, body.name)
+    if current != proposed:
+        await sql_replace_team_members(session, team_id, body.members)
+    if tournament_ids:
+        await follow_rosters(session, LineupScope.of_teams({team_id}))
+        for tournament_id in tournament_ids:
+            await schedule_all_matches(session, tournament_id)
     return await get_team_with_members(session, team_id)
 
 

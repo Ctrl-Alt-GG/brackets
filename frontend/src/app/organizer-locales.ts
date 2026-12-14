@@ -392,6 +392,10 @@ export const organizerEnglish = {
     unknownTeam: 'Team #{{id}}',
   },
   score: {
+    changed: 'Saved score: {{score}}',
+    unplayed: 'Not played',
+    reload: 'Load saved score',
+    keep: 'Keep my score',
     saved: 'Score saved: {{team1}} vs {{team2}}.',
     waiting: 'Waiting for both teams to be known',
     scoreOf: '{{team}} score',
@@ -459,6 +463,7 @@ export const organizerEnglish = {
     matchStatistics_other: 'The statistics of {{count}} of its games are discarded.',
     matchRun: 'Its server config stops working.',
     undecided: 'undecided',
+    teamWithId: '{{name}} (#{{id}})',
     qualifier:
       '{{after}} would be #{{position}} instead of {{before}}, who has moved on already. The next stage keeps its teams until you go back a stage and activate it again.',
     qualifierNobody:
@@ -914,6 +919,10 @@ const organizerHungarian: Translated<typeof organizerEnglish> = {
     unknownTeam: '#{{id}} csapat',
   },
   score: {
+    changed: 'Mentett eredmény: {{score}}',
+    unplayed: 'Még nem játszották le',
+    reload: 'Mentett eredmény betöltése',
+    keep: 'Saját eredmény megtartása',
     saved: 'Eredmény mentve: {{team1}} – {{team2}}.',
     waiting: 'Mindkét csapatra vár',
     scoreOf: '{{team}} pontszáma',
@@ -986,6 +995,7 @@ const organizerHungarian: Translated<typeof organizerEnglish> = {
     matchStatistics_other: '{{count}} játékának statisztikája elvész.',
     matchRun: 'A szerverkonfigja nem működik tovább.',
     undecided: 'eldöntetlen',
+    teamWithId: '{{name}} (#{{id}})',
     qualifier:
       '{{position}}. helyezettként {{after}} jutna tovább {{before}} helyett, aki már továbbjutott. A következő szakasz megtartja a csapatait, amíg vissza nem lépsz, és újra el nem indítod.',
     qualifierNobody:

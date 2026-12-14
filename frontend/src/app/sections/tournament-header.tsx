@@ -6,7 +6,7 @@ import { NavLink } from 'react-router';
 import * as OpenApi from '../../openapi';
 import { TournamentStatusBadge } from '../components/tournament-status-badge';
 import { tournamentDateLabel } from '../format';
-import { hasBracketView, hasPlayerStatistics, isBracket } from '../matches';
+import { tournamentPages, tournamentSections } from '../tournament-pages';
 import { tournamentLogoUrl } from '../urls';
 import { cx } from '../utils';
 
@@ -14,37 +14,28 @@ export type Tab = { end?: boolean; label: string; to: string };
 
 export function detailsTabs(
   publicPath: string,
-  stages: OpenApi.StageWithStageItems[],
+  {
+    hasGroups,
+    hasBrackets,
+    hasStats,
+  }: { hasGroups: boolean; hasBrackets: boolean; hasStats: boolean },
   t: TFunction,
 ): Tab[] {
-  const stageItems = stages.flatMap((stage) => stage.stage_items);
-  return [
-    { end: true, label: t('tournament.overview'), to: publicPath },
-    { label: t('tournament.schedule'), to: `${publicPath}/schedule` },
-    ...(stageItems.some((stageItem) => !isBracket(stageItem))
-      ? [{ label: t('tournament.standings'), to: `${publicPath}/standings` }]
-      : []),
-    ...(stageItems.some(hasBracketView)
-      ? [{ label: t('tournament.bracket'), to: `${publicPath}/bracket` }]
-      : []),
-    { label: t('tournament.teams'), to: `${publicPath}/teams` },
-    ...(hasPlayerStatistics(stages)
-      ? [{ label: t('tournament.stats'), to: `${publicPath}/stats` }]
-      : []),
-  ];
+  return tournamentSections.flatMap((section) => {
+    const page = tournamentPages[section];
+    if (page.view !== 'public' || page.label === null) return [];
+    if (section === 'dashboard-standings' && !hasGroups) return [];
+    if (section === 'dashboard-bracket' && !hasBrackets) return [];
+    if (section === 'dashboard-stats' && !hasStats) return [];
+    return [{ end: !page.suffix, label: t(page.label), to: publicPath + page.suffix }];
+  });
 }
 
 export function workspaceTabs(tournamentId: number, t: TFunction): Tab[] {
   const base = `/tournaments/${tournamentId}`;
-  return [
-    { end: true, label: t('workspace.overview'), to: base },
-    { label: t('workspace.players'), to: `${base}/players` },
-    { label: t('workspace.teams'), to: `${base}/teams` },
-    { label: t('workspace.stages'), to: `${base}/stages` },
-    { label: t('workspace.schedule'), to: `${base}/schedule` },
-    { label: t('workspace.standings'), to: `${base}/rankings` },
-    { label: t('workspace.settings'), to: `${base}/settings` },
-  ];
+  return Object.values(tournamentPages)
+    .filter((page) => page.view === 'workspace')
+    .map(({ label, suffix }) => ({ end: !suffix, label: t(label), to: base + suffix }));
 }
 
 export function TournamentHeader({

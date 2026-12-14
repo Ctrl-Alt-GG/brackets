@@ -3,6 +3,8 @@ import { expect, test } from '@playwright/test';
 import type * as OpenApi from '../../src/openapi';
 import {
   bracket,
+  deferred,
+  refresh,
   game,
   inputs,
   match,
@@ -106,7 +108,24 @@ const impact = {
   digest: 'digest-of-what-it-takes-back',
   dropped_statistics: 1,
   matches: [],
-  qualifiers: [],
+  qualifiers: [
+    {
+      stage_item_id: 31,
+      position: 1,
+      team_before: 'Echo',
+      team_after: 'Echo',
+      team_before_id: 17,
+      team_after_id: 19,
+    },
+    {
+      stage_item_id: 31,
+      position: 2,
+      team_before: 'Echo',
+      team_after: 'Echo',
+      team_before_id: 19,
+      team_after_id: 17,
+    },
+  ],
   retired_run_id: null,
   voided_games: [
     { game_number: 3, has_stats: true, map_name: 'de_inferno', score1: 13, score2: 5 },
@@ -169,6 +188,8 @@ test('an organizer enters a series game by game, and reviews what a correction t
   await expect(dialog).toContainText(
     'The statistics received for 1 game without a confirmed score are discarded.',
   );
+  await expect(dialog).toContainText('Echo (#19) would be #1 instead of Echo (#17)');
+  await expect(dialog).toContainText('Echo (#17) would be #2 instead of Echo (#19)');
   await dialog.getByRole('button', { name: 'Save anyway' }).click();
 
   await expect
@@ -512,4 +533,187 @@ test('a player is saved with their SteamID', async ({ page }) => {
         path: '/api/players',
       },
     ]);
+});
+
+test('a newly confirmed game keeps the pending pair and map until reviewed', async ({ page }) => {
+  await signIn(page.context());
+  const pending = match(11, 41, slots[0], slots[1], { revision: 4 });
+  const { state, writes } = await tournamentApi(page, {
+    stages: [stage(1, true, [seriesGroup([pending])])],
+  });
+  await page.goto('/tournaments/7/stages');
+  const first = page.locator('form').filter({ hasText: 'Game 1' });
+  await first.getByLabel('Alpha score').fill('13');
+  await first.getByLabel('Map').fill('de_mirage');
+  state.stages = [
+    stage(1, true, [
+      seriesGroup([{ ...pending, revision: 5, games: [game(1, 8, 13, { map_name: 'de_nuke' })] }]),
+    ]),
+  ];
+  await refresh(page);
+  await expect(first.getByText('Saved score: de_nuke 8–13')).toBeVisible();
+  await expect(first.getByLabel('Alpha score')).toHaveValue('13');
+  await expect(first.getByLabel('Bravo score')).toHaveValue('0');
+  await expect(first.getByLabel('Map')).toHaveValue('de_mirage');
+  await expect(first.getByRole('button', { name: 'Save game' })).toBeDisabled();
+  await first.getByRole('button', { name: 'Load saved score' }).click();
+  await expect(first.getByLabel('Alpha score')).toHaveValue('8');
+  await expect(first.getByLabel('Bravo score')).toHaveValue('13');
+  await expect(first.getByLabel('Map')).toHaveValue('de_nuke');
+  expect(writes).toEqual([]);
+});
+
+test('a score typed during a save survives its confirmation and refetch', async ({ page }) => {
+  await signIn(page.context());
+  const existing = match(11, 41, slots[0], slots[1], {
+    revision: 4,
+    played: true,
+    stage_item_input1_score: 2,
+    stage_item_input2_score: 1,
+  });
+  const group = { ...seriesGroup([existing]), scoring_mode: 'DIRECT' as const };
+  const saving = deferred();
+  const { state, writes } = await tournamentApi(
+    page,
+    { stages: [stage(1, true, [group])] },
+    async () => {
+      await saving.promise;
+      return undefined;
+    },
+  );
+  await page.goto('/tournaments/7/schedule');
+  const alpha = page.getByLabel('Alpha score');
+  await alpha.fill('3');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect.poll(() => writes.length).toBe(1);
+  await alpha.fill('5');
+  state.stages = [
+    stage(1, true, [
+      {
+        ...group,
+        rounds: [round(41, 4, [{ ...existing, revision: 5, stage_item_input1_score: 3 }])],
+      },
+    ]),
+  ];
+  saving.release();
+  await expect(page.getByText('Saved score: 3–1')).toBeVisible();
+  await expect(alpha).toHaveValue('5');
+  expect(writes[0].body).toEqual({
+    expected_revision: 4,
+    score_only: true,
+    scoreless_result: false,
+    stage_item_input1_score: 3,
+    stage_item_input2_score: 1,
+  });
+  state.stages = [
+    stage(1, true, [
+      {
+        ...group,
+        rounds: [
+          round(41, 4, [
+            match(11, 41, slots[1], slots[0], {
+              revision: 6,
+              played: true,
+              stage_item_input1_score: 4,
+              stage_item_input2_score: 2,
+            }),
+          ]),
+        ],
+      },
+    ]),
+  ];
+  await refresh(page);
+  await expect(alpha).toHaveValue('2');
+  await expect(page.getByLabel('Bravo score')).toHaveValue('4');
+  await expect(page.getByText('Saved score: 3–1')).toHaveCount(0);
+});
+
+test('a group game refreshes both views and only its own server panel', async ({ page }) => {
+  await signIn(page.context());
+  const ids = [11, 12, 13];
+  const matches = ids.map((id) => match(id, 41, slots[0], slots[1]));
+  const preparations = Object.fromEntries(
+    ids.map((id) => [
+      id,
+      {
+        best_of: 3,
+        current_run: null,
+        digest: 'digest',
+        map_pool: [],
+        match_id: id,
+        notices: [],
+        problems: [],
+        teams: [],
+      } satisfies OpenApi.MatchZyPreparation,
+    ]),
+  );
+  const reads: string[] = [];
+  let stale = false;
+  await tournamentApi(
+    page,
+    {
+      matchzy: { enabled: true, runs: {} },
+      preparations,
+      stages: [stage(1, true, [seriesGroup(matches)])],
+    },
+    () =>
+      stale
+        ? {
+            status: 409,
+            json: { detail: { code: 'stale_revision', revision: 4, message: 'Already changed.' } },
+          }
+        : undefined,
+  );
+  page.on('request', (request) => {
+    if (request.method() === 'GET' && request.url().includes('/api/tournaments/7/'))
+      reads.push(new URL(request.url()).pathname);
+  });
+  await page.goto('/tournaments/7/stages');
+  const panels = page.locator('summary').filter({ hasText: 'Game server' });
+  await panels.nth(0).click();
+  await panels.nth(1).click();
+  await panels.nth(2).click();
+  await expect(page.getByRole('button', { name: 'Prepare match' })).toHaveCount(ids.length);
+
+  // Other views are cached but have no active observer here.
+  const aliases = ['7', 'summer-cup', '8'];
+  await page.evaluate(async (keys) => {
+    const modulePath = '/src/app/query-client.ts';
+    const { queryClient } = await import(/* @vite-ignore */ modulePath);
+    for (const key of keys)
+      queryClient.setQueryData(['tournament-bundle', key, true], {
+        view: 'public',
+        canManage: false,
+        data: { tournament: { id: key === '8' ? 8 : 7 } },
+      });
+  }, aliases);
+  const staleViews = () =>
+    page.evaluate(async (keys) => {
+      const modulePath = '/src/app/query-client.ts';
+      const { queryClient } = await import(/* @vite-ignore */ modulePath);
+      return keys.filter(
+        (key) => queryClient.getQueryState(['tournament-bundle', key, true])?.isInvalidated,
+      );
+    }, aliases);
+  reads.length = 0;
+  const gameOne = page.locator('form').filter({ hasText: 'Game 1' }).first();
+  await gameOne.getByLabel('Alpha score').fill('13');
+  await gameOne.getByRole('button', { name: 'Save game' }).click();
+  await expect
+    .poll(() => reads.toSorted())
+    .toEqual(['/api/tournaments/7/matches/11/matchzy', '/api/tournaments/7/workspace']);
+  expect(await staleViews()).toEqual(['7', 'summer-cup']);
+
+  stale = true;
+  reads.length = 0;
+  await gameOne.getByLabel('Bravo score').fill('9');
+  await gameOne.getByRole('button', { name: 'Save game' }).click();
+  await expect(page.getByText('Already changed.')).toBeVisible();
+  await expect
+    .poll(() => reads.toSorted())
+    .toEqual([
+      ...ids.map((id) => `/api/tournaments/7/matches/${id}/matchzy`),
+      '/api/tournaments/7/workspace',
+    ]);
+  expect(await staleViews()).toEqual(aliases);
 });

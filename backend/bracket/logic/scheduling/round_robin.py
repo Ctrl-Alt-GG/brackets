@@ -8,28 +8,12 @@ from bracket.sql.matches import sql_create_matches
 
 def get_round_robin_combinations(team_count: int) -> list[list[tuple[int, int]]]:
     # Based on: https://en.wikipedia.org/wiki/Round-robin_tournament#Python
-    # If there is an odd amount of teams,
-    # there will be 1 more 'non-existent' team, standing for no match-up
-    rounds = team_count - 1
-    if team_count % 2 == 1:
-        rounds = team_count
-    # Matches per round
-    mpr = int((rounds + 1) / 2)
-
-    # Table of teams [1, 2, ..., n]
-    t = []
-    for i in range(rounds + 1):
-        t.append(i)
-
-    # Stores the rounds with the corresponding matches inside
-    # e.g.: [[(1, 4), (2, 3)], [(1, 3), (4, 2)], [(1, 2), (3, 4)]]
-    matches: list[list[tuple[int, int]]] = []
-    for r in range(rounds):
-        matches.append([])
-        for m in range(mpr):
-            matches[r].append((t[m], t[-1 - m]))
-        t.remove(rounds - r)
-        t.insert(1, rounds - r)
+    # For an odd number of teams the extra position gives its opponent a bye.
+    t = list(range(team_count + team_count % 2))
+    matches = []
+    for _ in range(len(t) - 1):
+        matches.append([(t[i], t[-1 - i]) for i in range(len(t) // 2)])
+        t.insert(1, t.pop())
 
     return matches
 

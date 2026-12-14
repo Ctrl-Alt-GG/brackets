@@ -119,6 +119,7 @@ export const zMatchBody = z.object({
   expected_revision: z.int(),
   intent: z.enum(['result', 'walkover']).optional().default('result'),
   reason: z.string().min(1).max(500).nullish(),
+  score_only: z.boolean().optional().default(false),
   scoreless_result: z.boolean().optional().default(false),
   stage_item_input1_score: z.int().gte(0).lte(100000).optional().default(0),
   stage_item_input2_score: z.int().gte(0).lte(100000).optional().default(0),
@@ -413,7 +414,9 @@ export const zQualifierChange = z.object({
   position: z.int(),
   stage_item_id: z.int(),
   team_after: z.string().nullable(),
+  team_after_id: z.int().nullable(),
   team_before: z.string(),
+  team_before_id: z.int(),
 });
 
 /**
@@ -1995,6 +1998,16 @@ export const zCreateTournamentApiTournamentsPostBody = zTournamentBody;
  * Successful Response
  */
 export const zCreateTournamentApiTournamentsPostResponse = zTournamentResponse;
+
+export const zGetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetPath = z.object({
+  endpoint: z.string(),
+});
+
+/**
+ * Successful Response
+ */
+export const zGetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetResponse =
+  zTournamentDetailsResponse;
 
 export const zDeleteTournamentApiTournamentsTournamentIdDeletePath = z.object({
   tournament_id: z.int(),

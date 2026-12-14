@@ -24,7 +24,6 @@ import { useCreateForm } from '../create-form';
 import { confirm } from '../confirm';
 import { StageItemRounds, stageItemStatus } from './stage-item-rounds';
 import { StageItemSlots } from './stage-item-slots';
-import type { TournamentBundle } from '../types';
 import { formatPoints, pointsPhrase } from '../format';
 import {
   inputLabel,
@@ -427,7 +426,7 @@ function StageItemOutcome({
 }: {
   stageItem: OpenApi.StageItemWithRounds;
   stageItemsById: Map<number, OpenApi.StageItemWithRounds>;
-  standings: TournamentBundle['standings'];
+  standings: OpenApi.TournamentDetails['standings'];
   teamMap: Map<number, OpenApi.TournamentTeamWithPlayers>;
   tournamentId: number;
 }) {
@@ -482,7 +481,7 @@ function StageItemOutcome({
   );
 }
 
-export function StagesSection({ bundle }: { bundle: TournamentBundle }) {
+export function StagesSection({ bundle }: { bundle: OpenApi.TournamentWorkspace }) {
   const { t } = useOrganizerTranslation();
   const { t: shared } = useTranslation();
   // A link to a stage item, such as a card of the overview, opens the stage it is in.
@@ -524,7 +523,7 @@ export function StagesSection({ bundle }: { bundle: TournamentBundle }) {
       isScored(match) || match.games.length > 0 || bundle.matchzy.runs[String(match.id)] != null,
   ).length;
   // Places that only seeding decided, because the teams are level on every criterion.
-  const seedingDecides = Object.values(bundle.nextStageRankings)
+  const seedingDecides = Object.values(bundle.next_stage_rankings)
     .flat()
     .flatMap((entry) => (entry.tied_team ? [{ team: entry.team, tiedTeam: entry.tied_team }] : []));
 
@@ -672,8 +671,8 @@ export function StagesSection({ bundle }: { bundle: TournamentBundle }) {
                     tournamentId={bundle.tournament.id}
                   />
                   <StageItemSlots
-                    nextStageEntries={bundle.nextStageRankings[String(stageItem.id)]}
-                    options={bundle.availableInputs[String(stage.id)] ?? []}
+                    nextStageEntries={bundle.next_stage_rankings[String(stageItem.id)]}
+                    options={bundle.available_inputs[String(stage.id)] ?? []}
                     stageItem={stageItem}
                     stageItemsById={stageItemsById}
                     teamLookup={teamLookup}

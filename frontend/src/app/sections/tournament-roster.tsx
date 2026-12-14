@@ -28,13 +28,16 @@ import { confirm } from '../confirm';
 import { useCreateForm } from '../create-form';
 import { getErrorMessage } from '../errors';
 import { useOrganizerTranslation } from '../organizer-locales';
-import type { TournamentBundle } from '../types';
 import { Disclosure, ErrorState, Field, LoadingState, Surface, SurfaceHeading } from '../ui';
 import { teamLogoUrl } from '../urls';
 import { cx } from '../utils';
 
 /** Who plays in the tournament, for which team, and how they have done so far. */
-export function PlayersSection({ bundle }: { bundle: TournamentBundle }) {
+export function PlayersSection({
+  bundle,
+}: {
+  bundle: Pick<OpenApi.TournamentDetails, 'players' | 'teams'>;
+}) {
   const { t } = useOrganizerTranslation();
   const filter = useFilter(bundle.players, ['name']);
   const teamNames = new Map(bundle.teams.map((team) => [team.id, team.name]));
@@ -331,7 +334,11 @@ function TournamentTeamEditor({
   );
 }
 
-export function TeamsSection({ bundle }: { bundle: TournamentBundle }) {
+export function TeamsSection({
+  bundle,
+}: {
+  bundle: Pick<OpenApi.TournamentDetails, 'teams' | 'tournament'>;
+}) {
   const { t } = useOrganizerTranslation();
   const { error, pool, refetch } = usePool();
   const filter = useFilter(bundle.teams, ['name', 'players.*.name']);

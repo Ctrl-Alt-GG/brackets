@@ -43,6 +43,7 @@ from bracket.sql.matchzy import (
     allocate_run_id,
     get_current_run,
     get_issued_players,
+    get_loadable_config,
     get_run,
     get_settings,
     retire_current_runs,
@@ -496,17 +497,9 @@ async def load_config_for_server(
     that is already being recorded.
     """
     server = ServerCredentials.of(await get_settings(session, tournament_id))
-    run = await get_run(session, tournament_id, run_id)
-    if (
-        key is None
-        or server is None
-        or run is None
-        or not run.is_current
-        or not server.accepts_config_token(run_id, key)
-        or not await _is_open(session, tournament_id)
-    ):
+    if key is None or server is None or not server.accepts_config_token(run_id, key):
         raise refused_to_server()
-    context = await MatchContext.load(session, tournament_id, assert_some(run.match_id))
-    if is_played(context.match) or context.match.games:
+    issued = await get_loadable_config(session, tournament_id, run_id)
+    if issued is None:
         raise refused_to_server()
-    return run.config
+    return issued

@@ -101,7 +101,8 @@ async def update_match_by_id(
     match: LoadedMatch,
 ) -> SuccessResponse:
     """
-    Save a match's score and custom timing. A match scored per game takes its result from its
+    Save a match's score and custom timing. Set `score_only` to leave timing untouched.
+    A match scored per game takes its result from its
     games: its score here is an awarded walkover (`intent`), or 0-0 to take the award back.
     """
     await results.record_match_result(session, tournament, match, match_body)

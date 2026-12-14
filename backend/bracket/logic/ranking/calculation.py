@@ -11,7 +11,7 @@ from bracket.models.db.ranking import Ranking
 from bracket.models.db.stage_tree import StageItemWithRounds, StageWithStageItems
 from bracket.models.enums import StageType
 from bracket.models.results import START_ELO, TeamStatistics
-from bracket.sql.rankings import get_all_rankings_in_tournament, get_ranking
+from bracket.sql.rankings import get_ranking
 from bracket.sql.stage_item_inputs import update_stage_item_input_statistics
 from bracket.utils.id_types import StageItemId, StageItemInputId, TournamentId
 from bracket.utils.types import assert_some
@@ -206,13 +206,10 @@ def determine_team_ranking_for_stage_item(
     )
 
 
-async def get_team_rankings_lookup_for_tournament(
-    session: AsyncSession, tournament_id: TournamentId, stages: list[StageWithStageItems]
+def team_rankings_for_stages(
+    stages: list[StageWithStageItems], rules: list[Ranking]
 ) -> StageItemXTeamRanking:
-    rankings = {
-        ranking.id: ranking
-        for ranking in await get_all_rankings_in_tournament(session, tournament_id)
-    }
+    rankings = {rule.id: rule for rule in rules}
     return {
         stage_item.id: determine_team_ranking_for_stage_item(
             stage_item, rankings[stage_item.ranking_id]

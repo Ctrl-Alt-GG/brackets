@@ -18,19 +18,25 @@ from bracket.models.db.team import Team, TeamMemberBody, TeamWithMembers
 from bracket.utils.id_types import PlayerId, TeamId
 
 
-async def lock_team(session: AsyncSession, team_id: TeamId) -> bool:
+async def lock_team(session: AsyncSession, team_id: TeamId) -> str | None:
     """
-    Serialize the commands that change a team, so that two roster changes can't interleave.
-    `False` when it doesn't exist.
+    Serialize roster changes and return the locked name, or `None` if the team is gone.
 
     A team that joins a tournament meanwhile doesn't wait for it. The rule that a player plays for
     one team per tournament holds anyway: the primary key of `tournament_players` enforces it.
     """
-    return (
-        await session.scalar(
-            select(orm.Team.id).where(orm.Team.id == team_id).with_for_update(key_share=True)
+    return await session.scalar(
+        select(orm.Team.name).where(orm.Team.id == team_id).with_for_update(key_share=True)
+    )
+
+
+async def roster_members(session: AsyncSession, team_id: TeamId) -> dict[PlayerId, bool]:
+    rows = await session.execute(
+        select(orm.TeamMember.player_id, orm.TeamMember.active).where(
+            orm.TeamMember.team_id == team_id
         )
-    ) is not None
+    )
+    return {PlayerId(player_id): active for player_id, active in rows}
 
 
 async def get_existing_team_ids(session: AsyncSession, team_ids: Collection[TeamId]) -> set[TeamId]:

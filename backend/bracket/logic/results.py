@@ -265,14 +265,22 @@ def team_name(input_: StageItemInput | None) -> str | None:
 
 def simulate(context: MatchContext, plan: ResultPlan) -> StageItemWithRounds:
     """The match's stage item as the plan would leave it."""
-    stage_item = context.stage_item.model_copy(deep=True)
-    for round_ in stage_item.rounds:
-        for match in round_.matches:
-            if match.id == context.match.id:
-                match.stage_item_input1_score, match.stage_item_input2_score = plan.result[:2]
-                match.scoreless_result = plan.result[2]
-                match.games = plan.games
-    return stage_item
+    # Ranking reads its inputs, and knockout propagation builds replacements with with_slots.
+    # Only the path to the edited match needs a private copy for the preview.
+    edited = context.match.model_copy(
+        update={
+            "stage_item_input1_score": plan.result[0],
+            "stage_item_input2_score": plan.result[1],
+            "scoreless_result": plan.result[2],
+            "games": plan.games,
+        }
+    )
+    matches = [edited if match.id == edited.id else match for match in context.round_.matches]
+    updated = context.round_.model_copy(update={"matches": matches})
+    rounds = [
+        updated if round_.id == updated.id else round_ for round_ in context.stage_item.rounds
+    ]
+    return context.stage_item.model_copy(update={"rounds": rounds})
 
 
 def later_match_impacts(
@@ -321,14 +329,8 @@ def later_match_impacts(
     return impacts
 
 
-def qualifier_changes(
-    context: MatchContext, simulated: StageItemWithRounds, ranking: Ranking
-) -> list[QualifierChange]:
-    """
-    The places of the stage item that already gave a team to a later stage, and that the change
-    would give to another team.
-    """
-    advanced = [
+def assigned_places(context: MatchContext) -> list[tuple[StageItemWithRounds, StageItemInputFinal]]:
+    return [
         (stage_item, slot)
         for stage_item in context.graph.stage_items()
         for slot in stage_item.inputs
@@ -336,11 +338,17 @@ def qualifier_changes(
         and slot.winner_from_stage_item_id == context.stage_item.id
         and slot.winner_position is not None
     ]
-    if not advanced:
-        return []
 
+
+def qualifier_changes(
+    context: MatchContext,
+    simulated: StageItemWithRounds,
+    ranking: Ranking,
+    advanced: list[tuple[StageItemWithRounds, StageItemInputFinal]],
+) -> list[QualifierChange]:
+    """The already assigned places a correction would give to other teams."""
     teams = {
-        input_.id: input_.team.name
+        input_.id: input_
         for input_ in context.stage_item.inputs
         if isinstance(input_, StageItemInputFinal)
     }
@@ -355,16 +363,20 @@ def qualifier_changes(
         team_after = (
             teams.get(after[position - 1].stage_item_input_id) if position <= len(after) else None
         )
-        if team_before is not None and team_before != team_after:
+        if team_before is not None and (
+            team_after is None or team_before.team_id != team_after.team_id
+        ):
             changes.append(
                 QualifierChange(
                     stage_item_id=stage_item.id,
                     position=position,
-                    team_before=team_before,
-                    team_after=team_after,
+                    team_before=team_before.team.name,
+                    team_before_id=team_before.team_id,
+                    team_after=team_after.team.name if team_after else None,
+                    team_after_id=team_after.team_id if team_after else None,
                 )
             )
-    return changes
+    return sorted(changes, key=lambda change: (change.stage_item_id, change.position))
 
 
 async def assess_impact(
@@ -372,22 +384,18 @@ async def assess_impact(
 ) -> CorrectionImpact:
     """What the plan takes back besides the match's result and games."""
     own = context.own_evidence
-    simulated = simulate(context, plan)
     result_changes = plan.result != result_of(context.match)
     standings_change = result_changes or plan.games != context.match.games
-
-    matches = (
-        later_match_impacts(context, simulated) if context.is_knockout and result_changes else []
-    )
-    qualifiers = (
-        qualifier_changes(
-            context,
-            simulated,
-            assert_some(await get_ranking(session, tournament_id, context.stage_item.ranking_id)),
+    matches: list[ImpactedMatch] = []
+    qualifiers: list[QualifierChange] = []
+    if context.is_knockout:
+        if result_changes:
+            matches = later_match_impacts(context, simulate(context, plan))
+    elif standings_change and (places := assigned_places(context)):
+        ranking = assert_some(
+            await get_ranking(session, tournament_id, context.stage_item.ranking_id)
         )
-        if standings_change and not context.is_knockout
-        else []
-    )
+        qualifiers = qualifier_changes(context, simulate(context, plan), ranking, places)
     # Voided games tell whether they had statistics. This counts those of games without a score.
     dropped_stats = own.stats_games if plan.retire_run else plan.dropped_stats
     confirmed = {game.game_number for game in context.match.games}
@@ -425,11 +433,8 @@ def require_acknowledgment(
 
 async def apply_plan(
     session: AsyncSession, tournament: Tournament, context: MatchContext, plan: ResultPlan
-) -> None:
-    """
-    Store the plan, then what follows from the new result: the later matches of a knockout
-    bracket, the schedule and the standings.
-    """
+) -> bool:
+    """Store the result, propagate it and report whether it requires a new schedule."""
     match = context.match
     previous_games = {game.game_number: game for game in match.games}
     removed_games = [game.game_number for game in plan.voided]
@@ -479,27 +484,44 @@ async def apply_plan(
         revision=revision,
     )
 
-    if context.is_knockout and result_changes:
+    propagate = context.is_knockout and result_changes
+    if propagate:
         await update_inputs_in_subsequent_elimination_rounds(
             session, tournament.id, context.graph, context.stage_item, context.round_.id, {match.id}
         )
-        await schedule_all_matches(
-            session, tournament.id, graph=context.graph, tournament=tournament
-        )
     await recalculate_ranking_for_stage_item(session, tournament.id, context.stage_item)
     await advance_results_revision(session, tournament.id)
+    return propagate
 
 
 async def carry_out(
     session: AsyncSession,
     tournament: Tournament,
     context: MatchContext,
-    plan: ResultPlan,
+    plan: ResultPlan | None,
     acknowledged_impact: str | None,
+    timing: tuple[int | None, int | None] | None = None,
 ) -> None:
-    impact = await assess_impact(session, tournament.id, context, plan)
-    require_acknowledgment(impact, acknowledged_impact, context.match.revision)
-    await apply_plan(session, tournament, context, plan)
+    reschedule = False
+    if plan is not None:
+        impact = await assess_impact(session, tournament.id, context, plan)
+        require_acknowledgment(impact, acknowledged_impact, context.match.revision)
+        reschedule = await apply_plan(session, tournament, context, plan)
+
+    current = context.match
+    if timing is not None and timing != (
+        current.custom_duration_minutes,
+        current.custom_margin_minutes,
+    ):
+        await sql_set_match_timing(session, current.id, *timing)
+        context.graph.update_match(
+            current.id, custom_duration_minutes=timing[0], custom_margin_minutes=timing[1]
+        )
+        reschedule = True
+    if reschedule:
+        await schedule_all_matches(
+            session, tournament.id, graph=context.graph, tournament=tournament
+        )
 
 
 def plan_direct_result(context: MatchContext, body: MatchBody) -> ResultPlan:
@@ -604,24 +626,16 @@ async def record_match_result(
     context.check_revision(body.expected_revision)
 
     result = (body.stage_item_input1_score, body.stage_item_input2_score, body.scoreless_result)
-    if result != result_of(current):
-        await carry_out(
-            session,
-            tournament,
-            context,
-            plan_direct_result(context, body),
-            body.acknowledged_impact,
-        )
-
-    timing = (body.custom_duration_minutes, body.custom_margin_minutes)
-    if timing != (current.custom_duration_minutes, current.custom_margin_minutes):
-        await sql_set_match_timing(session, current.id, *timing)
-        context.graph.update_match(
-            current.id, custom_duration_minutes=timing[0], custom_margin_minutes=timing[1]
-        )
-        await schedule_all_matches(
-            session, tournament.id, graph=context.graph, tournament=tournament
-        )
+    await carry_out(
+        session,
+        tournament,
+        context,
+        plan_direct_result(context, body) if result != result_of(current) else None,
+        body.acknowledged_impact,
+        timing=None
+        if body.score_only
+        else (body.custom_duration_minutes, body.custom_margin_minutes),
+    )
 
 
 def plan_game(

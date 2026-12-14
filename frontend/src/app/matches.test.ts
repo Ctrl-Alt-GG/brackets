@@ -1,3 +1,4 @@
+import series from '../../../test-data/series.json';
 import { getI18n } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
 
@@ -90,4 +91,29 @@ describe('the names the site gives', () => {
     // Only the default of the stage item's own format counts.
     expect(stageItemName({ name: 'Swiss', type: 'ROUND_ROBIN' }, hungarian)).toBe('Swiss');
   });
+});
+
+it('matches every API series history, including games after a clinch', async () => {
+  // Byte order and enumeration match tests/unit_tests/series_test.py.
+  const bytes: number[] = [];
+  for (let bestOf = 1; bestOf <= series.maxBestOf; bestOf += 1) {
+    for (let length = 0; length <= bestOf; length += 1) {
+      for (let code = 0; code < series.games.length ** length; code += 1) {
+        const history = Array.from(
+          { length },
+          (_, i) =>
+            series.games[
+              Math.floor(code / series.games.length ** (length - 1 - i)) % series.games.length
+            ],
+        );
+        const { wins1, wins2, counted, decided } = seriesState(history, bestOf);
+        bytes.push(wins1, wins2, counted, Number(decided));
+      }
+    }
+  }
+  expect(bytes.length).toBe(series.histories * 4);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(bytes)));
+  expect(Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')).toBe(
+    series.sha256,
+  );
 });

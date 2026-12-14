@@ -56,6 +56,7 @@ import {
   getTournamentAccessApiTournamentsTournamentIdAccessGet,
   getTournamentApiTournamentsTournamentIdGet,
   getTournamentDetailsByIdApiTournamentsTournamentIdDetailsGet,
+  getTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGet,
   getTournamentLogoApiTournamentsTournamentIdLogoGet,
   getTournamentOrganizersApiTournamentsTournamentIdOrganizersGet,
   getTournamentPlayersApiTournamentsTournamentIdPlayersGet,
@@ -228,6 +229,9 @@ import type {
   GetTournamentDetailsByIdApiTournamentsTournamentIdDetailsGetData,
   GetTournamentDetailsByIdApiTournamentsTournamentIdDetailsGetError,
   GetTournamentDetailsByIdApiTournamentsTournamentIdDetailsGetResponse,
+  GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetData,
+  GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetError,
+  GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetResponse,
   GetTournamentLogoApiTournamentsTournamentIdLogoGetData,
   GetTournamentLogoApiTournamentsTournamentIdLogoGetError,
   GetTournamentOrganizersApiTournamentsTournamentIdOrganizersGetData,
@@ -901,6 +905,36 @@ export const createTournamentApiTournamentsPostMutation = (
   return mutationOptions;
 };
 
+export const getTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetQueryKey = (
+  options: Options<GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetData>,
+) => createQueryKey('getTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGet', options);
+
+/**
+ * Get Tournament Details By Link
+ *
+ * Resolve the public link each time, even while the tournament's details are cached.
+ */
+export const getTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetOptions = (
+  options: Options<GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetData>,
+) =>
+  queryOptions<
+    GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetResponse,
+    AxiosError<GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetError>,
+    GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetResponse,
+    ReturnType<typeof getTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetQueryKey(options),
+  });
+
 /**
  * Delete Tournament
  *
@@ -1248,7 +1282,8 @@ export const deleteMatchApiTournamentsTournamentIdMatchesMatchIdDeleteMutation =
 /**
  * Update Match By Id
  *
- * Save a match's score and custom timing. A match scored per game takes its result from its
+ * Save a match's score and custom timing. Set `score_only` to leave timing untouched.
+ * A match scored per game takes its result from its
  * games: its score here is an awarded walkover (`intent`), or 0-0 to take the award back.
  */
 export const updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutMutation = (

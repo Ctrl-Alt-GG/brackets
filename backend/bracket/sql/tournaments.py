@@ -8,6 +8,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from bracket import orm
 from bracket.models.db.tournament import Tournament, TournamentBody
 from bracket.models.enums import StageType, TournamentStatus
+from bracket.sql.matches import has_result
 from bracket.utils.id_types import TournamentId, UserId
 
 TournamentFilter = Literal["ALL", "OPEN", "ARCHIVED"]
@@ -24,16 +25,11 @@ TournamentRecord = (
 
 def with_progress(stmt: Select[orm.Tournament]) -> Select[orm.Tournament]:
     """Attach published match progress and whether a Swiss stage can still add rounds."""
-    played = or_(
-        orm.Match.stage_item_input1_score != 0,
-        orm.Match.stage_item_input2_score != 0,
-        orm.Match.scoreless_result,
-    )
     progress = (
         select(
             orm.Stage.tournament_id,
             func.count().label("matches_total"),
-            func.count().filter(played).label("matches_played"),
+            func.count().filter(has_result()).label("matches_played"),
             func.max(
                 orm.Match.start_time
                 + func.make_interval(
@@ -117,16 +113,22 @@ async def sql_get_tournament(session: AsyncSession, tournament_id: TournamentId)
     return Tournament.model_validate(entity)
 
 
+def _public_link(endpoint: str) -> ColumnElement[bool]:
+    return (func.lower(orm.Tournament.dashboard_endpoint) == endpoint.lower()) & (
+        orm.Tournament.dashboard_public.is_(True)
+    )
+
+
+async def public_tournament_id(session: AsyncSession, endpoint: str) -> TournamentId | None:
+    tournament_id = await session.scalar(select(orm.Tournament.id).where(_public_link(endpoint)))
+    return TournamentId(tournament_id) if tournament_id is not None else None
+
+
 async def sql_get_tournament_by_endpoint_name(
     session: AsyncSession, endpoint_name: str
 ) -> Tournament | None:
     entity = await session.scalar(
-        with_progress(
-            select(orm.Tournament).where(
-                func.lower(orm.Tournament.dashboard_endpoint) == endpoint_name.lower(),
-                orm.Tournament.dashboard_public.is_(True),
-            )
-        )
+        with_progress(select(orm.Tournament).where(_public_link(endpoint_name)))
     )
     return Tournament.model_validate(entity) if entity is not None else None
 

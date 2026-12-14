@@ -3,15 +3,17 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation, useParams } from 'react-router';
 
-import { fetchTournamentBundle, TOURNAMENT_BUNDLE_QUERY_KEY } from '../api';
+import { fetchTournamentBundle, TOURNAMENT_BUNDLE_QUERY_KEY, tournamentUnavailable } from '../api';
 import { useMyTeam, useSession } from '../hooks';
 import { TournamentContext } from '../tournament-context';
-import type { TournamentBundle, TournamentSection } from '../types';
+import type { TournamentBundle } from '../types';
+import { counterpartSuffix, tournamentPages, type TournamentSection } from '../tournament-pages';
 import { getErrorMessage } from '../errors';
 import {
   compareMatchesByTime,
   flattenMatches,
   hasBracketView,
+  hasPlayerStatistics,
   isBracket,
   isScored,
 } from '../matches';
@@ -53,60 +55,9 @@ const StatsSection = lazy(() =>
   import('../sections/tournament-stats').then((module) => ({ default: module.StatsSection })),
 );
 
-const MANAGEMENT_SECTIONS: ReadonlySet<TournamentSection> = new Set([
-  'players',
-  'rankings',
-  'settings',
-  'stages',
-  'teams',
-]);
-
-/**
- * The Details page that shows a workspace page's information, for people who can't manage and for
- * the organizer's switch to the public view. The standings send a tournament without groups on to
- * its bracket.
- */
-const DETAILS_SUFFIXES: Partial<Record<TournamentSection, string>> = {
-  overview: '',
-  rankings: '/standings',
-  schedule: '/schedule',
-  stages: '/standings',
-  teams: '/teams',
-};
-
-/** The workspace page where a Details page's information is managed, for the organizer view. */
-const WORKSPACE_SUFFIXES: Partial<Record<TournamentSection, string>> = {
-  dashboard: '',
-  'dashboard-bracket': '/stages',
-  'dashboard-schedule': '/schedule',
-  'dashboard-standings': '/rankings',
-  'dashboard-stats': '',
-  'dashboard-team': '/teams',
-  'dashboard-teams': '/teams',
-};
-
-const DETAILS_TITLES = {
-  'dashboard-bracket': 'tournament.bracket',
-  'dashboard-present-schedule': 'tournament.nowAndNext',
-  'dashboard-present-standings': 'tournament.standings',
-  'dashboard-schedule': 'tournament.schedule',
-  'dashboard-standings': 'tournament.standings',
-  'dashboard-stats': 'tournament.stats',
-  'dashboard-teams': 'tournament.teams',
-} as const satisfies Partial<Record<TournamentSection, string>>;
-
-const WORKSPACE_TITLES = {
-  players: 'workspace.players',
-  rankings: 'workspace.standings',
-  schedule: 'workspace.schedule',
-  settings: 'workspace.settings',
-  stages: 'workspace.stages',
-  teams: 'workspace.teams',
-} as const satisfies Partial<Record<TournamentSection, string>>;
-
 /** The page itself, once the tournament has loaded. */
 function TournamentView({
-  bundle,
+  bundle: result,
   section,
   teamId,
   tournamentKey,
@@ -117,23 +68,26 @@ function TournamentView({
   tournamentKey: string;
 }) {
   const { t } = useTranslation();
-  const { canManage, tournament } = bundle;
-  const dashboardMode = section.startsWith('dashboard');
-  const isBigScreen = section.startsWith('dashboard-present');
+  const { data: bundle } = result;
+  const { tournament } = bundle;
+  const workspace = result.view === 'workspace' ? result.data : null;
+  const matchzy = workspace?.matchzy ?? null;
+  const page = tournamentPages[section];
+  const dashboardMode = result.view === 'public';
+  const isBigScreen = page.view === 'screen';
   const [myTeamId, setMyTeamId] = useMyTeam(tournament.id);
 
   const teamMap = useMemo(
     () => new Map(bundle.teams.map((team) => [team.id, team] as const)),
     [bundle.teams],
   );
-  const stageItemsById = useMemo(
-    () =>
-      new Map(
-        bundle.stages.flatMap((stage) =>
-          stage.stage_items.map((stageItem) => [stageItem.id, stageItem] as const),
-        ),
-      ),
+  const stageItems = useMemo(
+    () => bundle.stages.flatMap((stage) => stage.stage_items),
     [bundle.stages],
+  );
+  const stageItemsById = useMemo(
+    () => new Map(stageItems.map((item) => [item.id, item] as const)),
+    [stageItems],
   );
   // Draft rounds are only shown in the stage editor, until they are published.
   const matches = useMemo(
@@ -147,15 +101,11 @@ function TournamentView({
   const publicPath = dashboardMode
     ? `/tournaments/${tournamentKey}/dashboard`
     : publicTournamentPath(tournament);
-  const stageItems = bundle.stages.flatMap((stage) => stage.stage_items);
   const hasGroups = stageItems.some((stageItem) => !isBracket(stageItem));
   const hasBrackets = stageItems.some(hasBracketView);
   const team = teamMap.get(teamId ?? -1);
-  const sectionTitle =
-    DETAILS_TITLES[section as keyof typeof DETAILS_TITLES] ??
-    WORKSPACE_TITLES[section as keyof typeof WORKSPACE_TITLES];
-  const pageTitle =
-    section === 'dashboard-team' ? team?.name : sectionTitle ? t(sectionTitle) : undefined;
+  const pageTitle = page.label === null ? team?.name : page.suffix ? t(page.label) : undefined;
+  const otherSuffix = counterpartSuffix(section) ?? '';
   // A remembered team can have been deleted since, and a screen at the venue is for everyone.
   const shownTeamId = !isBigScreen && teamMap.has(myTeamId ?? -1) ? myTeamId : null;
   // The same object until something in it changes, so a refresh of the tournament doesn't make
@@ -163,13 +113,13 @@ function TournamentView({
   const context = useMemo(
     () => ({
       isBigScreen,
-      matchzy: bundle.matchzy,
+      matchzy,
       myTeamId: shownTeamId,
       publicPath,
       setMyTeamId,
       tournamentId: tournament.id,
     }),
-    [bundle.matchzy, isBigScreen, publicPath, setMyTeamId, shownTeamId, tournament.id],
+    [matchzy, isBigScreen, publicPath, setMyTeamId, shownTeamId, tournament.id],
   );
 
   let content: ReactNode;
@@ -190,13 +140,9 @@ function TournamentView({
       content = (
         <ScheduleSection
           bigScreenPath={`${publicPath}/present/schedule`}
-          canManage={!dashboardMode}
-          conflicts={bundle.conflicts}
+          workspace={workspace}
           matches={matches}
-          players={bundle.players}
           stageItemsById={stageItemsById}
-          teams={bundle.teams}
-          tournamentId={tournament.id}
         />
       );
       break;
@@ -277,10 +223,10 @@ function TournamentView({
       content = <RankingsSection bundle={bundle} teamMap={teamMap} />;
       break;
     case 'settings':
-      content = <SettingsSection bundle={bundle} />;
+      content = <SettingsSection tournament={tournament} />;
       break;
     case 'stages':
-      content = <StagesSection bundle={bundle} />;
+      content = workspace && <StagesSection bundle={workspace} />;
       break;
   }
 
@@ -292,7 +238,7 @@ function TournamentView({
       {isBigScreen ? (
         <section className="space-y-6">
           <BigScreenHeader
-            fallbackExitPath={`${publicPath}/${section === 'dashboard-present-schedule' ? 'schedule' : 'standings'}`}
+            fallbackExitPath={`${publicPath}${otherSuffix}`}
             title={tournament.name}
           />
           {content}
@@ -303,19 +249,16 @@ function TournamentView({
             actions={
               // Organizers switch between the two views of the page they are on.
               dashboardMode ? (
-                canManage ? (
+                result.canManage ? (
                   <Link
                     className="btn btn-ghost btn-sm"
-                    to={`/tournaments/${tournament.id}${WORKSPACE_SUFFIXES[section] ?? ''}`}
+                    to={`/tournaments/${tournament.id}${otherSuffix}`}
                   >
                     {t('common.organizerView')}
                   </Link>
                 ) : null
               ) : (
-                <Link
-                  className="btn btn-ghost btn-sm"
-                  to={`${publicPath}${DETAILS_SUFFIXES[section] ?? ''}`}
-                >
+                <Link className="btn btn-ghost btn-sm" to={`${publicPath}${otherSuffix}`}>
                   {t('common.publicView')}
                 </Link>
               )
@@ -324,7 +267,11 @@ function TournamentView({
             matchesPlayed={matches.filter((entry) => isScored(entry.match)).length}
             tabs={
               dashboardMode
-                ? detailsTabs(publicPath, bundle.stages, t)
+                ? detailsTabs(
+                    publicPath,
+                    { hasGroups, hasBrackets, hasStats: hasPlayerStatistics(bundle.stages) },
+                    t,
+                  )
                 : workspaceTabs(tournament.id, t)
             }
             teamCount={bundle.teams.length}
@@ -343,18 +290,16 @@ export function TournamentPage({ section }: { section: TournamentSection }) {
   const { pathname } = useLocation();
   const [session] = useSession();
   const tournamentKey = params.tournamentKey ?? '';
-  const dashboardMode = section.startsWith('dashboard');
+  const page = tournamentPages[section];
+  const dashboardMode = page.view !== 'workspace';
   const isAuthenticated = Boolean(session);
-  const isManagementSection = MANAGEMENT_SECTIONS.has(section);
-  const isLockedOut = isManagementSection && !isAuthenticated;
-  // Visitors can't manage anything, so the workspace sends them to the Details pages.
-  const detailsSuffix = DETAILS_SUFFIXES[section];
-  const sendVisitorToDetails = !dashboardMode && !isAuthenticated && detailsSuffix != null;
+  const detailsSuffix = counterpartSuffix(section);
+  const isLockedOut = !dashboardMode && !isAuthenticated;
 
   // Refetching keeps showing the current data, so open panels and forms survive every save.
   // Leaving the page, or a newer load of it, cancels the requests of the one before.
   const workspace = useQuery({
-    enabled: Boolean(tournamentKey) && !isLockedOut && !sendVisitorToDetails,
+    enabled: Boolean(tournamentKey) && !isLockedOut,
     queryFn: ({ signal }) =>
       fetchTournamentBundle(tournamentKey, dashboardMode, isAuthenticated, signal),
     queryKey: [...TOURNAMENT_BUNDLE_QUERY_KEY, tournamentKey, dashboardMode, session?.user_id],
@@ -364,7 +309,7 @@ export function TournamentPage({ section }: { section: TournamentSection }) {
     refetchInterval: dashboardMode ? 30_000 : 60_000,
   });
 
-  if (sendVisitorToDetails) {
+  if (isLockedOut && detailsSuffix != null) {
     return <Navigate replace to={`/tournaments/${tournamentKey}/dashboard${detailsSuffix}`} />;
   }
 
@@ -386,7 +331,7 @@ export function TournamentPage({ section }: { section: TournamentSection }) {
     return <LoadingState title={t('tournament.loading')} />;
   }
 
-  if (!workspace.data) {
+  if (!workspace.data || tournamentUnavailable(workspace.error)) {
     return (
       <ErrorState
         action={
@@ -400,13 +345,16 @@ export function TournamentPage({ section }: { section: TournamentSection }) {
     );
   }
 
-  const { canManage, tournament } = workspace.data;
+  const {
+    view,
+    data: { tournament },
+  } = workspace.data;
 
-  if (!dashboardMode && !canManage && detailsSuffix != null) {
+  if (!dashboardMode && view === 'public' && detailsSuffix != null) {
     return <Navigate replace to={`/tournaments/${tournamentKey}/dashboard${detailsSuffix}`} />;
   }
 
-  if (isManagementSection && !canManage) {
+  if (!dashboardMode && view === 'public') {
     return (
       <ErrorState
         action={
@@ -443,6 +391,7 @@ export function TournamentPage({ section }: { section: TournamentSection }) {
         </div>
       ) : null}
       <TournamentView
+        key={tournament.id}
         bundle={workspace.data}
         section={section}
         teamId={params.teamId ? Number(params.teamId) : null}

@@ -6,13 +6,20 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from heliclockter import datetime_utc
-from sqlalchemy import Select, and_, delete, func, select, update
+from sqlalchemy import Select, and_, delete, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from bracket import orm
-from bracket.models.enums import MATCHZY_STAT_COUNTERS, RunRetirement, SideType, VetoFirst
+from bracket.models.enums import (
+    MATCHZY_STAT_COUNTERS,
+    RunRetirement,
+    SideType,
+    TournamentStatus,
+    VetoFirst,
+)
+from bracket.sql.matches import has_result
 from bracket.utils.id_types import MatchId, PlayerId, TeamId, TournamentId, UserId
 
 
@@ -196,6 +203,26 @@ async def get_run(
         .execution_options(populate_existing=True)
     )
     return _stored_run(entity) if entity is not None else None
+
+
+async def get_loadable_config(
+    session: AsyncSession, tournament_id: TournamentId, run_id: int
+) -> dict[str, Any] | None:
+    """Only a current run for an open event with no result or confirmed game may restart."""
+    return await session.scalar(
+        select(orm.MatchZyRun.config)
+        .join(orm.Tournament, orm.Tournament.id == orm.MatchZyRun.tournament_id)
+        .join(orm.Match, orm.Match.id == orm.MatchZyRun.match_id)
+        .where(
+            orm.MatchZyRun.run_id == run_id,
+            orm.MatchZyRun.tournament_id == tournament_id,
+            orm.MatchZyRun.retired.is_(None),
+            orm.Tournament.status == TournamentStatus.OPEN,
+            orm.Match.tournament_id == tournament_id,
+            ~has_result(),
+            ~exists().where(orm.MatchGame.match_id == orm.Match.id),
+        )
+    )
 
 
 async def get_current_run(session: AsyncSession, match_id: MatchId) -> StoredRun | None:

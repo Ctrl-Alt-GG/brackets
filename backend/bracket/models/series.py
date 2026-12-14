@@ -5,7 +5,7 @@ from enum import StrEnum
 from bracket.models.db.match import MatchGame
 from bracket.models.db.shared import ApiModel
 from bracket.models.problems import Problem
-from bracket.utils.id_types import MatchId, StageItemId
+from bracket.utils.id_types import MatchId, StageItemId, TeamId
 
 
 class SeriesLengthSource(StrEnum):
@@ -78,6 +78,8 @@ class QualifierChange(ApiModel):
 
     stage_item_id: StageItemId
     position: int
+    team_before_id: TeamId
+    team_after_id: TeamId | None
     team_before: str
     team_after: str | None
 

@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 
 from heliclockter import datetime_utc
-from sqlalchemy import and_, delete, func, or_, select, update
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, joinedload
 
@@ -20,6 +20,15 @@ from bracket.utils.id_types import (
     TeamId,
     TournamentId,
 )
+
+
+def has_result() -> ColumnElement[bool]:
+    """The SQL counterpart of is_played, including a confirmed 0-0."""
+    return or_(
+        orm.Match.stage_item_input1_score != 0,
+        orm.Match.stage_item_input2_score != 0,
+        orm.Match.scoreless_result,
+    )
 
 
 def match_without_details(entity: orm.Match) -> Match:
@@ -92,11 +101,7 @@ async def get_played_team_results(
             input1.team_id.is_not(None),
             input2.team_id.is_not(None),
             input1.team_id != input2.team_id,
-            or_(
-                orm.Match.stage_item_input1_score != 0,
-                orm.Match.stage_item_input2_score != 0,
-                orm.Match.scoreless_result,
-            ),
+            has_result(),
         )
         .order_by(orm.Match.start_time.asc().nulls_last(), orm.Round.id, orm.Match.id)
     )

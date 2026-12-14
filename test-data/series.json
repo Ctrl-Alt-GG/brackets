@@ -1,0 +1,19 @@
+{
+  "games": [
+    {
+      "score1": 13,
+      "score2": 7
+    },
+    {
+      "score1": 6,
+      "score2": 6
+    },
+    {
+      "score1": 5,
+      "score2": 13
+    }
+  ],
+  "maxBestOf": 9,
+  "histories": 44280,
+  "sha256": "862e262281f061de089222be36f71678d25b2e3c46ff4b26cd75706de7d01e80"
+}

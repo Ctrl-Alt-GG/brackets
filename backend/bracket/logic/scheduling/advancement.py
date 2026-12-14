@@ -4,11 +4,10 @@ from collections import defaultdict
 from typing import Literal
 
 from fastapi import HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from bracket.logic.evidence import has_records
-from bracket.logic.ranking.calculation import get_team_rankings_lookup_for_tournament
+from bracket.logic.ranking.calculation import StageItemXTeamRanking
 from bracket.models.db.participation import TournamentTeam
 from bracket.models.db.stage_item_inputs import (
     StageItemInputFinal,
@@ -18,7 +17,7 @@ from bracket.models.db.stage_item_inputs import (
 from bracket.models.db.stage_tree import StageItemWithRounds, StageWithStageItems
 from bracket.sql.matchzy import TournamentEvidence
 from bracket.utils.i18n import gettext
-from bracket.utils.id_types import StageId, StageItemId, StageItemInputId, TeamId, TournamentId
+from bracket.utils.id_types import StageId, StageItemId, StageItemInputId, TeamId
 
 
 def get_adjacent_stage(
@@ -53,9 +52,8 @@ def source_name(
     return source.label if source is not None else gettext("an earlier stage item")
 
 
-async def get_updates_to_inputs_in_activated_stage(
-    session: AsyncSession,
-    tournament_id: TournamentId,
+def get_updates_to_inputs_in_activated_stage(
+    team_rankings: StageItemXTeamRanking,
     stages: list[StageWithStageItems],
     stage_id: StageId,
     *,
@@ -69,7 +67,6 @@ async def get_updates_to_inputs_in_activated_stage(
     still open the tournament and fix it. With `strict`, as when the stage is activated, it is an
     error instead.
     """
-    team_rankings = await get_team_rankings_lookup_for_tournament(session, tournament_id, stages)
     activated_stage = next(stage for stage in stages if stage.id == stage_id)
     teams_by_input: dict[StageItemInputId, TournamentTeam] = {
         input_.id: input_.team

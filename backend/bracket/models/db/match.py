@@ -197,6 +197,8 @@ MAX_MINUTES = 24 * 60
 
 
 class MatchBody(BaseModelORM):
+    # Score editors leave timing untouched. Legacy combined writes can still reset it with null.
+    score_only: bool = False
     stage_item_input1_score: int = Field(default=0, ge=0, le=MAX_SCORE)
     stage_item_input2_score: int = Field(default=0, ge=0, le=MAX_SCORE)
     # Saving 0-0 normally means "not played yet". Set this to record a match that ended 0-0.

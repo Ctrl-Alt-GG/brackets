@@ -5,7 +5,7 @@ from starlette import status
 from bracket.logic.participation import follow_rosters, get_tournament_teams_with_totals
 from bracket.logic.planning.conflicts import get_schedule_conflicts
 from bracket.logic.planning.matches import schedule_all_matches
-from bracket.logic.ranking.calculation import get_team_rankings_lookup_for_tournament
+from bracket.logic.ranking.calculation import StageItemXTeamRanking, team_rankings_for_stages
 from bracket.logic.ranking.players import get_players_with_statistics
 from bracket.logic.ranking.team_totals import add_team_totals, get_team_totals
 from bracket.logic.scheduling.advancement import (
@@ -16,7 +16,6 @@ from bracket.logic.scheduling.builder import determine_available_inputs
 from bracket.logic.subscriptions import Limit, check_requirement
 from bracket.logic.tournament_graph import TournamentGraph
 from bracket.models.db.ranking import RankingCreateBody
-from bracket.models.db.stage_tree import StageWithStageItems
 from bracket.models.db.tournament import Tournament, TournamentBody
 from bracket.models.db.tournament_details import (
     MatchZyRunState,
@@ -67,12 +66,17 @@ async def create_tournament(
 
 
 async def update_tournament(
-    session: AsyncSession, tournament_id: TournamentId, body: TournamentBody
+    session: AsyncSession, tournament: Tournament, body: TournamentBody
 ) -> None:
     with check_unique_constraint_violation({UniqueIndex.ix_tournaments_dashboard_endpoint_lower}):
-        await sql_update_tournament(session, tournament_id, body)
+        await sql_update_tournament(session, tournament.id, body)
 
-    await schedule_all_matches(session, tournament_id)
+    if (
+        tournament.start_time != body.start_time
+        or tournament.duration_minutes != body.duration_minutes
+        or tournament.margin_minutes != body.margin_minutes
+    ):
+        await schedule_all_matches(session, tournament.id)
 
 
 async def change_tournament_status(
@@ -112,16 +116,15 @@ async def delete_tournament(session: AsyncSession, tournament_id: TournamentId) 
 async def get_tournament_standings(
     session: AsyncSession,
     tournament_id: TournamentId,
-    stages: list[StageWithStageItems] | None = None,
 ) -> dict[StageItemId, list[StageItemInputStanding]]:
-    """
-    The teams of every stage item, best first. Teams advance to the next stage in this order.
+    stages = await get_full_tournament_details(session, tournament_id, no_draft_rounds=True)
+    rules = await get_all_rankings_in_tournament(session, tournament_id)
+    return standings_for(team_rankings_for_stages(stages, rules))
 
-    `stages` (without draft rounds) can be passed by a caller that has them.
-    """
-    if stages is None:
-        stages = await get_full_tournament_details(session, tournament_id, no_draft_rounds=True)
-    team_rankings = await get_team_rankings_lookup_for_tournament(session, tournament_id, stages)
+
+def standings_for(
+    team_rankings: StageItemXTeamRanking,
+) -> dict[StageItemId, list[StageItemInputStanding]]:
     return {
         stage_item_id: [
             StageItemInputStanding(
@@ -140,6 +143,8 @@ async def get_tournament_workspace(
     """Everything the organizers' pages of a tournament show, from one snapshot."""
     tournament = await sql_get_tournament(session, tournament_id)
     graph = TournamentGraph(await get_full_tournament_details(session, tournament_id))
+    rules = await get_all_rankings_in_tournament(session, tournament_id)
+    placements = team_rankings_for_stages(graph.stages, rules)
     totals = await get_team_totals(session, tournament_id)
     await add_team_totals(session, tournament_id, graph, totals=totals)
     teams = await get_tournament_teams_with_totals(
@@ -154,13 +159,11 @@ async def get_tournament_workspace(
             session, tournament_id, stages=graph.stages, teams=teams
         ),
         teams=teams,
-        rankings=await get_all_rankings_in_tournament(session, tournament_id),
-        standings=await get_tournament_standings(session, tournament_id, graph.stages),
+        rankings=rules,
+        standings=standings_for(placements),
         available_inputs=determine_available_inputs(teams, graph.stages),
         next_stage_rankings=(
-            await get_updates_to_inputs_in_activated_stage(
-                session, tournament_id, graph.stages, next_stage.id
-            )
+            get_updates_to_inputs_in_activated_stage(placements, graph.stages, next_stage.id)
             if next_stage is not None
             else {}
         ),
@@ -191,6 +194,8 @@ async def get_tournament_details(
     graph = TournamentGraph(
         await get_full_tournament_details(session, tournament_id, no_draft_rounds=True)
     )
+    rules = await get_all_rankings_in_tournament(session, tournament_id)
+    placements = team_rankings_for_stages(graph.stages, rules)
     totals = await get_team_totals(session, tournament_id)
     await add_team_totals(session, tournament_id, graph, totals=totals)
     teams = await get_tournament_teams_with_totals(session, tournament_id, totals=totals)
@@ -201,6 +206,6 @@ async def get_tournament_details(
             session, tournament_id, stages=graph.stages, teams=teams
         ),
         teams=teams,
-        rankings=await get_all_rankings_in_tournament(session, tournament_id),
-        standings=await get_tournament_standings(session, tournament_id, graph.stages),
+        rankings=rules,
+        standings=standings_for(placements),
     )

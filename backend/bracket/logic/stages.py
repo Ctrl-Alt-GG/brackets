@@ -9,7 +9,10 @@ from starlette import status
 from bracket import orm
 from bracket.logic.evidence import discard_match_evidence
 from bracket.logic.planning.matches import schedule_all_matches
-from bracket.logic.ranking.calculation import recalculate_ranking_for_stage_item
+from bracket.logic.ranking.calculation import (
+    recalculate_ranking_for_stage_item,
+    team_rankings_for_stages,
+)
 from bracket.logic.ranking.elimination import update_inputs_in_complete_elimination_stage_item
 from bracket.logic.ranking.team_totals import add_team_totals
 from bracket.logic.scheduling.advancement import (
@@ -34,6 +37,7 @@ from bracket.models.db.user import UserPublic
 from bracket.models.enums import StageType
 from bracket.sql.matchzy import get_match_evidence
 from bracket.sql.participation import get_tournament_teams
+from bracket.sql.rankings import get_all_rankings_in_tournament
 from bracket.sql.results import advance_results_revision
 from bracket.sql.stage_item_inputs import sql_set_team_id_for_stage_item_input
 from bracket.sql.stages import (
@@ -76,8 +80,9 @@ async def get_advancement_preview(
     next_stage = get_adjacent_stage(graph.stages, "next")
     if next_stage is None:
         return {}
-    return await get_updates_to_inputs_in_activated_stage(
-        session, tournament_id, graph.stages, next_stage.id
+    rules = await get_all_rankings_in_tournament(session, tournament_id)
+    return get_updates_to_inputs_in_activated_stage(
+        team_rankings_for_stages(graph.stages, rules), graph.stages, next_stage.id
     )
 
 
@@ -113,8 +118,9 @@ async def advance_teams_into_stage(
     session: AsyncSession, tournament_id: TournamentId, graph: TournamentGraph, stage_id: StageId
 ) -> None:
     """Put the teams that move on into the slots of the stage that is activated."""
-    updates_per_stage_item = await get_updates_to_inputs_in_activated_stage(
-        session, tournament_id, graph.stages, stage_id, strict=True
+    rules = await get_all_rankings_in_tournament(session, tournament_id)
+    updates_per_stage_item = get_updates_to_inputs_in_activated_stage(
+        team_rankings_for_stages(graph.stages, rules), graph.stages, stage_id, strict=True
     )
     activated_stage = next(stage for stage in graph.stages if stage.id == stage_id)
     for stage_item in activated_stage.stage_items:

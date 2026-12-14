@@ -31,41 +31,10 @@ export type Session =
     })
   | null;
 
-export type TournamentSection =
-  // The workspace, where organizers run the tournament.
-  | 'overview'
-  | 'players'
-  | 'teams'
-  | 'schedule'
-  | 'rankings'
-  | 'settings'
-  | 'stages'
-  // The Details pages, which everyone can follow.
-  | 'dashboard'
-  | 'dashboard-schedule'
-  | 'dashboard-standings'
-  | 'dashboard-bracket'
-  | 'dashboard-teams'
-  | 'dashboard-team'
-  | 'dashboard-stats'
-  | 'dashboard-present-schedule'
-  | 'dashboard-present-standings';
-
-/** Everything a tournament page shows. The Details pages have no slot choices or previews. */
-export type TournamentBundle = OpenApi.TournamentDetails & {
-  canManage: boolean;
-  /** The teams and places that a stage's slots can take, by stage id. */
-  availableInputs: OpenApi.TournamentWorkspace['available_inputs'];
-  /** Who would take each slot of the next stage if it started now, by stage item id. */
-  nextStageRankings: OpenApi.TournamentWorkspace['next_stage_rankings'];
-  /**
-   * The matches whose teams, or players of them, play elsewhere at the same time, in this
-   * tournament or another one. Only organizers get them.
-   */
-  conflicts: OpenApi.TournamentWorkspace['conflicts'];
-  /** Whether MatchZy is enabled, and the matches with a config. Only organizers get it. */
-  matchzy: OpenApi.MatchZyWorkspace;
-};
+/** An organizer can switch views while looking at the same public data as a visitor. */
+export type TournamentBundle =
+  | { view: 'public'; canManage: boolean; data: OpenApi.TournamentDetails }
+  | { view: 'workspace'; data: OpenApi.TournamentWorkspace };
 
 export type FlattenedMatch = {
   stage: OpenApi.StageWithStageItems;

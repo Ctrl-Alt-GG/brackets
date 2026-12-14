@@ -404,6 +404,7 @@ export async function tournamentApi(
       '/api/tournaments/7': state.tournament,
       '/api/tournaments/7/access': { can_manage: state.canManage },
       '/api/tournaments/7/details': details,
+      '/api/tournaments/by-link/summer-cup/details': details,
       '/api/tournaments/7/matchzy': state.matchzySettings,
       '/api/tournaments/7/matchzy/server_key': {
         header: 'X-Bracket-Key',

@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import * as OpenApi from '../../openapi';
 import { MatchCard } from '../components/match-card';
 import { teamPath, useTournamentContext } from '../tournament-context';
-import type { FlattenedMatch, TournamentBundle } from '../types';
+import type { FlattenedMatch } from '../types';
 import { pointsPhrase } from '../format';
 import { involvesTeam, isBracket, isScored, stageItemName, stageItemStandings } from '../matches';
 import { nextMatch } from '../tournament-rules';
@@ -103,7 +103,7 @@ export function TeamDetailSection({
   stageItemsById,
   teamId,
 }: {
-  bundle: TournamentBundle;
+  bundle: Pick<OpenApi.TournamentDetails, 'teams' | 'stages' | 'standings'>;
   matches: FlattenedMatch[];
   stageItemsById: Map<number, OpenApi.StageItemWithRounds>;
   teamId: number | null;

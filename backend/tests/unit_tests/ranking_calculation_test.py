@@ -7,12 +7,15 @@ from bracket.logic.ranking.calculation import (
     determine_ranking_for_stage_item,
     determine_team_ranking_for_stage_item,
 )
+from bracket.logic.results import MatchContext, assigned_places, qualifier_changes
+from bracket.logic.tournament_graph import TournamentGraph
 from bracket.models.db.match import MatchWithDetails, MatchWithDetailsDefinitive
 from bracket.models.db.ranking import Ranking
 from bracket.models.db.stage_item_inputs import StageItemInputFinal
-from bracket.models.db.stage_tree import RoundWithMatches, StageItemWithRounds
+from bracket.models.db.stage_tree import RoundWithMatches, StageItemWithRounds, StageWithStageItems
 from bracket.models.enums import StageType
 from bracket.models.results import TeamStatistics
+from bracket.sql.matchzy import TournamentEvidence
 from bracket.utils.id_types import (
     MatchId,
     RankingId,
@@ -358,6 +361,47 @@ def make_stage_item(
         created=now,
         type=type_,
     )
+
+
+def test_vacated_qualifying_place_has_no_replacement_team() -> None:
+    first, second = make_input(1, 1), make_input(2, 2)
+    third = make_input(17, 3).model_copy(update={"id": StageItemInputId(117)})
+    match = make_match(1, first, second, 1, 1)
+    group = make_stage_item(StageType.ROUND_ROBIN, [first, second, third], [[match]])
+    final_id = StageItemId(2)
+    qualifier = third.model_copy(
+        update={
+            "id": StageItemInputId(204),
+            "slot": 1,
+            "stage_item_id": final_id,
+            "winner_from_stage_item_id": group.id,
+            "winner_position": 3,
+        }
+    )
+    opponent = make_input(23, 2).model_copy(update={"stage_item_id": final_id})
+    final = make_stage_item(StageType.SINGLE_ELIMINATION, [qualifier, opponent], []).model_copy(
+        update={"id": final_id}
+    )
+    stage = StageWithStageItems(
+        id=group.stage_id,
+        tournament_id=third.tournament_id,
+        name="Cup",
+        created=group.created,
+        is_active=True,
+        stage_items=[group, final],
+    )
+    context = MatchContext(
+        TournamentGraph([stage]), group, group.rounds[0], match, TournamentEvidence()
+    )
+    places = assigned_places(context)
+    assert qualifier_changes(context, group, DEFAULT_RANKING, places) == []
+
+    remaining = make_stage_item(StageType.ROUND_ROBIN, [first, second], [[match]])
+    [change] = qualifier_changes(context, remaining, DEFAULT_RANKING, places)
+    assert (change.stage_item_id, change.position) == (final_id, 3)
+    assert (change.team_before_id, change.team_before) == (17, third.team.name)
+    assert change.team_after_id is None
+    assert change.team_after is None
 
 
 def test_determine_ranking_for_stage_item_ignores_unplayed_matches() -> None:

@@ -790,6 +790,11 @@
             ],
             "title": "Reason"
           },
+          "score_only": {
+            "default": false,
+            "title": "Score Only",
+            "type": "boolean"
+          },
           "scoreless_result": {
             "default": false,
             "title": "Scoreless Result",
@@ -2454,14 +2459,31 @@
             ],
             "title": "Team After"
           },
+          "team_after_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team After Id"
+          },
           "team_before": {
             "title": "Team Before",
             "type": "string"
+          },
+          "team_before_id": {
+            "title": "Team Before Id",
+            "type": "integer"
           }
         },
         "required": [
           "stage_item_id",
           "position",
+          "team_before_id",
+          "team_after_id",
           "team_before",
           "team_after"
         ],
@@ -6142,6 +6164,57 @@
         ]
       }
     },
+    "/api/tournaments/by-link/{endpoint}/details": {
+      "get": {
+        "description": "Resolve the public link each time, even while the tournament's details are cached.",
+        "operationId": "get_tournament_details_by_link_api_tournaments_by_link__endpoint__details_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "endpoint",
+            "required": true,
+            "schema": {
+              "title": "Endpoint",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TournamentDetailsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Tournament Details By Link",
+        "tags": [
+          "Tournaments"
+        ]
+      }
+    },
     "/api/tournaments/{tournament_id}": {
       "delete": {
         "description": "Delete the tournament with everything in it. Its teams and players stay.",
@@ -6797,7 +6870,7 @@
         ]
       },
       "put": {
-        "description": "Save a match's score and custom timing. A match scored per game takes its result from its\ngames: its score here is an awarded walkover (`intent`), or 0-0 to take the award back.",
+        "description": "Save a match's score and custom timing. Set `score_only` to leave timing untouched.\nA match scored per game takes its result from its\ngames: its score here is an awarded walkover (`intent`), or 0-0 to take the award back.",
         "operationId": "update_match_by_id_api_tournaments__tournament_id__matches__match_id__put",
         "parameters": [
           {

@@ -431,6 +431,10 @@ export type MatchBody = {
    */
   reason?: string | null;
   /**
+   * Score Only
+   */
+  score_only?: boolean;
+  /**
    * Scoreless Result
    */
   scoreless_result?: boolean;
@@ -1412,9 +1416,17 @@ export type QualifierChange = {
    */
   team_after: string | null;
   /**
+   * Team After Id
+   */
+  team_after_id: number | null;
+  /**
    * Team Before
    */
   team_before: string;
+  /**
+   * Team Before Id
+   */
+  team_before_id: number;
 };
 
 /**
@@ -4172,6 +4184,38 @@ export type CreateTournamentApiTournamentsPostResponses = {
 
 export type CreateTournamentApiTournamentsPostResponse =
   CreateTournamentApiTournamentsPostResponses[keyof CreateTournamentApiTournamentsPostResponses];
+
+export type GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetData = {
+  body?: never;
+  path: {
+    /**
+     * Endpoint
+     */
+    endpoint: string;
+  };
+  query?: never;
+  url: '/api/tournaments/by-link/{endpoint}/details';
+};
+
+export type GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetError =
+  GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetErrors[keyof GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetErrors];
+
+export type GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: TournamentDetailsResponse;
+};
+
+export type GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetResponse =
+  GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetResponses[keyof GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetResponses];
 
 export type DeleteTournamentApiTournamentsTournamentIdDeleteData = {
   body?: never;

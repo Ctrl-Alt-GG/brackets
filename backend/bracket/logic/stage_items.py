@@ -110,6 +110,8 @@ async def update_stage_item(
     await sql_update_stage_item(
         session, stage_item.id, name=body.name, best_of=best_of, scoring_mode=scoring_mode
     )
+    if best_of == stage_item.best_of and scoring_mode is stage_item.scoring_mode:
+        return
     graph = TournamentGraph(await get_full_tournament_details(session, tournament_id))
     updated = graph.stage_item(stage_item.id)
     await recalculate_ranking_for_stage_item(session, tournament_id, updated)

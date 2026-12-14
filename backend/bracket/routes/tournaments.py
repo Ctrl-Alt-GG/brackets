@@ -19,6 +19,8 @@ from bracket.models.db.tournament_details import TournamentAccess
 from bracket.models.db.user import UserPublic
 from bracket.routes.access import (
     AuthenticatedUser,
+    CredentialsDependency,
+    authenticate_tournament_or_public,
     user_authenticated_for_cached_dashboard,
     user_authenticated_for_tournament,
     user_authenticated_or_public_dashboard,
@@ -37,6 +39,7 @@ from bracket.routes.resources import disallow_archived_tournament
 from bracket.sql.organizers import get_organized_tournament_ids
 from bracket.sql.tournaments import (
     TournamentFilter,
+    public_tournament_id,
     sql_get_tournament,
     sql_get_tournament_by_endpoint_name,
     sql_get_visible_tournaments,
@@ -74,6 +77,28 @@ async def get_tournament_details_json(tournament_id: TournamentId) -> bytes:
     async with session_scope(read_only=True) as session:
         details = await get_tournament_details(session, tournament_id)
     return TournamentDetailsResponse(data=details).model_dump_json().encode()
+
+
+def missing_link(endpoint: str) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=gettext('No tournament has the Details link "{link}"', link=endpoint),
+    )
+
+
+@router.get("/tournaments/by-link/{endpoint}/details", response_model=TournamentDetailsResponse)
+async def get_tournament_details_by_link(
+    endpoint: str, response: Response, credentials: CredentialsDependency
+) -> Response:
+    """Resolve the public link each time, even while the tournament's details are cached."""
+    async with session_scope(read_only=True) as session:
+        tournament_id = await public_tournament_id(session, endpoint)
+        if tournament_id is None:
+            raise missing_link(endpoint)
+        await authenticate_tournament_or_public(session, tournament_id, response, credentials)
+    return Response(
+        content=await get_tournament_details_json(tournament_id), media_type="application/json"
+    )
 
 
 @router.get("/tournaments/{tournament_id}/details", response_model=TournamentDetailsResponse)
@@ -138,10 +163,7 @@ async def get_tournaments(
     if endpoint_name is not None:
         tournament = await sql_get_tournament_by_endpoint_name(session, endpoint_name)
         if tournament is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=gettext('No tournament has the Details link "{link}"', link=endpoint_name),
-            )
+            raise missing_link(endpoint_name)
         tournaments_ = [tournament]
     else:
         tournaments_ = await sql_get_visible_tournaments(
@@ -159,12 +181,11 @@ async def get_tournaments(
 @router.put("/tournaments/{tournament_id}", response_model=SuccessResponse)
 async def update_tournament_by_id(
     session: DbSession,
-    tournament_id: TournamentId,
     tournament_body: TournamentBody,
     _: TournamentOrganizer,
-    __: Annotated[Tournament, Depends(disallow_archived_tournament)],
+    tournament: Annotated[Tournament, Depends(disallow_archived_tournament)],
 ) -> SuccessResponse:
-    await tournament_logic.update_tournament(session, tournament_id, tournament_body)
+    await tournament_logic.update_tournament(session, tournament, tournament_body)
     return SuccessResponse()
 
 

@@ -7,7 +7,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import * as OpenApi from '../../openapi';
@@ -24,8 +24,9 @@ import { confirm } from '../confirm';
 import { getErrorMessage, getProblem } from '../errors';
 import { hasTeam, isBracket, seriesLength, seriesLengths, seriesState } from '../matches';
 import { organizerT, useOrganizerTranslation } from '../organizer-locales';
+import { scoreInvalidations } from '../query-client';
 import { acknowledgeInBody, acknowledgeInQuery, withImpactReview } from '../result-review';
-import { useSavedForm } from '../saved-form';
+import { ScoreReview, useScoreDraft } from './score-draft';
 import { Disclosure, SaveButton } from '../ui';
 import { MatchZyPanel } from './matchzy-panel';
 
@@ -81,12 +82,19 @@ function GameForm({
     score1: game?.score1 ?? 0,
     score2: game?.score2 ?? 0,
   };
-  // The form follows the server. The next game's is replaced by a fresh one once it is saved.
-  const form = useSavedForm({ resolver: zodResolver(gameSchema(knockout)), values });
   const [file, setFile] = useState<File | null>(null);
+  const form = useScoreDraft({
+    resolver: zodResolver(gameSchema(knockout)),
+    values,
+    revision: match.revision,
+    extraDirty: file != null,
+  });
   const fileInput = useRef<HTMLInputElement>(null);
   const path = { game_number: number, match_id: match.id, tournament_id: tournamentId };
-  const saved = { successMessage: t('series.gameSaved', { number }) };
+  const saved = {
+    invalidates: scoreInvalidations(tournamentId, match.id, knockout),
+    successMessage: t('series.gameSaved', { number }),
+  };
 
   const saveOptions =
     saveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutMutation();
@@ -114,8 +122,9 @@ function GameForm({
   const fileProblem = getProblem(confirmGame.error);
 
   const submit = async (entered: GameValues) => {
+    if (form.review) return;
     const score = {
-      expected_revision: match.revision,
+      expected_revision: form.revision,
       map_name: entered.map_name.trim() || null,
       score1: entered.score1,
       score2: entered.score2,
@@ -138,8 +147,7 @@ function GameForm({
     confirmGame.mutate({ body: { ...score, file, replace: withStatistics }, path });
   };
 
-  const fieldsDisabled =
-    busy || !hasTeam(match.stage_item_input1) || !hasTeam(match.stage_item_input2);
+  const ready = hasTeam(match.stage_item_input1) && hasTeam(match.stage_item_input2);
   // Files belong to the match's current config, and are only taken while MatchZy is on.
   const offersFiles = context.matchzy.enabled && context.matchzy.runs[String(match.id)] != null;
   const scoreError = form.formState.errors.score2?.message ?? form.formState.errors.score1?.message;
@@ -165,7 +173,7 @@ function GameForm({
           <input
             aria-label={t('score.scoreOf', { team: label1 })}
             className="input input-sm w-14 shrink-0 text-center"
-            disabled={fieldsDisabled}
+            disabled={!ready}
             max={1000}
             min={0}
             required
@@ -179,7 +187,7 @@ function GameForm({
           <input
             aria-label={t('score.scoreOf', { team: label2 })}
             className="input input-sm w-14 shrink-0 text-center"
-            disabled={fieldsDisabled}
+            disabled={!ready}
             max={1000}
             min={0}
             required
@@ -190,7 +198,7 @@ function GameForm({
         <input
           aria-label={t('series.mapName')}
           className="input input-sm w-full sm:w-32"
-          disabled={fieldsDisabled}
+          disabled={!ready}
           placeholder={t('series.mapName')}
           {...form.register('map_name')}
         />
@@ -203,7 +211,7 @@ function GameForm({
           <input
             accept=".csv,text/csv"
             className="file-input file-input-sm w-full sm:w-auto"
-            disabled={fieldsDisabled}
+            disabled={!ready || busy}
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
             ref={fileInput}
             type="file"
@@ -214,7 +222,7 @@ function GameForm({
         <SaveButton
           className="btn-sm"
           dirty={!game || form.formState.isDirty || file != null}
-          disabled={fieldsDisabled}
+          disabled={!ready || busy || !!form.review}
         >
           {busy ? t('common.saving') : t('series.saveGame')}
         </SaveButton>
@@ -225,6 +233,22 @@ function GameForm({
           withStatistics={withStatistics}
         />
       </div>
+      {form.review && !busy ? (
+        <ScoreReview
+          saved={
+            game
+              ? [game.map_name, `${game.score1}–${game.score2}`].filter(Boolean).join(' ')
+              : t('score.unplayed')
+          }
+          accept={(keep) => {
+            if (!keep) {
+              setFile(null);
+              if (fileInput.current) fileInput.current.value = '';
+            }
+            form.review?.(keep);
+          }}
+        />
+      ) : null}
       {scoreError ? (
         <p className="text-xs text-error" role="alert">
           {scoreError}
@@ -262,11 +286,17 @@ function GameActions({
   const retract = useMutation({
     ...retractOptions,
     mutationFn: withImpactReview(retractOptions.mutationFn, acknowledgeInQuery),
-    meta: { successMessage: t('series.gameTakenBack', { number }) },
+    meta: {
+      invalidates: scoreInvalidations(tournamentId, match.id, isBracket(context.stageItem)),
+      successMessage: t('series.gameTakenBack', { number }),
+    },
   });
   const removeStatistics = useMutation({
     ...removeMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteMutation(),
-    meta: { successMessage: t('series.statisticsRemoved', { number }) },
+    meta: {
+      invalidates: scoreInvalidations(tournamentId, match.id, isBracket(context.stageItem)),
+      successMessage: t('series.statisticsRemoved', { number }),
+    },
   });
 
   return (
@@ -333,36 +363,42 @@ function walkoverSchema(bestOf: number) {
 function WalkoverForm({ context, bestOf }: { bestOf: number; context: SeriesContext }) {
   const { t } = useOrganizerTranslation();
   const { label1, label2, match, tournamentId } = context;
-  const form = useForm({
-    defaultValues: { loserGames: 0, winner: 1 as 1 | 2, winnerGames: Math.floor(bestOf / 2) + 1 },
+  const form = useScoreDraft({
+    revision: match.revision,
+    values: { loserGames: 0, winner: 1 as 1 | 2, winnerGames: Math.floor(bestOf / 2) + 1 },
     resolver: zodResolver(walkoverSchema(bestOf)),
   });
   const winner = useWatch({ control: form.control, name: 'winner' });
   const options = updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutMutation();
   const award = useMutation({
+    ...form.saveCallbacks,
     ...options,
     mutationFn: withImpactReview(options.mutationFn, acknowledgeInBody),
-    meta: { successMessage: t('series.walkoverAwarded', { team: winner === 1 ? label1 : label2 }) },
+    meta: {
+      invalidates: scoreInvalidations(tournamentId, match.id, isBracket(context.stageItem)),
+      successMessage: t('series.walkoverAwarded', { team: winner === 1 ? label1 : label2 }),
+    },
   });
   const error = form.formState.errors.winnerGames?.message;
 
   return (
     <form
       className="collapse-content space-y-3"
-      onSubmit={form.handleSubmit((entered) =>
-        award.mutate({
-          body: {
-            custom_duration_minutes: match.custom_duration_minutes,
-            custom_margin_minutes: match.custom_margin_minutes,
-            expected_revision: match.revision,
-            intent: 'walkover',
-            stage_item_input1_score:
-              entered.winner === 1 ? entered.winnerGames : entered.loserGames,
-            stage_item_input2_score:
-              entered.winner === 1 ? entered.loserGames : entered.winnerGames,
-          },
-          path: { match_id: match.id, tournament_id: tournamentId },
-        }),
+      onSubmit={form.handleSubmit(
+        (entered) =>
+          !form.review &&
+          award.mutate({
+            body: {
+              score_only: true,
+              expected_revision: form.revision,
+              intent: 'walkover',
+              stage_item_input1_score:
+                entered.winner === 1 ? entered.winnerGames : entered.loserGames,
+              stage_item_input2_score:
+                entered.winner === 1 ? entered.loserGames : entered.winnerGames,
+            },
+            path: { match_id: match.id, tournament_id: tournamentId },
+          }),
       )}
     >
       <p className="text-sm text-base-content/70">{t('series.walkoverHelp')}</p>
@@ -397,10 +433,24 @@ function WalkoverForm({ context, bestOf }: { bestOf: number; context: SeriesCont
             {...form.register('loserGames', { valueAsNumber: true })}
           />
         </label>
-        <button className="btn btn-sm btn-soft" disabled={award.isPending} type="submit">
+        <button
+          className="btn btn-sm btn-soft"
+          disabled={award.isPending || !!form.review}
+          type="submit"
+        >
           {t('series.award')}
         </button>
       </div>
+      {form.review && !award.isPending ? (
+        <ScoreReview
+          saved={
+            match.played
+              ? `${match.stage_item_input1_score}–${match.stage_item_input2_score}`
+              : t('score.unplayed')
+          }
+          accept={form.review}
+        />
+      ) : null}
       {error ? (
         <p className="text-xs text-error" role="alert">
           {error}
@@ -475,7 +525,10 @@ export function SeriesEditor(context: SeriesContext) {
   const takeBackAward = useMutation({
     ...takeBackOptions,
     mutationFn: withImpactReview(takeBackOptions.mutationFn, acknowledgeInBody),
-    meta: { successMessage: t('series.awardTakenBack') },
+    meta: {
+      invalidates: scoreInvalidations(tournamentId, match.id, isBracket(context.stageItem)),
+      successMessage: t('series.awardTakenBack'),
+    },
   });
 
   return (
@@ -507,8 +560,7 @@ export function SeriesEditor(context: SeriesContext) {
           onClick={() =>
             takeBackAward.mutate({
               body: {
-                custom_duration_minutes: match.custom_duration_minutes,
-                custom_margin_minutes: match.custom_margin_minutes,
+                score_only: true,
                 expected_revision: match.revision,
                 stage_item_input1_score: 0,
                 stage_item_input2_score: 0,
@@ -522,21 +574,20 @@ export function SeriesEditor(context: SeriesContext) {
         </button>
       ) : (
         <>
-          {match.games.map((game) => (
-            <GameForm
-              context={context}
-              game={game}
-              key={`${game.game_number}:${game.score1}:${game.score2}:${game.map_name}`}
-              number={game.game_number}
-            />
-          ))}
-          {ready && !state.decided && match.games.length < bestOf ? (
-            <GameForm
-              context={context}
-              key={`next:${match.games.length}`}
-              number={match.games.length + 1}
-            />
-          ) : null}
+          {Array.from(
+            {
+              length:
+                match.games.length + Number(ready && !state.decided && match.games.length < bestOf),
+            },
+            (_, index) => (
+              <GameForm
+                context={context}
+                game={match.games[index]}
+                key={index + 1}
+                number={index + 1}
+              />
+            ),
+          )}
         </>
       )}
       {ready && !award ? (

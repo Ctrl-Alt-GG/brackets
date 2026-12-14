@@ -22,7 +22,7 @@ import {
   getUserApiUsersMeGetOptions,
   logoutApiLogoutPostMutation,
 } from './openapi/@tanstack/react-query.gen';
-import type { TournamentSection } from './app/types';
+import { tournamentPages, tournamentSections } from './app/tournament-pages';
 import { ErrorState, LoadingState, TopNav } from './app/ui';
 import { cx } from './app/utils';
 
@@ -39,25 +39,6 @@ const RosterPage = lazy(() =>
 const UserPage = lazy(() =>
   import('./app/pages/user-page').then((module) => ({ default: module.UserPage })),
 );
-
-const TOURNAMENT_ROUTES: Array<[path: string, section: TournamentSection]> = [
-  ['', 'overview'],
-  ['/players', 'players'],
-  ['/teams', 'teams'],
-  ['/schedule', 'schedule'],
-  ['/rankings', 'rankings'],
-  ['/settings', 'settings'],
-  ['/stages', 'stages'],
-  ['/dashboard', 'dashboard'],
-  ['/dashboard/schedule', 'dashboard-schedule'],
-  ['/dashboard/standings', 'dashboard-standings'],
-  ['/dashboard/bracket', 'dashboard-bracket'],
-  ['/dashboard/teams', 'dashboard-teams'],
-  ['/dashboard/teams/:teamId', 'dashboard-team'],
-  ['/dashboard/stats', 'dashboard-stats'],
-  ['/dashboard/present/schedule', 'dashboard-present-schedule'],
-  ['/dashboard/present/standings', 'dashboard-present-standings'],
-];
 
 function RootLayout() {
   const { t } = useTranslation();
@@ -189,10 +170,13 @@ export const router = createBrowserRouter([
           { element: <RegisterPage />, path: '/create-account' },
           { element: <RosterPage />, path: '/roster' },
           { element: <UserPage />, path: '/user' },
-          ...TOURNAMENT_ROUTES.map(([path, section]) => ({
-            element: <TournamentPage section={section} />,
-            path: `/tournaments/:tournamentKey${path}`,
-          })),
+          ...tournamentSections.map((section) => {
+            const { view, suffix } = tournamentPages[section];
+            return {
+              element: <TournamentPage section={section} />,
+              path: `/tournaments/:tournamentKey${view === 'workspace' ? '' : '/dashboard'}${suffix}`,
+            };
+          }),
           // Finished matches are part of the schedule now.
           {
             element: <Navigate relative="path" replace to="../schedule" />,

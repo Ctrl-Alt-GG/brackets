@@ -17,7 +17,6 @@ import { zTournamentBody } from '../../openapi/zod.gen';
 import { LogoField } from '../components/logo-field';
 import { TournamentStatusBadge } from '../components/tournament-status-badge';
 import { confirm } from '../confirm';
-import type { TournamentBundle } from '../types';
 import { toDateTimeLocal } from '../format';
 import { normalizeDashboardEndpoint, publicTournamentPath, tournamentLogoUrl } from '../urls';
 import { zDetailsLink, zLocalDateTime } from '../forms';
@@ -189,10 +188,9 @@ function DetailsLink({ tournament }: { tournament: OpenApi.Tournament }) {
   );
 }
 
-export function SettingsSection({ bundle }: { bundle: TournamentBundle }) {
+export function SettingsSection({ tournament }: { tournament: OpenApi.Tournament }) {
   const { t } = useOrganizerTranslation();
   const navigate = useNavigate();
-  const tournament = bundle.tournament;
   const { isOwner, organizers } = useOrganizers(tournament.id);
   const isOpen = tournament.status === 'OPEN';
   const path = { tournament_id: tournament.id };

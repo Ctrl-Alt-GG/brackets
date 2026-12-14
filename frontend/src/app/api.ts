@@ -93,26 +93,27 @@ export function configureApiClient() {
   );
 }
 
-export async function fetchTournament(tournamentKey: string, signal?: AbortSignal) {
-  if (!isNumericIdentifier(tournamentKey)) {
-    const { data } = await OpenApi.getTournamentsApiTournamentsGet({
-      query: { endpoint_name: tournamentKey },
-      signal,
-      throwOnError: true,
-    });
-    const tournament = data.data[0];
-    if (!tournament) {
-      throw new Error(getI18n().t('errors.noTournamentWithLink', { link: tournamentKey }));
-    }
-    return tournament;
-  }
+class MissingTournamentLink extends Error {}
 
-  const { data } = await OpenApi.getTournamentApiTournamentsTournamentIdGet({
-    path: { tournament_id: Number(tournamentKey) },
+/** A temporary outage can keep showing the last result. A revoked link cannot. */
+export function tournamentUnavailable(error: unknown) {
+  const status = getResponseStatus(error);
+  return error instanceof MissingTournamentLink || status === 403 || status === 404;
+}
+
+async function fetchTournamentByLink(tournamentKey: string, signal?: AbortSignal) {
+  const { data } = await OpenApi.getTournamentsApiTournamentsGet({
+    query: { endpoint_name: tournamentKey },
     signal,
     throwOnError: true,
   });
-  return data.data;
+  const tournament = data.data[0];
+  if (!tournament) {
+    throw new MissingTournamentLink(
+      getI18n().t('errors.noTournamentWithLink', { link: tournamentKey }),
+    );
+  }
+  return tournament;
 }
 
 /** The Details pages: one answer for everything, which the API keeps ready for every visitor. */
@@ -121,18 +122,27 @@ async function fetchDetailsBundle(
   isAuthenticated: boolean,
   signal?: AbortSignal,
 ): Promise<TournamentBundle> {
-  const tournamentId = isNumericIdentifier(tournamentKey)
+  const numeric = isNumericIdentifier(tournamentKey);
+  if (!numeric && !isAuthenticated) {
+    const { data } = await OpenApi.getTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGet(
+      {
+        path: { endpoint: tournamentKey },
+        signal,
+        throwOnError: true,
+      },
+    );
+    return { view: 'public', canManage: false, data: data.data };
+  }
+  const tournamentId = numeric
     ? Number(tournamentKey)
-    : (await fetchTournament(tournamentKey, signal)).id;
+    : (await fetchTournamentByLink(tournamentKey, signal)).id;
   const path = { tournament_id: tournamentId };
-
   const [details, access] = await Promise.all([
     OpenApi.getTournamentDetailsByIdApiTournamentsTournamentIdDetailsGet({
       path,
       signal,
       throwOnError: true,
     }),
-    // Visitors can't manage anything, so only someone who is signed in asks.
     isAuthenticated
       ? OpenApi.getTournamentAccessApiTournamentsTournamentIdAccessGet({
           path,
@@ -141,20 +151,10 @@ async function fetchDetailsBundle(
         })
       : null,
   ]);
-  const { players, rankings, stages, standings, teams, tournament } = details.data.data;
-
   return {
-    availableInputs: {},
+    view: 'public',
     canManage: access?.data.data.can_manage ?? false,
-    conflicts: [],
-    matchzy: { enabled: false, runs: {} },
-    nextStageRankings: {},
-    players,
-    rankings,
-    stages,
-    standings,
-    teams,
-    tournament,
+    data: details.data.data,
   };
 }
 
@@ -177,13 +177,7 @@ async function fetchWorkspaceBundle(
       signal,
       throwOnError: true,
     });
-    const { available_inputs, next_stage_rankings, ...workspace } = data.data;
-    return {
-      ...workspace,
-      availableInputs: available_inputs,
-      canManage: true,
-      nextStageRankings: next_stage_rankings,
-    };
+    return { view: 'workspace', data: data.data };
   } catch (error) {
     if (getResponseStatus(error) !== 403) throw error;
     return fetchDetailsBundle(tournamentKey, false, signal);

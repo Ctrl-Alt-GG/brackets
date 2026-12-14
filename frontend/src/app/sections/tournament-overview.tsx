@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import type { FlattenedMatch, TournamentBundle } from '../types';
+import type { FlattenedMatch } from '../types';
 import * as OpenApi from '../../openapi';
 import { MatchCard } from '../components/match-card';
 import { MatchScoreEditor } from '../components/match-score-editor';
@@ -197,7 +197,7 @@ export function OverviewSection({
   stageItemsById,
   workspace = false,
 }: {
-  bundle: TournamentBundle;
+  bundle: Pick<OpenApi.TournamentDetails, 'tournament' | 'stages' | 'teams'>;
   matches: FlattenedMatch[];
   stageItemsById: Map<number, OpenApi.StageItemWithRounds>;
   /** The organizer's overview, where results are entered. Otherwise the Details page. */

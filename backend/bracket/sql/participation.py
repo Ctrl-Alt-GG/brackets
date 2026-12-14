@@ -117,7 +117,9 @@ async def get_participating_team_ids(
     }
 
 
-async def get_open_tournament_ids(session: AsyncSession, team_id: TeamId) -> list[TournamentId]:
+async def lock_open_tournaments_for_team(
+    session: AsyncSession, team_id: TeamId
+) -> list[TournamentId]:
     """The open tournaments the team takes part in, by id: the order their locks are taken in."""
     return [
         TournamentId(tournament_id)
@@ -129,6 +131,7 @@ async def get_open_tournament_ids(session: AsyncSession, team_id: TeamId) -> lis
                 orm.Tournament.status == TournamentStatus.OPEN,
             )
             .order_by(orm.TournamentTeam.tournament_id)
+            .with_for_update(of=orm.Tournament)
         )
     ]
 

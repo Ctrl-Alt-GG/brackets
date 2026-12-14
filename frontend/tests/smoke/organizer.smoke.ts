@@ -313,3 +313,53 @@ test('an organizer prepares a series for MatchZy and confirms its games with sta
   await expect(page.getByRole('row', { name: /Rae/ })).toContainText('Red');
   await expect(page.getByText(steamIds[0])).toHaveCount(0);
 });
+
+test('two organizer sessions review an entire score before replacing it', async ({
+  browser,
+  page,
+}) => {
+  await logIn(page);
+  const id = await seedTournament(page);
+  const path = `/tournaments/${id}/schedule`;
+  const other = await browser.newPage({ baseURL: new URL(page.url()).origin });
+  try {
+    await logIn(other);
+    await other.goto(path);
+    const save = other.getByRole('button', { name: 'Save', exact: true });
+    await other.getByLabel('Red score').fill('2');
+    await other.getByLabel('Blue score').fill('1');
+    await save.click();
+    await expect(other.getByText('1 of 1 matches played')).toBeVisible();
+
+    await page.goto(path);
+    const red = page.getByLabel('Red score');
+    const blue = page.getByLabel('Blue score');
+    await expect(red).toHaveValue('2');
+    await red.fill('3');
+    await other.getByLabel('Red score').fill('4');
+    await other.getByLabel('Blue score').fill('2');
+    const saved = other.waitForResponse((response) => response.request().method() === 'PUT');
+    await save.click();
+    expect((await saved).ok()).toBe(true);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Saved score: 4–2')).toBeVisible();
+    await expect(red).toHaveValue('3');
+    await expect(blue).toHaveValue('1');
+    await page.getByRole('button', { name: 'Keep my score' }).click();
+    const reviewed = page.waitForRequest((request) => request.method() === 'PUT');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    expect((await reviewed).postDataJSON()).toEqual({
+      expected_revision: 2,
+      score_only: true,
+      scoreless_result: false,
+      stage_item_input1_score: 3,
+      stage_item_input2_score: 1,
+    });
+    await expect(page.getByText('Score saved: Red vs Blue.')).toBeVisible();
+    await other.reload();
+    await expect(other.getByLabel('Red score')).toHaveValue('3');
+    await expect(other.getByLabel('Blue score')).toHaveValue('1');
+  } finally {
+    await other.close();
+  }
+});

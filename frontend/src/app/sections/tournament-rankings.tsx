@@ -13,7 +13,6 @@ import { zRankingBody, zRankingCreateBody } from '../../openapi/zod.gen';
 import { useCreateForm } from '../create-form';
 import { confirm } from '../confirm';
 import { StandingsSection } from './tournament-standings';
-import type { TournamentBundle } from '../types';
 import { formatPoints } from '../format';
 import { useOrganizerTranslation } from '../organizer-locales';
 import { CheckboxField, Disclosure, Field, SaveButton, Surface, SurfaceHeading } from '../ui';
@@ -211,7 +210,7 @@ export function RankingsSection({
   bundle,
   teamMap,
 }: {
-  bundle: TournamentBundle;
+  bundle: Pick<OpenApi.TournamentDetails, 'tournament' | 'rankings' | 'standings' | 'stages'>;
   teamMap: Map<number, OpenApi.TournamentTeamWithPlayers>;
 }) {
   const { t } = useOrganizerTranslation();

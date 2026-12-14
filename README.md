@@ -74,6 +74,10 @@ docker exec -it bracket-backend python cli.py clear-user-lock --email someone@ex
   who helps, hands the tournament over and deletes it. Nobody needs to share a
   login. An owner who leaves the organizing team makes another organizer the
   owner there.
+- **Recalculating the schedule.** In Schedule, use **Recalculate times** to
+  plan again after a delay or a change to another event. Renaming a team,
+  stage item or tournament leaves planned times alone. Active roster changes
+  still update the team's open tournaments.
 - **A tournament without a reachable owner.** When the owner's account is gone
   or they can't sign in, `docker exec -it bracket-backend python cli.py
   set-tournament-owner` makes another account the owner (it asks for the

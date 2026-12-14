@@ -143,6 +143,9 @@ import type {
   GetTournamentDetailsByIdApiTournamentsTournamentIdDetailsGetData,
   GetTournamentDetailsByIdApiTournamentsTournamentIdDetailsGetErrors,
   GetTournamentDetailsByIdApiTournamentsTournamentIdDetailsGetResponses,
+  GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetData,
+  GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetErrors,
+  GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetResponses,
   GetTournamentLogoApiTournamentsTournamentIdLogoGetData,
   GetTournamentLogoApiTournamentsTournamentIdLogoGetErrors,
   GetTournamentLogoApiTournamentsTournamentIdLogoGetResponses,
@@ -772,6 +775,41 @@ export const createTournamentApiTournamentsPost = <ThrowOnError extends boolean 
   });
 
 /**
+ * Get Tournament Details By Link
+ *
+ * Resolve the public link each time, even while the tournament's details are cached.
+ */
+export const getTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetData,
+    ThrowOnError
+  >,
+): RequestResult<
+  GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetResponses,
+  GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetResponses,
+    GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetErrors,
+    ThrowOnError
+  >({
+    responseType: 'json',
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/by-link/{endpoint}/details',
+    ...options,
+  });
+
+/**
  * Delete Tournament
  *
  * Delete the tournament with everything in it. Its teams and players stay.
@@ -1169,7 +1207,8 @@ export const deleteMatchApiTournamentsTournamentIdMatchesMatchIdDelete = <
 /**
  * Update Match By Id
  *
- * Save a match's score and custom timing. A match scored per game takes its result from its
+ * Save a match's score and custom timing. Set `score_only` to leave timing untouched.
+ * A match scored per game takes its result from its
  * games: its score here is an awarded walkover (`intent`), or 0-0 to take the award back.
  */
 export const updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPut = <

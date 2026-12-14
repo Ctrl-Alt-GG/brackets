@@ -2,11 +2,15 @@
 
 from http import HTTPMethod
 
+import aiohttp
 import pytest
+from sqlalchemy import select
 
+from bracket import orm
+from bracket.database import session_scope
 from bracket.utils.types import JsonDict
 from tests.integration_tests.api.flows import TournamentFlow, api_tournament, names, result
-from tests.integration_tests.api.shared import SUCCESS_RESPONSE
+from tests.integration_tests.api.shared import SUCCESS_RESPONSE, get_root_uvicorn_url
 from tests.integration_tests.models import AuthContext
 
 
@@ -485,3 +489,123 @@ async def test_consequences_that_changed_since_their_review_are_shown_again(
     assert outdated["detail"]["impact"]["matches"][0]["stage_item_input2_score"] == 2
     assert outdated["detail"]["impact"]["digest"] != reviewed["detail"]["impact"]["digest"]
     assert confirmed == SUCCESS_RESPONSE
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_swap_between_namesakes_requires_exact_acknowledgement(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+) -> None:
+    async with api_tournament(auth_context) as flow:
+        await flow.add_teams("Echo", "Echo", "Echo", "Echo")
+        group = await flow.add_stage_item(await flow.add_stage(), "ROUND_ROBIN", 2, "Group")
+        final = await flow.add_stage_item(await flow.add_stage(), "SINGLE_ELIMINATION", 2, "Final")
+        slot_ids = {slot["id"] for slot in (await flow.stage_item(group))["inputs"]}
+        first, second = sorted(flow.team_ids - slot_ids)[:2]
+        await flow.fill(group, first, second)
+        await flow.feed(final, group, 1, 2)
+        await flow.activate()
+        [[match]] = await flow.matches(group)
+        assert await flow.score(match, 1, 0) == SUCCESS_RESPONSE
+        await flow.activate()
+        before = await flow.stages()
+
+        async def final_ids() -> list[int]:
+            [[championship]] = await flow.matches(final)
+            return [championship[f"stage_item_input{side}"]["team_id"] for side in (1, 2)]
+
+        finalists = await final_ids()
+        assert set(finalists) == {first, second}
+        revision = await flow.revision(match)
+
+        async def history() -> list[int]:
+            async with session_scope(read_only=True) as session:
+                return list(
+                    await session.scalars(
+                        select(orm.MatchResultChange.id)
+                        .where(orm.MatchResultChange.match_id == match["id"])
+                        .order_by(orm.MatchResultChange.id)
+                    )
+                )
+
+        changes = await history()
+        assert len(changes) == 1
+        async with (
+            aiohttp.ClientSession() as session,
+            session.put(
+                f"{get_root_uvicorn_url()}tournaments/{flow.id}/matches/{match['id']}",
+                headers=auth_context.headers,
+                json={
+                    "expected_revision": revision,
+                    "stage_item_input1_score": 0,
+                    "stage_item_input2_score": 1,
+                },
+            ) as response,
+        ):
+            assert response.status == 409
+            refusal = await response.json()
+        assert refusal["detail"]["code"] == "impact_not_acknowledged"
+        impact = refusal["detail"]["impact"]
+        assert impact["qualifiers"] == [
+            {
+                "stage_item_id": final,
+                "position": position,
+                "team_before": "Echo",
+                "team_after": "Echo",
+                "team_before_id": old,
+                "team_after_id": new,
+            }
+            for position, old, new in [(1, first, second), (2, second, first)]
+        ]
+        assert await flow.score(match, 0, 1, acknowledged_impact="old") == refusal
+        assert await flow.stages() == before
+        assert await history() == changes
+        # The same two places change after a correction that preserves the order.
+        assert await flow.score(match, 2, 0) == SUCCESS_RESPONSE
+        stale = await flow.score(
+            match, 0, 1, expected_revision=revision, acknowledged_impact=impact["digest"]
+        )
+        assert stale["detail"]["code"] == "stale_revision"
+        renewed = await flow.score(match, 0, 1, acknowledged_impact=impact["digest"])
+        digest = renewed["detail"]["impact"]["digest"]
+        assert digest != impact["digest"]
+        assert result(await flow.find_match(match["id"])) == (2, 0)
+        assert await flow.score(match, 0, 1, acknowledged_impact=digest) == SUCCESS_RESPONSE
+        assert await final_ids() == finalists
+        assert len(await history()) == 3
+        assert result(await flow.find_match(match["id"])) == (0, 1)
+        await flow.activate("previous")
+        await flow.activate()
+        assert await final_ids() == list(reversed(finalists))
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_score_only_preserves_custom_timing_and_combined_writes_still_reset_it(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+) -> None:
+    async with api_tournament(auth_context) as flow:
+        teams = await flow.add_teams("Red", "Blue")
+        group = await flow.add_stage_item(await flow.add_stage(), "ROUND_ROBIN", 2, "Group")
+        await flow.fill(group, *teams.values())
+        await flow.activate()
+        [[match]] = await flow.matches(group)
+        revision = match["revision"]
+        assert (
+            await flow.score(match, 0, 0, custom_duration_minutes=18, custom_margin_minutes=6)
+            == SUCCESS_RESPONSE
+        )
+        assert (
+            await flow.score(match, 3, 1, score_only=True, expected_revision=revision)
+            == SUCCESS_RESPONSE
+        )
+        saved = await flow.find_match(match["id"])
+        assert (saved["custom_duration_minutes"], saved["custom_margin_minutes"]) == (18, 6)
+        assert result(saved) == (3, 1)
+        stale = await flow.score(match, 0, 0, expected_revision=revision)
+        assert stale["detail"]["code"] == "stale_revision"
+        assert (
+            await flow.score(match, 3, 1, custom_duration_minutes=None, custom_margin_minutes=None)
+            == SUCCESS_RESPONSE
+        )
+        reset = await flow.find_match(match["id"])
+        assert (reset["custom_duration_minutes"], reset["custom_margin_minutes"]) == (None, None)
+        assert result(reset) == (3, 1)

@@ -14,7 +14,7 @@ import type { FlattenedMatch } from '../types';
 import { formatMatchTime } from '../format';
 import { matchStatus } from '../tournament-rules';
 import { cx, groupBy } from '../utils';
-import { Surface, SurfaceHeading } from '../ui';
+import { Disclosure, Surface, SurfaceHeading } from '../ui';
 
 /** Names of a tournament's teams and players, for the notices about its conflicts. */
 type Participants = {
@@ -194,30 +194,28 @@ function DelayForm({ tournamentId }: { tournamentId: number }) {
 
 export function ScheduleSection({
   bigScreenPath,
-  canManage,
-  conflicts,
   matches,
-  players,
   stageItemsById,
-  teams,
-  tournamentId,
+  workspace,
 }: {
   bigScreenPath: string;
-  canManage: boolean;
-  /** The matches whose teams or players play elsewhere at the same time. */
-  conflicts: OpenApi.ScheduleConflict[];
   matches: FlattenedMatch[];
-  players: OpenApi.TournamentPlayer[];
   stageItemsById: Map<number, OpenApi.StageItemWithRounds>;
-  teams: OpenApi.TournamentTeamWithPlayers[];
-  tournamentId: number;
+  workspace: Pick<
+    OpenApi.TournamentWorkspace,
+    'tournament' | 'conflicts' | 'players' | 'teams'
+  > | null;
 }) {
   const { t } = useTranslation();
-  const conflictsByMatch = groupBy(conflicts, (conflict) => conflict.match_id);
-  const participants = {
-    players: new Map(players.map((player) => [player.id, player.name])),
-    teams: new Map(teams.map((team) => [team.id, team.name])),
-  };
+  const conflictsByMatch = workspace
+    ? groupBy(workspace.conflicts, (conflict) => conflict.match_id)
+    : undefined;
+  const participants = workspace
+    ? {
+        players: new Map(workspace.players.map((player) => [player.id, player.name])),
+        teams: new Map(workspace.teams.map((team) => [team.id, team.name])),
+      }
+    : undefined;
   const recalculate = useMutation({
     ...scheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostMutation(),
     meta: { successMessage: t('workspace.timesRecalculated') },
@@ -225,18 +223,19 @@ export function ScheduleSection({
   const upcoming = matches.filter(({ match }) => matchStatus(match) !== 'finished');
   // The latest results are the interesting ones, so finished matches run backwards.
   const finished = matches.filter(({ match }) => matchStatus(match) === 'finished').toReversed();
-  const editable = canManage ? tournamentId : undefined;
 
   return (
     <Surface>
       <SurfaceHeading
         actions={
           <div className="flex flex-wrap gap-2">
-            {canManage ? (
+            {workspace ? (
               <button
                 className="btn btn-soft btn-sm"
                 disabled={recalculate.isPending}
-                onClick={() => recalculate.mutate({ path: { tournament_id: tournamentId } })}
+                onClick={() =>
+                  recalculate.mutate({ path: { tournament_id: workspace.tournament.id } })
+                }
                 type="button"
               >
                 {t('workspace.recalculateTimes')}
@@ -247,15 +246,15 @@ export function ScheduleSection({
         }
         title={t('tournament.schedule')}
       />
-      {canManage ? (
+      {workspace ? (
         <>
           <p className="text-sm text-base-content/70">{t('workspace.scheduleHelp')}</p>
-          {conflicts.length > 0 ? (
+          {workspace.conflicts.length > 0 ? (
             <p className="alert alert-warning alert-soft text-sm" role="status">
               {t('workspace.conflictsHelp')}
             </p>
           ) : null}
-          {upcoming.length > 0 ? <DelayForm tournamentId={tournamentId} /> : null}
+          {upcoming.length > 0 ? <DelayForm tournamentId={workspace.tournament.id} /> : null}
         </>
       ) : null}
       {matches.length === 0 ? (
@@ -268,27 +267,29 @@ export function ScheduleSection({
           entries={upcoming}
           participants={participants}
           stageItemsById={stageItemsById}
-          tournamentId={editable}
+          tournamentId={workspace?.tournament.id}
         />
       )}
       {finished.length > 0 ? (
-        <details
+        <Disclosure
           className="collapse collapse-arrow border border-base-300 bg-base-100/40"
           open={upcoming.length === 0}
+          summary={
+            <span className="font-semibold">
+              {t('schedule.finishedMatches', { count: finished.length })}
+            </span>
+          }
         >
-          <summary className="collapse-title font-semibold">
-            {t('schedule.finishedMatches', { count: finished.length })}
-          </summary>
           <div className="collapse-content">
             <TimeSlots
               conflicts={conflictsByMatch}
               entries={finished}
               participants={participants}
               stageItemsById={stageItemsById}
-              tournamentId={editable}
+              tournamentId={workspace?.tournament.id}
             />
           </div>
-        </details>
+        </Disclosure>
       ) : null}
     </Surface>
   );

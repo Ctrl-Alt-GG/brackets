@@ -162,3 +162,22 @@ test('a closed team editor makes its player list when it is first opened', async
   await alpha.locator('summary').click();
   await expect(ann).toBeChecked();
 });
+
+for (const key of ['7', 'summer-cup']) {
+  test(`anonymous ${key} details use one request per refresh`, async ({ page }) => {
+    const reads: string[] = [];
+    const { state } = await tournamentApi(page);
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith('/api/tournaments')) reads.push(path);
+    });
+    await page.goto(`/tournaments/${key}/dashboard`);
+    await expect(page.getByRole('heading', { name: 'Summer Cup', exact: true })).toBeVisible();
+    state.tournament = { ...state.tournament, name: 'Next Cup', id: key === '7' ? 7 : 9 };
+    await refresh(page);
+    await expect(page.getByRole('heading', { name: 'Next Cup', exact: true })).toBeVisible();
+    const endpoint =
+      key === '7' ? '/api/tournaments/7/details' : '/api/tournaments/by-link/summer-cup/details';
+    expect(reads).toEqual([endpoint, endpoint]);
+  });
+}

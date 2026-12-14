@@ -55,6 +55,7 @@ export function describeImpact(impact: OpenApi.CorrectionImpact, t: TFunction<'o
     lines.push(details.filter(Boolean).join(' '));
   }
   for (const qualifier of impact.qualifiers) {
+    const namesakes = qualifier.team_after === qualifier.team_before;
     lines.push(
       qualifier.team_after == null
         ? t('impact.qualifierNobody', {
@@ -62,8 +63,15 @@ export function describeImpact(impact: OpenApi.CorrectionImpact, t: TFunction<'o
             position: qualifier.position,
           })
         : t('impact.qualifier', {
-            after: qualifier.team_after,
-            before: qualifier.team_before,
+            after: namesakes
+              ? t('impact.teamWithId', { name: qualifier.team_after, id: qualifier.team_after_id })
+              : qualifier.team_after,
+            before: namesakes
+              ? t('impact.teamWithId', {
+                  name: qualifier.team_before,
+                  id: qualifier.team_before_id,
+                })
+              : qualifier.team_before,
             position: qualifier.position,
           }),
     );

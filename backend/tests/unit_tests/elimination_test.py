@@ -1,5 +1,9 @@
 from bracket.logic.ranking.elimination import get_inputs_to_update_in_subsequent_elimination_rounds
+from bracket.logic.results import MatchContext, ResultPlan, later_match_impacts, simulate
+from bracket.logic.tournament_graph import TournamentGraph
 from bracket.models.db.match import MatchWithDetailsDefinitive
+from bracket.models.db.stage_tree import StageWithStageItems
+from bracket.sql.matchzy import TournamentEvidence
 from bracket.utils.id_types import (
     RoundId,
     TournamentId,
@@ -57,3 +61,34 @@ def test_elimination_input_updates() -> None:
             }
         ),
     }
+
+
+def test_previewing_knockout_propagation_leaves_the_loaded_graph_unchanged() -> None:
+    tournament_id = TournamentId(-1)
+    slots = get_stage_item_inputs_mock(tournament_id)
+    first, second, semi, final = get_2_definitive_and_2_tentative_matches_mock(slots)
+    opening = get_one_round_with_two_definitive_matches(first, second)
+    item = get_stage_item_mock(
+        slots, [opening, *get_two_round_with_one_tentative_match_each(semi, final)]
+    )
+    stage = StageWithStageItems(
+        id=item.stage_id,
+        tournament_id=tournament_id,
+        name="Cup",
+        created=item.created,
+        is_active=True,
+        stage_items=[item],
+    )
+    context = MatchContext(TournamentGraph([stage]), item, opening, first, TournamentEvidence())
+    before = stage.model_dump_json()
+    plan = ResultPlan(games=[], result=(0, 1, False), entries=[])
+
+    preview = simulate(context, plan)
+    later_match_impacts(context, preview)
+
+    expected = item.model_copy(deep=True)
+    edited = expected.rounds[0].matches[0]
+    edited.stage_item_input1_score = 0
+    edited.stage_item_input2_score = 1
+    assert preview.model_dump_json() == expected.model_dump_json()
+    assert stage.model_dump_json() == before

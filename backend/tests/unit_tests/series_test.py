@@ -3,6 +3,10 @@ Series rules. The cases of `outcome_after_game` are MatchZy's own (`SeriesLogicT
 a13ba57), so that a series ends in Bracket when it ends on the game server.
 """
 
+import json
+from hashlib import sha256
+from itertools import product
+from pathlib import Path
 from typing import NamedTuple
 
 import pytest
@@ -111,3 +115,19 @@ def test_a_walkover_names_a_winner_within_the_series(
     best_of: int, winner: int, loser: int, valid: bool
 ) -> None:
     assert walkover_is_valid(best_of, winner, loser) is valid
+
+
+def test_all_series_histories_match_the_browser() -> None:
+    """The same ordered histories and digest as matches.test.ts, including games after a clinch."""
+    fixture = json.loads((Path(__file__).parents[3] / "test-data/series.json").read_text())
+    games = [GameScore(**game) for game in fixture["games"]]
+    digest = sha256()
+    histories = 0
+    for best_of in range(1, fixture["maxBestOf"] + 1):
+        for length in range(best_of + 1):
+            for history in product(games, repeat=length):
+                tally = tally_series(best_of, history)
+                digest.update(bytes([tally.wins1, tally.wins2, tally.games_counted, tally.decided]))
+                histories += 1
+    assert histories == fixture["histories"]
+    assert digest.hexdigest() == fixture["sha256"]

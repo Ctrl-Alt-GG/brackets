@@ -1,9 +1,18 @@
 from datetime import timedelta
 from http import HTTPMethod
+from unittest.mock import patch
 
 import pytest
 from limits import RateLimitItemPerMinute
+from sqlalchemy import update
 
+from bracket import orm
+from bracket.database import session_scope
+from bracket.logic import results, stage_items, teams
+from bracket.logic.participation import follow_rosters
+from bracket.logic.planning.matches import schedule_all_matches
+from bracket.sql.stages import get_full_tournament_details
+from bracket.sql.teams import sql_replace_team_members
 from bracket.utils import rate_limit
 from bracket.utils.types import JsonDict
 from tests.integration_tests.api.flows import api_tournament, names, parse_time, result
@@ -700,3 +709,103 @@ async def test_delaying_remaining_rounds_respects_the_maximum_break(
             "the maximum break of 1440 minutes."
         )
     }
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_only_the_final_competitors_and_timing_are_scheduled(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+) -> None:
+    async with api_tournament(auth_context) as flow:
+        participants = await flow.add_teams("A", "B", "C", "D")
+        cup = await flow.add_stage_item(await flow.add_stage(), "SINGLE_ELIMINATION", 4, "Cup")
+        await flow.fill(cup, *participants.values())
+        await flow.activate()
+        (semi, _), [final] = await flow.matches(cup)
+        with patch.object(results, "schedule_all_matches", wraps=schedule_all_matches) as schedule:
+            assert await flow.score(semi, 1, 0, custom_duration_minutes=50) == SUCCESS_RESPONSE
+            assert schedule.await_count == 1
+            assert await flow.score(semi, 1, 0, score_only=True) == SUCCESS_RESPONSE
+            refused = await flow.score(semi, 0, 1, custom_duration_minutes=90)
+            assert refused["detail"]["code"] == "impact_not_acknowledged"
+            assert schedule.await_count == 1
+            assert await flow.score(semi, 1, 0, custom_duration_minutes=40) == SUCCESS_RESPONSE
+            assert schedule.await_count == 2
+
+        planned = await flow.find_match(final["id"], "start_time")
+        assert parse_time(planned) == parse_time(semi["start_time"]) + timedelta(minutes=45)
+        # A deliberate external discrepancy persists until a recalculation is requested.
+        async with session_scope() as session:
+            await session.execute(
+                update(orm.Match).where(orm.Match.id == final["id"]).values(start_time=None)
+            )
+        settings = await flow.tournament()
+        assert (
+            await flow.call(HTTPMethod.PUT, json=settings | {"name": "New Cup"}) == SUCCESS_RESPONSE
+        )
+        with patch.object(
+            stage_items, "get_full_tournament_details", wraps=get_full_tournament_details
+        ) as load:
+            assert (
+                await flow.call(HTTPMethod.PUT, f"stage_items/{cup}", {"name": "New bracket"})
+                == SUCCESS_RESPONSE
+            )
+            assert load.call_count == 0
+        assert await flow.find_match(final["id"], "start_time") is None
+        await flow.call(HTTPMethod.POST, "schedule_matches")
+        assert await flow.find_match(final["id"], "start_time") == planned
+        assert (
+            await flow.call(HTTPMethod.PUT, json=settings | {"margin_minutes": 12})
+            == SUCCESS_RESPONSE
+        )
+        assert parse_time(await flow.find_match(final["id"], "start_time")) == parse_time(
+            planned
+        ) + timedelta(minutes=7)
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_only_active_membership_changes_rebuild_open_lineups(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+) -> None:
+    async with (
+        api_tournament(auth_context) as first,
+        api_tournament(auth_context, "Other") as other,
+        api_tournament(auth_context, "Closed") as closed,
+    ):
+        participants = await first.add_teams("Alpha, Alice, Bob", "Bravo, Chris")
+        team_id = participants["Alpha"]
+        await other.join(team_id)
+        await closed.join(team_id)
+        await closed.call(HTTPMethod.POST, "change-status", {"status": "ARCHIVED"})
+        players = {
+            player["name"]: player["id"]
+            for player in (await first.call(HTTPMethod.GET, "players"))["data"]["players"]
+        }
+        members = [{"player_id": players[name]} for name in ("Bob", "Alice")]
+
+        async def edit(name: str) -> JsonDict:
+            result = await first.call_shared(
+                HTTPMethod.PUT, f"teams/{team_id}", {"name": name, "members": members}
+            )
+            return JsonDict(result["data"])
+
+        with (
+            patch.object(teams, "schedule_all_matches", wraps=schedule_all_matches) as schedule,
+            patch.object(
+                teams, "sql_replace_team_members", wraps=sql_replace_team_members
+            ) as replace,
+            patch.object(teams, "follow_rosters", wraps=follow_rosters) as follow,
+        ):
+            assert (await edit("Alpha"))["name"] == "Alpha"
+            assert (await edit("Beta"))["name"] == "Beta"
+            assert replace.call_count == 0
+            members.append({"player_id": players["Chris"], "active": False})
+            assert len((await edit("Beta"))["members"]) == 3
+            assert replace.call_count == 1
+            assert schedule.call_count == follow.call_count == 0
+            members[0]["active"] = False
+            assert (await edit("Gamma"))["name"] == "Gamma"
+            assert follow.await_count == 1
+            assert [call.args[1] for call in schedule.await_args_list] == [first.id, other.id]
+        for flow, expected in [(other, ["Alice"]), (closed, ["Alice", "Bob"])]:
+            roster = (await flow.call(HTTPMethod.GET, "players"))["data"]["players"]
+            assert sorted(player["name"] for player in roster) == expected

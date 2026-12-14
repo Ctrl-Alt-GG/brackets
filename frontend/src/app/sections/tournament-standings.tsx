@@ -5,7 +5,6 @@ import * as OpenApi from '../../openapi';
 import { BigScreenLink } from '../components/big-screen';
 import { TeamLink } from '../components/team-link';
 import { useTournamentContext } from '../tournament-context';
-import type { TournamentBundle } from '../types';
 import {
   formatGameScoreDifference,
   formatPoints,
@@ -60,7 +59,7 @@ export function StandingsSection({
   compact?: boolean;
   rankings: OpenApi.Ranking[];
   stages: OpenApi.StageWithStageItems[];
-  standings: TournamentBundle['standings'];
+  standings: OpenApi.TournamentDetails['standings'];
   teamMap: Map<number, OpenApi.TournamentTeamWithPlayers>;
 }) {
   const { t } = useTranslation();
