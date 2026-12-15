@@ -1,7 +1,7 @@
+from datetime import datetime, timedelta
 from typing import NamedTuple
 
 from fastapi import HTTPException
-from heliclockter import datetime_utc, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
@@ -152,7 +152,7 @@ class ScheduleDelay(NamedTuple):
     moves_tournament_start: bool
 
 
-def _round_start(round_: RoundWithMatches) -> datetime_utc | None:
+def _round_start(round_: RoundWithMatches) -> datetime | None:
     return min(
         (match.start_time for match in round_.matches if match.start_time is not None),
         default=None,

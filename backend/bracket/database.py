@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from bracket.config import config
 from bracket.sql.uploads import get_referenced_uploads
+from bracket.utils.cache import dirty_tournaments, invalidate_tournaments_cache
 from bracket.utils.logging import logger
 from bracket.utils.uploads import StoredUpload, new_uploads, remove_existing_upload
 
@@ -19,6 +20,10 @@ UPLOAD_SETTLEMENT_SECONDS = 10
 engine = create_async_engine(
     make_url(str(config.pg_dsn)).set(drivername="postgresql+asyncpg"),
     isolation_level="READ COMMITTED",
+    pool_pre_ping=True,
+    pool_size=config.db_pool_size,
+    max_overflow=config.db_max_overflow,
+    pool_recycle=1800,
 )
 session_factory = async_sessionmaker(engine, expire_on_commit=False)
 read_session_factory = async_sessionmaker(
@@ -59,7 +64,8 @@ async def session_scope(*, read_only: bool = False) -> AsyncIterator[AsyncSessio
 
     Files stored for the transaction (`bracket.utils.uploads.new_uploads`) stay when it commits.
     When it fails, those the database doesn't refer to are removed, also when the request that
-    owns the transaction is being cancelled.
+    owns the transaction is being cancelled. Tournament caches marked dirty during the transaction
+    are invalidated right after commit so readers immediately observe committed changes.
     """
     factory = read_session_factory if read_only else session_factory
     session = factory()
@@ -71,6 +77,8 @@ async def session_scope(*, read_only: bool = False) -> AsyncIterator[AsyncSessio
             with anyio.CancelScope(shield=True):
                 await discard_unreferenced_uploads(uploads)
         raise
+    if not read_only and (dirty := dirty_tournaments(session)):
+        await invalidate_tournaments_cache(dirty)
 
 
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:

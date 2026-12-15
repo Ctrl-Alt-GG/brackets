@@ -6,11 +6,11 @@ from starlette import status
 
 from bracket import orm
 from bracket.logic.evidence import discard_match_evidence, has_records
+from bracket.logic.limits import Limit, check_limit
 from bracket.logic.planning.matches import schedule_all_matches
 from bracket.logic.ranking.calculation import recalculate_ranking_for_stage_item
 from bracket.logic.ranking.elimination import update_inputs_in_complete_elimination_stage_item
 from bracket.logic.scheduling.builder import build_matches_for_stage_item, get_stage_format
-from bracket.logic.subscriptions import Limit, check_requirement
 from bracket.logic.tournament_graph import TournamentGraph
 from bracket.models.db.stage_item import (
     StageItemCreateBody,
@@ -55,16 +55,15 @@ async def create_stage_item(
     Create a stage item with the rounds and matches of its format. Those rounds count towards the
     tournament's limit, so a stage item that would exceed it isn't created at all.
     """
+    del user
     await validate_stage_item_create(session, tournament_id, body)
-    check_requirement(
+    check_limit(
         Limit.STAGE_ITEMS,
         await count_tournament_records(session, orm.StageItem, tournament_id),
-        user,
     )
-    check_requirement(
+    check_limit(
         Limit.ROUNDS,
         await count_tournament_records(session, orm.Round, tournament_id),
-        user,
         additions=get_stage_format(body.type, body.team_count).rounds,
     )
 
@@ -102,8 +101,8 @@ async def update_stage_item(
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=gettext(
-                    "This stage item's matches have been played or prepared, so they keep how "
-                    "they are scored. Score a new stage the other way."
+                    "Scoring mode cannot be changed after matches have been played or prepared. "
+                    "Create a new stage item to use the other scoring mode."
                 ),
             )
 

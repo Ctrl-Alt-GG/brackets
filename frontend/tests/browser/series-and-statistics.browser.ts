@@ -169,8 +169,8 @@ test('an organizer enters a series game by game, and reviews what a correction t
   );
   await page.goto('/tournaments/7/stages');
 
-  await expect(page.getByText('Best of 3, decided 2–1')).toBeVisible();
-  await expect(page.getByText('Best of 3, 1–0 so far')).toBeVisible();
+  await expect(page.getByText('Best of 3, decided 2-1')).toBeVisible();
+  await expect(page.getByText('Best of 3, 1-0 so far')).toBeVisible();
   const nextGame = page.locator('form').filter({ hasText: 'Game 2' }).last();
   await nextGame.getByLabel('Alpha score').fill('13');
   await nextGame.getByLabel('Bravo score').fill('11');
@@ -183,7 +183,7 @@ test('an organizer enters a series game by game, and reviews what a correction t
   await correction.getByRole('button', { name: 'Save game' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText(
-    'Game 3 (de_inferno 13–5) stops counting, with its statistics.',
+    'Game 3 (de_inferno 13-5) stops counting, with its statistics.',
   );
   await expect(dialog).toContainText(
     'The statistics received for 1 game without a confirmed score are discarded.',
@@ -314,9 +314,9 @@ test('visitors follow a series by its games and open the players’ statistics',
   await page.goto('/tournaments/summer-cup/dashboard/schedule');
 
   await expect(page.getByText('Games won so far')).toBeVisible();
-  await expect(page.getByText('de_ancient 13–9')).toBeVisible();
+  await expect(page.getByText('de_ancient 13-9')).toBeVisible();
   await page.locator('summary').filter({ hasText: 'Finished matches (1)' }).click();
-  await expect(page.getByText('de_nuke 13–7 · de_mirage 13–10')).toBeVisible();
+  await expect(page.getByText('de_nuke 13-7 · de_mirage 13-10')).toBeVisible();
   await page.getByRole('button', { name: 'Scoreboard' }).click();
   const scoreboard = page.getByRole('dialog', { name: 'Scoreboard: Alpha vs Bravo' });
   await expect(scoreboard.getByRole('row', { name: /Ann/ })).toContainText('93.7');
@@ -328,7 +328,7 @@ test('visitors follow a series by its games and open the players’ statistics',
   const row = page.getByRole('row', { name: /Ann/ });
   await expect(row).toContainText('Alpha');
   // Kills per death has no value without deaths.
-  await expect(row.getByRole('cell').nth(6)).toHaveText('—');
+  await expect(row.getByRole('cell').nth(6)).toHaveText('-');
 });
 
 test('the leaderboard sorts by a column, with averages that have no value last', async ({
@@ -371,8 +371,13 @@ test('standings show the rounds of a group’s games, also when they even out', 
   await page.goto('/tournaments/summer-cup/dashboard/standings');
 
   await expect(page.getByRole('columnheader', { name: 'Rounds' })).toBeVisible();
-  await expect(page.getByRole('row', { name: /Alpha/ })).toContainText('+9');
-  await expect(page.getByRole('row', { name: /Bravo/ }).getByRole('cell').nth(7)).toHaveText('0');
+  await expect(page.getByRole('row', { name: /Alpha/ })).toContainText('+9 (26:17)');
+  await expect(page.getByRole('row', { name: /Bravo/ }).getByRole('cell').nth(7)).toHaveText(
+    '0 (1:1)',
+  );
+  await expect(page.getByRole('row', { name: /Bravo/ }).getByRole('cell').nth(8)).toHaveText(
+    '0 (17:17)',
+  );
 });
 
 test('MatchZy is set up in the settings, and a match prepared for its server', async ({ page }) => {
@@ -388,6 +393,7 @@ test('MatchZy is set up in the settings, and a match prepared for its server', a
     problems: [],
     teams: [1, 2].map((slot) => ({
       label: slot === 1 ? 'Alpha' : 'Bravo',
+      missing_steam_id_players: slot === 1 ? [{ name: 'Ann', player_id: 99 }] : [],
       missing_steam_ids: slot === 1 ? ['Ann'] : [],
       name: slot === 1 ? 'Alpha' : 'Bravo',
       players: [{ name: `Player ${slot}`, player_id: slot, steam_id64: `7656119800000000${slot}` }],
@@ -551,7 +557,7 @@ test('a newly confirmed game keeps the pending pair and map until reviewed', asy
     ]),
   ];
   await refresh(page);
-  await expect(first.getByText('Saved score: de_nuke 8–13')).toBeVisible();
+  await expect(first.getByText('Saved score: de_nuke 8-13')).toBeVisible();
   await expect(first.getByLabel('Alpha score')).toHaveValue('13');
   await expect(first.getByLabel('Bravo score')).toHaveValue('0');
   await expect(first.getByLabel('Map')).toHaveValue('de_mirage');
@@ -596,7 +602,7 @@ test('a score typed during a save survives its confirmation and refetch', async 
     ]),
   ];
   saving.release();
-  await expect(page.getByText('Saved score: 3–1')).toBeVisible();
+  await expect(page.getByText('Saved score: 3-1')).toBeVisible();
   await expect(alpha).toHaveValue('5');
   expect(writes[0].body).toEqual({
     expected_revision: 4,
@@ -625,7 +631,7 @@ test('a score typed during a save survives its confirmation and refetch', async 
   await refresh(page);
   await expect(alpha).toHaveValue('2');
   await expect(page.getByLabel('Bravo score')).toHaveValue('4');
-  await expect(page.getByText('Saved score: 3–1')).toHaveCount(0);
+  await expect(page.getByText('Saved score: 3-1')).toHaveCount(0);
 });
 
 test('a group game refreshes both views and only its own server panel', async ({ page }) => {

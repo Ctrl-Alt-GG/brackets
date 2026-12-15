@@ -22,7 +22,11 @@ from tests.dummy_records import (
     DUMMY_TEAM3,
     DUMMY_TOURNAMENT,
 )
-from tests.integration_tests.api.shared import SUCCESS_RESPONSE, send_tournament_request
+from tests.integration_tests.api.shared import (
+    SUCCESS_RESPONSE,
+    send_auth_request,
+    send_tournament_request,
+)
 from tests.integration_tests.models import AuthContext
 from tests.integration_tests.sql import (
     assert_row_count_and_clear,
@@ -423,3 +427,110 @@ async def test_update_match_of_other_tournament(
             )
         )
         assert unchanged_match.stage_item_input1_score == DUMMY_MATCH1.stage_item_input1_score
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_match_changes_history_and_immediate_cache_invalidation(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+) -> None:
+    """Match corrections expose their audit trail and immediately invalidate cached details."""
+    async with (
+        inserted_stage(
+            DUMMY_STAGE1.model_copy(update={"tournament_id": auth_context.tournament.id})
+        ) as stage,
+        inserted_stage_item(
+            DUMMY_STAGE_ITEM1.model_copy(
+                update={"stage_id": stage.id, "ranking_id": auth_context.ranking.id}
+            )
+        ) as stage_item,
+        inserted_round(DUMMY_ROUND1.model_copy(update={"stage_item_id": stage_item.id})) as round_,
+        inserted_team(DUMMY_TEAM1, auth_context.tournament.id) as team1,
+        inserted_team(DUMMY_TEAM2, auth_context.tournament.id) as team2,
+        inserted_stage_item_input(
+            StageItemInputInsertable(
+                slot=1,
+                team_id=team1.id,
+                tournament_id=auth_context.tournament.id,
+                stage_item_id=stage_item.id,
+            )
+        ) as input1,
+        inserted_stage_item_input(
+            StageItemInputInsertable(
+                slot=2,
+                team_id=team2.id,
+                tournament_id=auth_context.tournament.id,
+                stage_item_id=stage_item.id,
+            )
+        ) as input2,
+        inserted_match(
+            DUMMY_MATCH1.model_copy(
+                update={
+                    "round_id": round_.id,
+                    "stage_item_input1_id": input1.id,
+                    "stage_item_input2_id": input2.id,
+                }
+            )
+        ) as match,
+    ):
+        # Prime the details cache.
+        before = await send_tournament_request(HTTPMethod.GET, "details", auth_context)
+        assert before["data"]["teams"][0]["name"] in {"Team 1", "Team 2"}
+
+        # Rename a team and verify details reflects it immediately without waiting for TTL.
+        renamed = await send_auth_request(
+            HTTPMethod.PUT,
+            f"teams/{team1.id}",
+            auth_context,
+            json={"name": "Renamed Squad", "members": []},
+        )
+        assert renamed["data"]["name"] == "Renamed Squad"
+        after_rename = await send_tournament_request(HTTPMethod.GET, "details", auth_context)
+        assert "Renamed Squad" in {team["name"] for team in after_rename["data"]["teams"]}
+
+        # Enter a score, then correct it with a reason, and read the change log.
+        assert (
+            await send_tournament_request(
+                HTTPMethod.PUT,
+                f"matches/{match.id}",
+                auth_context,
+                json={
+                    "score_only": True,
+                    "expected_revision": match.revision,
+                    "stage_item_input1_score": 13,
+                    "stage_item_input2_score": 8,
+                },
+            )
+            == SUCCESS_RESPONSE
+        )
+        assert (
+            await send_tournament_request(
+                HTTPMethod.PUT,
+                f"matches/{match.id}",
+                auth_context,
+                json={
+                    "score_only": True,
+                    "expected_revision": match.revision + 1,
+                    "stage_item_input1_score": 13,
+                    "stage_item_input2_score": 10,
+                    "reason": "Fixed scoreboard typo",
+                },
+            )
+            == SUCCESS_RESPONSE
+        )
+
+        # Details immediately shows the corrected score.
+        after_score = await send_tournament_request(HTTPMethod.GET, "details", auth_context)
+        live_match = after_score["data"]["stages"][0]["stage_items"][0]["rounds"][0]["matches"][0]
+        assert live_match["stage_item_input2_score"] == 10
+
+        changes = await send_tournament_request(
+            HTTPMethod.GET, f"matches/{match.id}/changes", auth_context
+        )
+        assert len(changes["data"]) == 2
+        latest = changes["data"][0]
+        assert latest["reason"] == "Fixed scoreboard typo"
+        assert latest["user_name"] == auth_context.user.name
+        assert latest["before_score1"] == 13
+        assert latest["before_score2"] == 8
+        assert latest["after_score1"] == 13
+        assert latest["after_score2"] == 10

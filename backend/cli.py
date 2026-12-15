@@ -10,14 +10,12 @@ from pathlib import Path
 from typing import Any
 
 import click
-from heliclockter import datetime_utc
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bracket.app import app
 from bracket.config import config
 from bracket.database import engine, session_scope
 from bracket.models.db.user import UserInsertable
-from bracket.models.enums import UserAccountType
 from bracket.sql.organizers import sql_make_owner
 from bracket.sql.tournaments import get_tournaments_by_name_or_id, lock_tournament
 from bracket.sql.users import (
@@ -28,6 +26,7 @@ from bracket.sql.users import (
 )
 from bracket.utils.rate_limit import get_account_lockout_key, reset_account_failures
 from bracket.utils.security import hash_password, normalize_email, validate_password_strength
+from bracket.utils.types import utc_now
 
 OPENAPI_JSON_PATH = "openapi/openapi.json"
 
@@ -89,7 +88,7 @@ def hash_password_cmd() -> None:
     if config.admin_password is None:
         logger.error("No admin password is given")
     else:
-        hashed_pwd = hash_password(config.admin_password)
+        hashed_pwd = hash_password(config.admin_password.get_secret_value())
         logger.info("Hashed password:")
         logger.info(hashed_pwd)
 
@@ -140,8 +139,7 @@ async def register_user(session: AsyncSession, email: str, password: str, name: 
         email=email,
         password_hash=hash_password(checked_password(password, email, name)),
         name=name,
-        created=datetime_utc.now(),
-        account_type=UserAccountType.REGULAR,
+        created=utc_now(),
     )
     if await check_whether_email_is_in_use(session, email):
         logger.error("Email address already in use")

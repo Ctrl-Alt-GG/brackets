@@ -1,6 +1,6 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
-from enum import auto
+from enum import StrEnum
 
 import asyncpg  # type: ignore[import-untyped]
 from fastapi import HTTPException
@@ -8,35 +8,35 @@ from sqlalchemy.exc import IntegrityError
 from starlette import status
 
 from bracket.utils.i18n import gettext, gettext_noop
-from bracket.utils.types import EnumAutoStr
 
 
-class UniqueIndex(EnumAutoStr):
-    ix_tournaments_dashboard_endpoint_lower = auto()
-    ix_users_email = auto()
-    ix_users_email_lower = auto()
-    stage_item_inputs_stage_item_id_team_id_key = auto()
-    stage_item_inputs_stage_item_id_winner_from_stage_item_id_w_key = auto()
-    tournament_organizers_pkey = auto()
-    uq_tournament_organizers_owner = auto()
-    tournament_players_pkey = auto()
-    tournament_teams_pkey = auto()
-    uq_stage_item_inputs_slot = auto()
-    uq_players_steam_id64 = auto()
+class UniqueIndex(StrEnum):
+    ix_tournaments_dashboard_endpoint_lower = "ix_tournaments_dashboard_endpoint_lower"
+    ix_users_email_lower = "ix_users_email_lower"
+    stage_item_inputs_stage_item_id_team_id_key = "stage_item_inputs_stage_item_id_team_id_key"
+    stage_item_inputs_stage_item_id_winner_from_stage_item_id_w_key = (
+        "stage_item_inputs_stage_item_id_winner_from_stage_item_id_w_key"
+    )
+    tournament_organizers_pkey = "tournament_organizers_pkey"
+    uq_tournament_organizers_owner = "uq_tournament_organizers_owner"
+    tournament_players_pkey = "tournament_players_pkey"
+    tournament_teams_pkey = "tournament_teams_pkey"
+    uq_stage_item_inputs_slot = "uq_stage_item_inputs_slot"
+    uq_players_steam_id64 = "uq_players_steam_id64"
 
 
-class ForeignKey(EnumAutoStr):
-    matches_stage_item_input1_id_fkey = auto()
-    matches_stage_item_input2_id_fkey = auto()
-    stage_item_inputs_team_id_fkey = auto()
-    tournament_teams_team_id_fkey = auto()
+class ForeignKey(StrEnum):
+    matches_stage_item_input1_id_fkey = "matches_stage_item_input1_id_fkey"
+    matches_stage_item_input2_id_fkey = "matches_stage_item_input2_id_fkey"
+    stage_item_inputs_team_id_fkey = "stage_item_inputs_team_id_fkey"
+    tournament_players_player_id_fkey = "tournament_players_player_id_fkey"
+    tournament_teams_team_id_fkey = "tournament_teams_team_id_fkey"
 
 
 unique_index_violation_error_lookup = {
     UniqueIndex.ix_tournaments_dashboard_endpoint_lower: gettext_noop(
         "This Details link is already taken"
     ),
-    UniqueIndex.ix_users_email: gettext_noop("This email is already taken"),
     UniqueIndex.ix_users_email_lower: gettext_noop("This email is already taken"),
     # Both are unique per stage item: a team, or a place of an earlier stage item, takes one of
     # its slots at most.
@@ -76,6 +76,9 @@ foreign_key_violation_error_lookup = {
     ForeignKey.stage_item_inputs_team_id_fkey: (
         gettext_noop("This team still has a slot in a stage. Open that slot in Stages first.")
     ),
+    ForeignKey.tournament_players_player_id_fkey: gettext_noop(
+        "This player is in a tournament lineup and cannot be deleted."
+    ),
     ForeignKey.tournament_teams_team_id_fkey: gettext_noop(
         "This team takes part in a tournament. Remove it from the tournament first."
     ),
@@ -114,7 +117,7 @@ def check_unique_constraint_violation(expected_violations: set[UniqueIndex]) -> 
             raise
 
         constraint_name = error.as_dict()["constraint_name"]
-        if constraint_name not in UniqueIndex.values():
+        if constraint_name not in UniqueIndex:
             raise
         constraint = UniqueIndex(constraint_name)
 
@@ -140,7 +143,7 @@ def check_foreign_key_violation(expected_violations: set[ForeignKey]) -> Iterato
             raise
 
         constraint_name = error.as_dict()["constraint_name"]
-        if constraint_name not in ForeignKey.values():
+        if constraint_name not in ForeignKey:
             raise
         constraint = ForeignKey(constraint_name)
 

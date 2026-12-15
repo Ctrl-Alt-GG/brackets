@@ -3,18 +3,15 @@ name = "bracket-backend"
 version = "0.0.1"
 requires-python = ">=3.12"
 dependencies = [
-    "aiofiles==25.1.0",
     "alembic==1.20.1",
-    "async-lru==2.4.0",
     "asyncpg==0.32.0",
+    "cashews==7.6.0",
     "click==8.5.1",
     "email-validator==2.3.0",
     "fastapi==0.162.5",
-    "heliclockter==3.0.1",
     "limits==5.8.0",
     "networkx==3.7",
     "pillow==13.0.0",
-    "polib==1.2.0",
     "pwdlib[argon2,bcrypt]==0.3.1",
     "pydantic==2.14.3",
     "pydantic-settings==2.16.2",
@@ -23,9 +20,8 @@ dependencies = [
     "redis==8.1.0",
     "secure==2.0.1",
     "sqlalchemy[asyncio]==2.1.8",
-    "starlette==1.10.0",
     "uvicorn==0.54.0",
-    "zxcvbn==4.5.0",
+    "zxcvbn-rs-py==0.3.0",
 ]
 
 [tool.pytest.ini_options]
@@ -37,31 +33,25 @@ asyncio_mode = 'auto'
 filterwarnings = [
     'error',
     'ignore:The SelectBase.c and SelectBase.columns attributes are deprecated.*:DeprecationWarning',
-    'ignore:pkg_resources is deprecated as an API.*:DeprecationWarning',
-    'ignore:Deprecated call to `pkg_resources.declare_namespace(.*)`.*:DeprecationWarning',
     'ignore:.*:pytest.PytestDeprecationWarning',
     'ignore:.*pytest-asyncio detected an unclosed event loop.*:DeprecationWarning',
     'ignore:.*The event_loop fixture provided by pytest-asyncio has been redefined.*:DeprecationWarning',
     'ignore:.*Please use `import python_multipart` instead.*:PendingDeprecationWarning',
+    'ignore:Call to deprecated close.*:DeprecationWarning:cashews.backends.redis.backend',
 ]
 
 [dependency-groups]
 dev = [
     "aiohttp==3.14.5",
+    "babel==2.19.0",
     "mypy==2.4.1",
     "pluggy==1.7.0",
-    "pylint==4.1.3",
-    "pyrefly==1.4.1",
     "pytest-asyncio==1.5.0",
     "pytest-cov==7.1.0",
     "pytest-xdist==3.8.0",
     "pytest==9.2.0",
     "ruff==0.17.5",
-    "types-aiofiles==25.1.0.20261107",
     "types-networkx==3.6.1.20261108",
-    "types-polib==1.2.0.20260518",
-    "types-zxcvbn==4.5.0.20260518",
-    "vulture==2.16",
 ]
 
 [tool.mypy]
@@ -95,40 +85,6 @@ init_forbid_extra = true
 init_typed = true
 warn_required_dynamic_aliases = true
 warn_untyped_fields = true
-
-[tool.pylint.'MESSAGES CONTROL']
-disable = [
-    'broad-except',
-    'broad-exception-raised',
-    'consider-iterating-dictionary',
-    'contextmanager-generator-missing-cleanup',  # Gives false positives.
-    'dangerous-default-value',
-    'duplicate-code',
-    'fixme',
-    'not-callable',
-    'import-outside-toplevel',
-    'invalid-name',
-    'logging-fstring-interpolation',
-    'missing-docstring',
-    'no-name-in-module', # Gives false positives.
-    'protected-access',
-    'too-few-public-methods',
-    'too-many-arguments',
-    'too-many-locals',
-    'too-many-nested-blocks',
-    'too-many-positional-arguments',
-    'unspecified-encoding',
-    'unused-argument',  # Gives false positives.
-    'wrong-import-position',
-    'unused-import',  # Ruff checks this
-]
-
-[tool.bandit]
-skips = [
-    'B101',
-    'B106',
-    'B108'
-]
 
 [tool.ruff]
 line-length = 100
@@ -169,17 +125,3 @@ ignore = ["FIX002", "TD002", "TD003", "TC001", "TC002", "TC003", "ISC001"]
 [tool.ruff.lint.per-file-ignores]
 "alembic/**" = ["TID251"]
 "tests/integration_tests/index_lookup_test.py" = ["TID251"]
-
-[tool.vulture]
-min_confidence = 0
-paths = ["."]
-exclude = [".venv"]
-ignore_decorators = ["@pytest.*", "@*router*", "@app.*", "@*validator*", "@cli.command*"]
-ignore_names = [
-    "_generate_next_value_",
-    "downgrade",
-    "startup_and_shutdown_uvicorn_server",
-    "todo*",
-    "upgrade",
-]
-sort_by_size = true

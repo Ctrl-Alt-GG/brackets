@@ -16,14 +16,14 @@ import { organizerT } from './organizer-locales';
 type ImpactProblem = OpenApi.ImpactProblem;
 
 function teams(names: Array<string | null>, t: TFunction<'organizer'>) {
-  return names.map((name) => name ?? t('impact.undecided')).join(' – ');
+  return names.map((name) => name ?? t('impact.undecided')).join(' - ');
 }
 
 /** The consequences of a change, one per line. */
 export function describeImpact(impact: OpenApi.CorrectionImpact, t: TFunction<'organizer'>) {
   const lines: string[] = [];
   for (const game of impact.voided_games) {
-    const score = [game.map_name, `${game.score1}–${game.score2}`].filter(Boolean).join(' ');
+    const score = [game.map_name, `${game.score1}-${game.score2}`].filter(Boolean).join(' ');
     lines.push(
       t(game.has_stats ? 'impact.voidedGameWithStatistics' : 'impact.voidedGame', {
         number: game.game_number,
@@ -45,7 +45,7 @@ export function describeImpact(impact: OpenApi.CorrectionImpact, t: TFunction<'o
       }),
       match.played
         ? t('impact.matchResult', {
-            score: `${match.stage_item_input1_score}–${match.stage_item_input2_score}`,
+            score: `${match.stage_item_input1_score}-${match.stage_item_input2_score}`,
           })
         : null,
       match.games > 0 ? t('impact.matchGames', { count: match.games }) : null,

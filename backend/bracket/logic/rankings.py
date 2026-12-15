@@ -4,9 +4,9 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
+from bracket.logic.limits import Limit, check_limit
 from bracket.logic.ranking.calculation import recalculate_ranking_for_stage_item
 from bracket.logic.ranking.elimination import update_inputs_in_complete_elimination_stage_item
-from bracket.logic.subscriptions import Limit, check_requirement
 from bracket.logic.tournament_graph import TournamentGraph
 from bracket.models.db.ranking import RankingBody, RankingCreateBody
 from bracket.models.db.user import UserPublic
@@ -27,8 +27,9 @@ async def create_ranking(
     session: AsyncSession, tournament_id: TournamentId, body: RankingCreateBody, user: UserPublic
 ) -> None:
     """Add a ranking after the tournament's others."""
+    del user
     existing_rankings = await get_all_rankings_in_tournament(session, tournament_id)
-    check_requirement(Limit.RANKINGS, len(existing_rankings), user)
+    check_limit(Limit.RANKINGS, len(existing_rankings))
 
     position = max((ranking.position for ranking in existing_rankings), default=-1) + 1
     await sql_create_ranking(session, tournament_id, body, position)

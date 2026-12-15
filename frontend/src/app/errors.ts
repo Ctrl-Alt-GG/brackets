@@ -1,4 +1,3 @@
-import { isAxiosError } from 'axios';
 import { getI18n } from 'react-i18next';
 
 /** A change the organizer decided against, when asked to review it: nothing went wrong. */
@@ -9,10 +8,56 @@ type ProblemDetail = { code: string; message: string };
 
 type ErrorBody = { detail?: string | ProblemDetail | Array<{ loc: string[]; msg: string }> };
 
+/** Structured HTTP or timeout error thrown by the Fetch API client. */
+export class ApiError extends Error {
+  readonly code: 'http' | 'timeout';
+  readonly data: unknown;
+  readonly headers: Headers | undefined;
+  readonly status: number | undefined;
+
+  constructor({
+    code = 'http',
+    data,
+    headers,
+    message,
+    status,
+  }: {
+    code?: 'http' | 'timeout';
+    data?: unknown;
+    headers?: Headers;
+    message?: string;
+    status?: number;
+  }) {
+    super(
+      message ??
+        (code === 'timeout'
+          ? 'Request timed out'
+          : status != null
+            ? `Request failed with status code ${status}`
+            : 'Request failed'),
+    );
+    this.name = 'ApiError';
+    this.code = code;
+    this.data = data;
+    this.headers = headers;
+    this.status = status;
+  }
+}
+
+export function getResponseStatus(error: unknown): number | undefined {
+  return error instanceof ApiError ? error.status : undefined;
+}
+
+function errorBody(error: unknown): ErrorBody | null {
+  if (error instanceof ApiError && error.data != null && typeof error.data === 'object') {
+    return error.data as ErrorBody;
+  }
+  return null;
+}
+
 /** The problem a request was refused with, when the API gave one with a code. */
 export function getProblem<T extends ProblemDetail = ProblemDetail>(error: unknown): T | null {
-  if (!isAxiosError<ErrorBody>(error)) return null;
-  const detail = error.response?.data?.detail;
+  const detail = errorBody(error)?.detail;
   return detail != null && typeof detail === 'object' && !Array.isArray(detail) && 'code' in detail
     ? (detail as T)
     : null;
@@ -24,20 +69,24 @@ export function getProblem<T extends ProblemDetail = ProblemDetail>(error: unkno
  */
 export function getErrorMessage(error: unknown) {
   const { t } = getI18n();
-  if (!isAxiosError<ErrorBody>(error)) {
+
+  if (error instanceof DOMException && error.name === 'TimeoutError') {
+    return t('errors.timeout');
+  }
+
+  if (!(error instanceof ApiError)) {
     return error instanceof Error && error.message ? error.message : t('errors.requestFailed');
   }
 
-  const response = error.response;
   // Rate limits say how long to wait; the message follows that, whatever the answer's text.
-  if (response?.status === 429) {
-    const seconds = Number(response.headers?.['retry-after']);
+  if (error.status === 429) {
+    const seconds = Number(error.headers?.get('retry-after'));
     return Number.isFinite(seconds) && seconds > 0
       ? t('errors.tooManyAttemptsIn', { count: Math.ceil(seconds / 60) })
       : t('errors.tooManyAttempts');
   }
 
-  const detail = response?.data?.detail;
+  const detail = errorBody(error)?.detail;
   if (Array.isArray(detail) && detail.length > 0) {
     // "Value error, " is how the API prefixes the message of its own checks.
     return detail[0].msg.replace(/^Value error, /, '');
@@ -47,10 +96,9 @@ export function getErrorMessage(error: unknown) {
   if (problem?.message) return problem.message;
 
   // A change can still have been saved when its answer didn't arrive in time.
-  if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+  if (error.code === 'timeout') {
     return t('errors.timeout');
   }
 
-  // Axios's own message, such as "Network Error", is in English.
   return t('errors.requestFailed');
 }

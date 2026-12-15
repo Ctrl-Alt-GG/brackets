@@ -985,6 +985,159 @@
         "title": "MatchGameBody",
         "type": "object"
       },
+      "MatchResultChangeRecord": {
+        "description": "An audit entry recording a change to a match's official result.",
+        "properties": {
+          "after_map_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Map Name"
+          },
+          "after_score1": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Score1"
+          },
+          "after_score2": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Score2"
+          },
+          "before_map_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Map Name"
+          },
+          "before_score1": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Score1"
+          },
+          "before_score2": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Score2"
+          },
+          "change": {
+            "$ref": "#/components/schemas/ResultChange"
+          },
+          "created": {
+            "format": "date-time",
+            "title": "Created",
+            "type": "string"
+          },
+          "game_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "match_id": {
+            "title": "Match Id",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          }
+        },
+        "required": [
+          "id",
+          "match_id",
+          "game_number",
+          "change",
+          "reason",
+          "user_name",
+          "created",
+          "before_score1",
+          "before_score2",
+          "before_map_name",
+          "after_score1",
+          "after_score2",
+          "after_map_name"
+        ],
+        "title": "MatchResultChangeRecord",
+        "type": "object"
+      },
+      "MatchResultChangesResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/MatchResultChangeRecord"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "MatchResultChangesResponse",
+        "type": "object"
+      },
       "MatchScoreboard": {
         "description": "The confirmed games of a published match, with the statistics of those that have any.",
         "properties": {
@@ -1664,6 +1817,25 @@
         "title": "MatchZyConfirmBody",
         "type": "object"
       },
+      "MatchZyMissingPlayer": {
+        "description": "A player in a team's lineup who does not have a SteamID yet.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "name"
+        ],
+        "title": "MatchZyMissingPlayer",
+        "type": "object"
+      },
       "MatchZyPlayer": {
         "description": "A player as a config lists them.",
         "properties": {
@@ -2055,6 +2227,13 @@
             "title": "Label",
             "type": "string"
           },
+          "missing_steam_id_players": {
+            "items": {
+              "$ref": "#/components/schemas/MatchZyMissingPlayer"
+            },
+            "title": "Missing Steam Id Players",
+            "type": "array"
+          },
           "missing_steam_ids": {
             "items": {
               "type": "string"
@@ -2096,6 +2275,7 @@
           "label",
           "players",
           "missing_steam_ids",
+          "missing_steam_id_players",
           "reserves"
         ],
         "title": "MatchZyTeam",
@@ -2704,6 +2884,20 @@
         ],
         "title": "ReadinessIssue",
         "type": "object"
+      },
+      "ResultChange": {
+        "description": "What a change to a match's official result did, as its correction history records it.",
+        "enum": [
+          "GAME_SAVED",
+          "GAME_RETRACTED",
+          "GAME_VOIDED",
+          "RESULT_RECORDED",
+          "WALKOVER_AWARDED",
+          "RESULT_RETRACTED",
+          "RESULT_VOIDED"
+        ],
+        "title": "ResultChange",
+        "type": "string"
       },
       "ResultConflictResponse": {
         "description": "The match changed since the edit, or the edit has consequences to agree to first.",
@@ -4096,6 +4290,43 @@
         "title": "SuccessResponse",
         "type": "object"
       },
+      "SwissPairSwapBody": {
+        "description": "Swap two teams between two matches in a draft Swiss round.",
+        "properties": {
+          "match1_id": {
+            "title": "Match1 Id",
+            "type": "integer"
+          },
+          "match2_id": {
+            "title": "Match2 Id",
+            "type": "integer"
+          },
+          "slot1": {
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Slot1",
+            "type": "integer"
+          },
+          "slot2": {
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Slot2",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "match1_id",
+          "slot1",
+          "match2_id",
+          "slot2"
+        ],
+        "title": "SwissPairSwapBody",
+        "type": "object"
+      },
       "TeamBody": {
         "properties": {
           "members": {
@@ -5126,13 +5357,6 @@
         "title": "TournamentsResponse",
         "type": "object"
       },
-      "UserAccountType": {
-        "enum": [
-          "REGULAR"
-        ],
-        "title": "UserAccountType",
-        "type": "string"
-      },
       "UserPasswordToUpdate": {
         "properties": {
           "current_password": {
@@ -5155,9 +5379,6 @@
       },
       "UserPublic": {
         "properties": {
-          "account_type": {
-            "$ref": "#/components/schemas/UserAccountType"
-          },
           "created": {
             "format": "date-time",
             "title": "Created",
@@ -5181,7 +5402,6 @@
           "email",
           "name",
           "created",
-          "account_type",
           "id"
         ],
         "title": "UserPublic",
@@ -5560,7 +5780,7 @@
     },
     "/api/players/{player_id}": {
       "delete": {
-        "description": "Delete the player, who leaves their teams and the lineups of every tournament.",
+        "description": "Delete a player who is not in any tournament's lineup (open or archived).",
         "operationId": "delete_player_api_players__player_id__delete",
         "parameters": [
           {
@@ -5609,7 +5829,7 @@
         ]
       },
       "put": {
-        "description": "Rename the player, or change their SteamID. Left out, the SteamID stays: an organizer who\ndoesn't see it can still replace it.",
+        "description": "Rename the player, or change their SteamID. Requires organizing all open tournaments the player\nplays in. Left out, the SteamID stays as it is.",
         "operationId": "update_player_api_players__player_id__put",
         "parameters": [
           {
@@ -5846,7 +6066,7 @@
         ]
       },
       "put": {
-        "description": "Rename the team and replace its roster. The lineups of its open tournaments follow the roster,\nand their schedules make room for what the new players play elsewhere.",
+        "description": "Rename the team and replace its roster. Requires organizing all open tournaments the team plays\nin. The lineups of its open tournaments follow the roster, and their schedules make room for\nwhat the new players play elsewhere.",
         "operationId": "update_team_api_teams__team_id__put",
         "parameters": [
           {
@@ -6948,6 +7168,66 @@
         ]
       }
     },
+    "/api/tournaments/{tournament_id}/matches/{match_id}/changes": {
+      "get": {
+        "description": "The correction history recorded for this match, newest entry first.",
+        "operationId": "get_match_changes_api_tournaments__tournament_id__matches__match_id__changes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "title": "Match Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchResultChangesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Match Changes",
+        "tags": [
+          "Matches"
+        ]
+      }
+    },
     "/api/tournaments/{tournament_id}/matches/{match_id}/games/{game_number}": {
       "delete": {
         "description": "Take back the last confirmed game, with the series result it decided.",
@@ -7005,6 +7285,24 @@
                 }
               ],
               "title": "Acknowledged Impact"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
             }
           }
         ],
@@ -7634,7 +7932,7 @@
     },
     "/api/tournaments/{tournament_id}/matches/{match_id}/scoreboard": {
       "get": {
-        "description": "The players' statistics of every confirmed game of a published match. Many visitors share one\ncomputation of it, until a score, statistics or a round's publication changes.",
+        "description": "The players' statistics of every confirmed game of a published match. Many visitors share one\ncomputation across workers, invalidated immediately when scores, stats, or names change.",
         "operationId": "get_match_scoreboard_api_tournaments__tournament_id__matches__match_id__scoreboard_get",
         "parameters": [
           {
@@ -8423,7 +8721,7 @@
     },
     "/api/tournaments/{tournament_id}/player_stats": {
       "get": {
-        "description": "Every player's totals over the tournament's published games with statistics. Shared by many\nvisitors like the scoreboards.",
+        "description": "Every player's totals over the tournament's published games with statistics. Shared across\nworkers like the scoreboards.",
         "operationId": "get_player_stats_api_tournaments__tournament_id__player_stats_get",
         "parameters": [
           {
@@ -9060,6 +9358,76 @@
           }
         ],
         "summary": "Regenerate Round",
+        "tags": [
+          "Rounds"
+        ]
+      }
+    },
+    "/api/tournaments/{tournament_id}/rounds/{round_id}/swap": {
+      "post": {
+        "description": "Swap two teams between matches in a draft Swiss round in one transaction.",
+        "operationId": "swap_round_teams_api_tournaments__tournament_id__rounds__round_id__swap_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwissPairSwapBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Swap Round Teams",
         "tags": [
           "Rounds"
         ]

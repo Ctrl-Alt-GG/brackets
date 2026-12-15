@@ -4,32 +4,27 @@ The closed sets of values that the ORM mappings, the API models and the applicat
 This module imports none of them, so each can depend on it.
 """
 
-from enum import StrEnum, auto
+from enum import StrEnum
 
 from bracket.utils.i18n import gettext, gettext_noop
-from bracket.utils.types import EnumAutoStr
 
 
-class UserAccountType(EnumAutoStr):
-    REGULAR = auto()
-
-
-class TournamentRole(EnumAutoStr):
+class TournamentRole(StrEnum):
     """How someone runs a tournament: its owner, or an organizer the owner added."""
 
-    OWNER = auto()
-    COLLABORATOR = auto()
+    OWNER = "OWNER"
+    COLLABORATOR = "COLLABORATOR"
 
 
-class TournamentStatus(EnumAutoStr):
-    OPEN = auto()
-    ARCHIVED = auto()
+class TournamentStatus(StrEnum):
+    OPEN = "OPEN"
+    ARCHIVED = "ARCHIVED"
 
 
-class StageType(EnumAutoStr):
-    ROUND_ROBIN = auto()
-    SINGLE_ELIMINATION = auto()
-    SWISS = auto()
+class StageType(StrEnum):
+    ROUND_ROBIN = "ROUND_ROBIN"
+    SINGLE_ELIMINATION = "SINGLE_ELIMINATION"
+    SWISS = "SWISS"
 
     @property
     def display_label(self) -> str:
@@ -59,30 +54,30 @@ STAGE_TYPE_LABELS = {
 }
 
 
-class ScoringMode(EnumAutoStr):
+class ScoringMode(StrEnum):
     """
     What organizers enter for a stage item's matches. With `DIRECT`, a match's score, in whatever
     unit the event counts. With `PER_GAME`, the final score of each game of a series, from which
     the series result follows in games won.
     """
 
-    DIRECT = auto()
-    PER_GAME = auto()
+    DIRECT = "DIRECT"
+    PER_GAME = "PER_GAME"
 
 
-class ResultChange(EnumAutoStr):
+class ResultChange(StrEnum):
     """What a change to a match's official result did, as its correction history records it."""
 
     # A game was confirmed, or its score corrected.
-    GAME_SAVED = auto()
-    GAME_RETRACTED = auto()
+    GAME_SAVED = "GAME_SAVED"
+    GAME_RETRACTED = "GAME_RETRACTED"
     # A game stopped counting: the series was decided before it, awarded, or reset.
-    GAME_VOIDED = auto()
-    RESULT_RECORDED = auto()
-    WALKOVER_AWARDED = auto()
-    RESULT_RETRACTED = auto()
+    GAME_VOIDED = "GAME_VOIDED"
+    RESULT_RECORDED = "RESULT_RECORDED"
+    WALKOVER_AWARDED = "WALKOVER_AWARDED"
+    RESULT_RETRACTED = "RESULT_RETRACTED"
     # A result was discarded because its match got other competitors.
-    RESULT_VOIDED = auto()
+    RESULT_VOIDED = "RESULT_VOIDED"
 
 
 class VetoFirst(StrEnum):
@@ -102,12 +97,12 @@ class SideType(StrEnum):
     RANDOM = "random"
 
 
-class RunRetirement(EnumAutoStr):
+class RunRetirement(StrEnum):
     """Why an issued MatchZy config stopped being the match's current one."""
 
-    REPLACED = auto()
+    REPLACED = "REPLACED"
     # The match got other competitors, its result was awarded, or its stage was left.
-    INVALIDATED = auto()
+    INVALIDATED = "INVALIDATED"
 
 
 # The counters of a player's statistics in a MatchZy export, by the names of its columns.

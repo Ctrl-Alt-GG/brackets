@@ -15,7 +15,7 @@ from bracket.models.db.team import Team, TeamBody
 from bracket.routes.access import AuthenticatedUser
 from bracket.routes.models import SingleTeamResponse, SuccessResponse, TeamsResponse
 from bracket.routes.resources import team_dependency
-from bracket.sql.teams import get_teams_with_members, sql_update_team_logo
+from bracket.sql.teams import get_teams_with_members
 from bracket.utils.id_types import TeamId
 from bracket.utils.uploads import (
     UploadFolder,
@@ -47,8 +47,9 @@ async def update_team(
     session: DbSession, team_id: TeamId, body: TeamBody, user: AuthenticatedUser
 ) -> SingleTeamResponse:
     """
-    Rename the team and replace its roster. The lineups of its open tournaments follow the roster,
-    and their schedules make room for what the new players play elsewhere.
+    Rename the team and replace its roster. Requires organizing all open tournaments the team plays
+    in. The lineups of its open tournaments follow the roster, and their schedules make room for
+    what the new players play elsewhere.
     """
     return SingleTeamResponse(data=await team_logic.update_team(session, team_id, body, user))
 
@@ -58,28 +59,30 @@ async def delete_team(
     session: DbSession, background_tasks: BackgroundTasks, _: AuthenticatedUser, team: LoadedTeam
 ) -> SuccessResponse:
     """Delete a team that takes part in no tournament."""
-    await team_logic.delete_team(session, team.id)
+    logo_path = await team_logic.delete_team(session, team.id)
     # Background tasks run after the response, so the deletion is committed by then.
-    background_tasks.add_task(remove_existing_upload, UploadFolder.TEAM_LOGOS, team.logo_path)
+    background_tasks.add_task(remove_existing_upload, UploadFolder.TEAM_LOGOS, logo_path)
     return SuccessResponse()
 
 
 @router.post("/teams/{team_id}/logo", response_model=SingleTeamResponse)
 async def update_team_logo(
     session: DbSession,
+    team_id: TeamId,
     background_tasks: BackgroundTasks,
-    _: AuthenticatedUser,
-    team: LoadedTeam,
+    user: AuthenticatedUser,
     file: UploadFile | None = None,
 ) -> SingleTeamResponse:
     upload = (
         await store_validated_image_upload(file, UploadFolder.TEAM_LOGOS, session) if file else None
     )
-    await sql_update_team_logo(session, team.id, upload.filename if upload else None)
+    updated, previous_logo = await team_logic.update_team_logo(
+        session, team_id, upload.filename if upload else None, user
+    )
     # Background tasks run after the response, so the new logo is committed by then. When the
     # transaction fails, there is no response and the previous logo stays.
-    background_tasks.add_task(remove_existing_upload, UploadFolder.TEAM_LOGOS, team.logo_path)
-    return SingleTeamResponse(data=await team_logic.get_team_with_members(session, team.id))
+    background_tasks.add_task(remove_existing_upload, UploadFolder.TEAM_LOGOS, previous_logo)
+    return SingleTeamResponse(data=updated)
 
 
 @router.get("/teams/{team_id}/logo")

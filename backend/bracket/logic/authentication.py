@@ -3,14 +3,14 @@
 import hashlib
 import hmac
 from dataclasses import dataclass
+from datetime import timedelta
 from functools import cache
 from typing import Annotated, Literal
 from uuid import uuid4
 
 import jwt
 from fastapi import Request, Response
-from heliclockter import datetime_utc, timedelta
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bracket.config import Environment, config, environment
@@ -23,7 +23,7 @@ from bracket.sql.users import (
 )
 from bracket.utils.id_types import UserId
 from bracket.utils.security import hash_password, normalize_email, verify_password_in_thread
-from bracket.utils.types import assert_some
+from bracket.utils.types import UtcDatetime, assert_some, utc_now
 
 ALGORITHM = "HS256"
 
@@ -59,7 +59,7 @@ class SessionClaims(BaseModel):
     session_id: Annotated[str, Field(alias="sid", min_length=1, max_length=64)]
     # Changes with the password, so that changing it ends the account's other sessions.
     auth_hash: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-    expires: Annotated[AwareDatetime, Field(alias="exp")]
+    expires: Annotated[UtcDatetime, Field(alias="exp")]
     type: Literal["access"]
 
 
@@ -77,7 +77,9 @@ def get_auth_hash(password_hash: str) -> str:
     Changes with the user's password. Tokens carry it, so changing the password signs out every
     other session.
     """
-    return hmac.new(config.jwt_secret.encode(), password_hash.encode(), hashlib.sha256).hexdigest()
+    return hmac.new(
+        config.jwt_secret.get_secret_value().encode(), password_hash.encode(), hashlib.sha256
+    ).hexdigest()
 
 
 async def authenticate_user(session: AsyncSession, email: str, password: str) -> UserInDB | None:
@@ -101,7 +103,7 @@ async def authenticate_user(session: AsyncSession, email: str, password: str) ->
 
 
 def create_access_token(user_id: UserId, password_hash: str, session_id: str) -> str:
-    issued_at = datetime_utc.now()
+    issued_at = utc_now()
     return jwt.encode(
         {
             "sub": str(user_id),
@@ -114,7 +116,7 @@ def create_access_token(user_id: UserId, password_hash: str, session_id: str) ->
             "auth_hash": get_auth_hash(password_hash),
             "sid": session_id,
         },
-        config.jwt_secret,
+        config.jwt_secret.get_secret_value(),
         algorithm=ALGORITHM,
     )
 
@@ -125,7 +127,7 @@ def decode_token(token: str) -> SessionClaims | None:
         return SessionClaims.model_validate(
             jwt.decode(
                 token,
-                config.jwt_secret,
+                config.jwt_secret.get_secret_value(),
                 algorithms=[ALGORITHM],
                 audience=config.jwt_audience,
                 issuer=assert_some(config.jwt_issuer),
@@ -205,7 +207,7 @@ async def get_session_user(
         return None
 
     lifetime = config.access_token_expire_minutes * 60
-    remaining = (claims.expires - datetime_utc.now()).total_seconds()
+    remaining = (claims.expires - utc_now()).total_seconds()
     if response is not None and credentials.from_cookie and remaining < lifetime / 2:
         issue_token(response, user.id, user.name, user.password_hash, session_id=claims.session_id)
 
@@ -223,7 +225,7 @@ async def end_session(
     if claims is not None:
         # A session's cookie is renewed while it is used, so a copy of it can hold a token that
         # lasts longer than the one presented here. No token issued until now outlives this.
-        last_expiry = datetime_utc.now() + timedelta(minutes=config.access_token_expire_minutes)
+        last_expiry = utc_now() + timedelta(minutes=config.access_token_expire_minutes)
         await revoke_session(session, claims.session_id, last_expiry)
 
     response.delete_cookie(

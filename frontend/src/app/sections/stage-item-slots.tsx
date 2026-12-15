@@ -1,10 +1,15 @@
 import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import * as OpenApi from '../../openapi';
 import { updateStageItemInputApiTournamentsTournamentIdStageItemsStageItemIdInputsStageItemInputIdPutMutation } from '../../openapi/@tanstack/react-query.gen';
+import { confirm } from '../confirm';
+import { getErrorMessage } from '../errors';
 import { isBracket, isEmptySlot, stageItemName } from '../matches';
 import { useOrganizerTranslation } from '../organizer-locales';
+import { queryClient } from '../query-client';
 import { Disclosure } from '../ui';
 
 type StageItemInput =
@@ -46,6 +51,15 @@ function slotBody(value: string): SlotBody {
   return { team_id: null, winner_from_stage_item_id: null, winner_position: null };
 }
 
+function shuffled<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[swapIndex]] = [copy[swapIndex], copy[index]];
+  }
+  return copy;
+}
+
 export function StageItemSlots({
   nextStageEntries,
   options,
@@ -62,9 +76,77 @@ export function StageItemSlots({
   tournamentId: number;
 }) {
   const { t } = useOrganizerTranslation();
+  const [seeding, setSeeding] = useState(false);
   const filled = stageItem.inputs.filter((input) => !isEmptySlot(input)).length;
+  const openSlots = stageItem.inputs.filter(isEmptySlot);
+  const availableOptions = options.filter((option) => !option.already_taken);
+  const allItemOptionValues = new Set(stageItem.inputs.map(slotValue));
+  const shuffleCandidates = options.filter(
+    (option) => !option.already_taken || allItemOptionValues.has(optionValue(option)),
+  );
+
+  const assignBatch = async (assignments: Array<{ inputId: number; body: SlotBody }>) => {
+    if (assignments.length === 0) {
+      toast.info(t('slots.nothingToFill'));
+      return;
+    }
+    setSeeding(true);
+    let assigned = 0;
+    try {
+      await assignments.reduce(async (previous, { body, inputId }) => {
+        await previous;
+        await OpenApi.updateStageItemInputApiTournamentsTournamentIdStageItemsStageItemIdInputsStageItemInputIdPut(
+          {
+            body,
+            path: {
+              stage_item_id: stageItem.id,
+              stage_item_input_id: inputId,
+              tournament_id: tournamentId,
+            },
+            throwOnError: true,
+          },
+        );
+        assigned += 1;
+      }, Promise.resolve());
+      toast.success(t('slots.seeded', { count: assigned }));
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setSeeding(false);
+      await queryClient.invalidateQueries();
+    }
+  };
+
+  const autoFill = () => {
+    const count = Math.min(openSlots.length, availableOptions.length);
+    const assignments = Array.from({ length: count }, (_, index) => ({
+      body: slotBody(optionValue(availableOptions[index])),
+      inputId: openSlots[index].id,
+    }));
+    void assignBatch(assignments);
+  };
+
+  const shuffleSlots = async () => {
+    if (
+      filled > 0 &&
+      !(await confirm({
+        confirmLabel: t('slots.shuffle'),
+        message: t('slots.shuffleConfirm', { count: stageItem.inputs.length }),
+      }))
+    ) {
+      return;
+    }
+    const picked = shuffled(shuffleCandidates).slice(0, stageItem.inputs.length);
+    const assignments = stageItem.inputs.map((input, index) => ({
+      body: picked[index] ? slotBody(optionValue(picked[index])) : slotBody(EMPTY_SLOT),
+      inputId: input.id,
+    }));
+    await assignBatch(assignments);
+  };
+
   const slot = (input: StageItemInput) => (
     <SlotSelect
+      disabled={seeding}
       input={input}
       key={input.id}
       options={options}
@@ -84,35 +166,57 @@ export function StageItemSlots({
 
   return (
     <Disclosure
-      className="collapse collapse-arrow border border-base-300 bg-base-200/60"
+      className="collapse collapse-arrow border-t border-base-300"
       open={filled < stageItem.inputs.length}
       summary={
         <>
           <span className="font-semibold">{t('slots.teams')}</span>
-          <span className="block text-sm text-base-content/70">
+          <span className="block text-sm text-base-content/75">
             {t('slots.filled', { filled, total: stageItem.inputs.length })}
           </span>
         </>
       }
     >
-      <div className="collapse-content grid gap-3 md:grid-cols-2">
-        {firstRound
-          ? firstRound.map((pair, index) => (
-              <fieldset
-                className="space-y-2 rounded-box border border-base-300 p-3"
-                key={pair[0].id}
-              >
-                <legend className="px-1 text-sm font-semibold">
-                  {t('slots.firstRoundMatch', { number: index + 1 })}
-                </legend>
-                {pair.map(slot)}
-              </fieldset>
-            ))
-          : stageItem.inputs.map(slot)}
+      <div className="collapse-content space-y-3">
+        {options.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="btn btn-soft btn-xs"
+              disabled={seeding || openSlots.length === 0 || availableOptions.length === 0}
+              onClick={autoFill}
+              type="button"
+            >
+              {t('slots.autoFill')}
+            </button>
+            <button
+              className="btn btn-ghost btn-xs"
+              disabled={seeding || shuffleCandidates.length < 2}
+              onClick={() => void shuffleSlots()}
+              type="button"
+            >
+              {t('slots.shuffle')}
+            </button>
+          </div>
+        ) : null}
+        <div className="grid gap-2.5 md:grid-cols-2">
+          {firstRound
+            ? firstRound.map((pair, index) => (
+                <fieldset
+                  className="space-y-2 rounded-box border border-base-300 bg-base-100 p-3"
+                  key={pair[0].id}
+                >
+                  <legend className="px-1 text-sm font-semibold">
+                    {t('slots.firstRoundMatch', { number: index + 1 })}
+                  </legend>
+                  {pair.map(slot)}
+                </fieldset>
+              ))
+            : stageItem.inputs.map(slot)}
+        </div>
         {nextStageEntries ? (
-          <div className="rounded-box border border-base-300 bg-base-100/50 p-4 md:col-span-2">
-            <p className="text-sm text-base-content/70">{t('slots.movingIn')}</p>
-            <div className="mt-3 space-y-2 text-sm">
+          <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
+            <p className="text-sm text-base-content/75">{t('slots.movingIn')}</p>
+            <div className="mt-2.5 space-y-2 text-sm">
               {nextStageEntries.map((entry) => (
                 <div
                   className="flex items-start justify-between gap-3"
@@ -129,7 +233,7 @@ export function StageItemSlots({
                       </span>
                     ) : null}
                   </span>
-                  <span className="shrink-0 text-base-content/70">
+                  <span className="shrink-0 text-base-content/75">
                     {t('slots.slotNumber', { slot: entry.stage_item_input.slot })}
                   </span>
                 </div>
@@ -143,6 +247,7 @@ export function StageItemSlots({
 }
 
 function SlotSelect({
+  disabled = false,
   input,
   options,
   stageItemId,
@@ -150,6 +255,7 @@ function SlotSelect({
   teamLookup,
   tournamentId,
 }: {
+  disabled?: boolean;
   input: StageItemInput;
   options: SlotOption[];
   stageItemId: number;
@@ -166,12 +272,12 @@ function SlotSelect({
   });
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100/50 px-3 py-2">
+    <div className="flex items-center justify-between gap-3 rounded-field border border-base-300 bg-base-100 px-3 py-2">
       <span className="text-sm font-semibold">{t('slots.slot', { slot: input.slot })}</span>
       <select
         aria-label={t('slots.slot', { slot: input.slot })}
-        className="select w-auto min-w-44"
-        disabled={assign.isPending}
+        className="select select-sm w-auto min-w-44"
+        disabled={disabled || assign.isPending}
         onChange={(event) =>
           assign.mutate({
             body: slotBody(event.target.value),

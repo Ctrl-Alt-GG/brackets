@@ -38,9 +38,12 @@ rate_limit_storage = _create_storage()
 rate_limiter = FixedWindowRateLimiter(rate_limit_storage)
 ACCOUNT_LOCKOUT_LIMIT = RateLimitItemPerMinute(5, 15, namespace="account_lockout")
 # Every visitor's pages read the Details answer, which is cached. The other public reads replay a
-# tournament's matches on every request, so a visitor who keeps asking for them could keep the
-# server busy for everyone else.
+# tournament's matches or aggregate progress on every request, so a visitor who keeps asking for
+# them could keep the server busy for everyone else.
 VISITOR_READ_LIMIT = RateLimitItemPerMinute(60, namespace="visitor_reads")
+# Cached public read endpoints (details, scoreboards, player stats) serve a whole venue behind NAT
+# from Redis, so their ceiling is higher while still blocking abusive single-IP floods.
+CACHED_VISITOR_READ_LIMIT = RateLimitItemPerMinute(600, namespace="cached_visitor_reads")
 
 
 def get_remote_address(request: Request) -> str:
@@ -103,6 +106,15 @@ async def enforce_visitor_read_limit(request: Request) -> None:
         raise too_many_requests(
             gettext("Too many requests. Try again in a minute."),
             await get_retry_after(VISITOR_READ_LIMIT, address) or 60,
+        )
+
+
+async def enforce_cached_visitor_read_limit(request: Request) -> None:
+    address = get_remote_address(request)
+    if not await rate_limiter.hit(CACHED_VISITOR_READ_LIMIT, address):
+        raise too_many_requests(
+            gettext("Too many requests. Try again in a minute."),
+            await get_retry_after(CACHED_VISITOR_READ_LIMIT, address) or 60,
         )
 
 

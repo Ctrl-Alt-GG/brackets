@@ -3,9 +3,9 @@ import type { InitOptions } from 'i18next';
 import type { organizerEnglish } from './organizer-locales';
 
 /*
- * Every page is in Hungarian and English, in the language chosen with the switch or else the
- * browser's. These are the texts of the pages players open and of what every page shares. The
- * organizer pages' own texts are in `organizer-locales.ts`, which loads with those pages.
+ * Every page is available in Hungarian and English, following the language switch or browser
+ * preference. These strings cover the public pages and shared chrome; organizer-only copy lives
+ * in `organizer-locales.ts`.
  */
 
 const en = {
@@ -15,7 +15,7 @@ const en = {
     roster: 'Teams and players',
     account: 'Account',
     logOut: 'Log out',
-    loggingOut: 'Logging out…',
+    loggingOut: 'Logging out...',
     organizerLogin: 'Organizer login',
     language: 'Language',
   },
@@ -25,7 +25,7 @@ const en = {
     email: 'Email',
     password: 'Password',
     logIn: 'Log in',
-    loggingIn: 'Logging in…',
+    loggingIn: 'Logging in...',
     createAccount: 'Create account',
     forgotPassword: 'Forgot your password? Contact the site administrator.',
     loggedIn: 'Logged in successfully.',
@@ -38,7 +38,6 @@ const en = {
       'You are still signed in on this browser. Check your connection and try again before leaving this device.',
     retryLogout: 'Try logging out again',
   },
-  // The parts of the organizer pages that load with every page.
   workspace: {
     overview: 'Overview',
     players: 'Players',
@@ -50,23 +49,23 @@ const en = {
     waitingForResults: 'Waiting for results',
     setupTitle: 'Get the tournament ready',
     setupTeams: 'Add the teams that take part.',
-    setupStages: 'Set up the stages, such as groups and a bracket, and put the teams in them.',
-    setupShare: 'Share the Details link with the players. Settings has it, with a QR code.',
+    setupStages: 'Set up the stages (groups or brackets) and assign teams to slots.',
+    setupShare: 'Share the Details link with players. Find it and its QR code in Settings.',
     setupDone: 'Done',
     enterResults:
-      'These matches have started. Enter each result as soon as the match is over: the standings, the bracket and the next matches follow from it.',
+      'These matches have started. Enter each result when it finishes to update standings, brackets, and next rounds.',
     recalculateTimes: 'Recalculate times',
     timesRecalculated: 'Match times recalculated.',
     scheduleHelp:
-      'Match times are planned automatically: a round starts when the previous one has finished, and its matches start together, unless a team or one of its players plays in another tournament then. Such a match waits until they are free. Enter results right here on the matches. The planned times follow from the start time, match duration and break in Settings, and the match duration of a stage in Stages.',
+      'Match times are planned automatically from the start time, match duration, and breaks in Settings (plus any stage or match timing overrides). Matches wait automatically when a team or player has a conflict in another tournament.',
     conflictsHelp:
-      'Some teams or players would have to be in two places at once. Recalculate the times to move their matches.',
+      'Some teams or players would have to be in two places at once. Recalculate times to resolve conflicts.',
     conflictHere: '{{team}} has another match at this time.',
     conflictElsewhere: '{{team}} plays in {{tournament}} at this time too.',
     conflictPlayers_one: '{{players}} of {{team}} plays in {{tournament}} at this time too.',
     conflictPlayers_other: '{{players}} of {{team}} play in {{tournament}} at this time too.',
     runningLate: 'Running late?',
-    moveBy: 'Move the rounds that are still to come by <minutes/> minutes',
+    moveBy: 'Move upcoming rounds by <minutes/> minutes',
     minutesToMove: 'Minutes to move the schedule by',
     later: 'Later',
     earlier: 'Earlier',
@@ -75,9 +74,8 @@ const en = {
   },
   common: {
     retry: 'Retry',
-    loading: 'Loading…',
+    loading: 'Loading...',
     details: 'Details',
-    // The two sides of a tournament an organizer switches between.
     organizerView: 'Organizer view',
     publicView: 'Public view',
     bigScreen: 'Big screen',
@@ -116,17 +114,6 @@ const en = {
     phrase_one: '{{value}} point',
     phrase_other: '{{value}} points',
   },
-  // What brackets-viewer writes itself, with its own placeholders.
-  viewer: {
-    seed: 'Seed {{position}}',
-    match: 'Match {{matchNumber}}',
-    semiFinal: 'Semi {{matchNumber}}',
-    final: 'Final',
-    win: 'W',
-    loss: 'L',
-    forfeit: 'F',
-    bye: 'BYE',
-  },
   round: {
     number: 'Round {{number}}',
     final: 'Final',
@@ -135,7 +122,6 @@ const en = {
     roundOf16: 'Round of 16',
     roundOf32: 'Round of 32',
     roundOf: 'Round of {{count}}',
-    // The names the site gives rounds and stages until the organizers name them.
     generated: 'Round {{padded}}',
     defaultStage: 'Stage',
   },
@@ -145,11 +131,11 @@ const en = {
     finished: 'Finished',
     yours: 'Your tournaments',
     others: 'Other tournaments',
-    loading: 'Loading tournaments…',
+    loading: 'Loading tournaments...',
     loadFailed: 'Unable to load tournaments',
     emptyTitle: 'No tournaments yet',
-    emptyVisitor: 'Tournaments show up here as soon as the organizers publish them.',
-    emptyOrganizer: 'Create your first tournament with the form on this page.',
+    emptyVisitor: 'Tournaments appear here as soon as organizers publish them.',
+    emptyOrganizer: 'Create your first tournament using the form on this page.',
     timing: '{{duration}}-minute matches, {{margin}}-minute breaks',
   },
   tournament: {
@@ -163,12 +149,12 @@ const en = {
     nowAndNext: 'Now and next',
     exitBigScreen: 'Exit big screen',
     noBracketTitle: 'No bracket yet',
-    noBracketText: 'The bracket appears here once the organizers have set up the tournament.',
-    loading: 'Loading tournament…',
+    noBracketText: 'The bracket appears here once the organizers set up the tournament.',
+    loading: 'Loading tournament...',
     loadFailed: 'Unable to load tournament',
     stale: 'Updates are unavailable. This view may be out of date.',
     lastUpdated: 'Last updated {{time}}.',
-    retrying: 'Retrying…',
+    retrying: 'Retrying...',
     retryUpdates: 'Retry updates',
     organizersOnlyTitle: 'Organizers only',
     organizersOnlyText: 'This area is only available to organizers.',
@@ -180,7 +166,7 @@ const en = {
     findYourTeam: 'Find your team',
     pickYourTeam:
       'Pick your team to see who you play next and when. This browser remembers your choice.',
-    chooseTeam: 'Choose your team…',
+    chooseTeam: 'Choose your team...',
     searchByPlayer: 'Not sure? Search by player name',
     allMatchesAndPlayers: 'All matches and players',
     changeTeam: 'Change team',
@@ -206,10 +192,26 @@ const en = {
     noneScheduled: 'No matches have been scheduled yet.',
     allFinished: 'All matches are finished.',
     finishedMatches: 'Finished matches ({{count}})',
+    filtersLabel: 'Filter matches',
+    filterAll: 'All',
+    filterMyTeam: 'My team',
+    filterLive: 'Live now',
+    filterUpcoming: 'Upcoming',
+    filterCompleted: 'Completed',
+    filterStageAll: 'All groups and brackets',
+    noFilterMatches: 'No matches match this filter.',
+  },
+  bigScreen: {
+    updatedJustNow: 'Updated just now',
+    updatedSecondsAgo: 'Updated {{count}}s ago',
+    updatedMinutesAgo: 'Updated {{count}}m ago',
+    autoCycle: 'Auto-cycle',
+    stopCycle: 'Pause cycle',
+    scanQr: 'Scan on phone',
   },
   standings: {
     none: 'No standings yet: no team has joined a group.',
-    swissRule: 'ranked by a rating that starts at 1200 and moves with every result',
+    swissRule: 'ranked by a rating starting at 1200 that updates after each match',
     pointsRule: 'ranked by points',
     rule: 'win {{win}}, draw {{draw}}, loss {{loss}}',
     ruleWithScores: 'win {{win}}, draw {{draw}}, loss {{loss}}, plus the score of every match',
@@ -223,14 +225,14 @@ const en = {
     drawnShort: 'D',
     lost: 'Lost',
     lostShort: 'L',
-    scoreDifference: 'Score difference',
+    scoreDifference: 'Score difference (for:against)',
     scores: '{{scored}} scored, {{conceded}} conceded',
     compactRecord: '<wins>{{wins}}</wins> won · {{draws}} drawn · {{losses}} lost',
     rounds: 'Rounds',
-    gameScoreDifference: 'Difference of the games’ scores, such as rounds',
+    gameScoreDifference: 'Difference of map or game scores (rounds won:lost)',
     gameScores: '{{scored}} won, {{conceded}} lost in {{games}} games',
     tiebreaks:
-      'Teams with the same points are ranked by their matches against each other, then by score difference, then by the difference of their games’ scores (such as rounds), then by their total score, then by the number of wins, and after that by their seeding. Teams go through to the next stage in this order.',
+      'Tied teams are ranked by head-to-head results, then score difference, then map/round score difference, then total score, then wins, and finally seeding. Advancement follows this order.',
   },
   series: {
     bestOf: 'Best of {{count}}',
@@ -241,7 +243,7 @@ const en = {
     scoreboard: 'Scoreboard',
     scoreboardOf: 'Scoreboard: {{team1}} vs {{team2}}',
     close: 'Close',
-    loading: 'Loading the scoreboard…',
+    loading: 'Loading the scoreboard...',
     loadFailed: "The scoreboard couldn't be loaded.",
     noStats: 'No player statistics for this game.',
     neitherTeam: 'Players of neither team',
@@ -268,14 +270,14 @@ const en = {
     flashed: 'Flashed',
     flashedLong: 'Enemies flashed',
     adrNote:
-      'Average damage is per round of the whole map, also for a player who joined during it.',
+      'Average damage is calculated across all rounds of the map, including for players who joined mid-map.',
   },
   stats: {
     title: 'Player statistics',
     none: 'No player statistics yet. They appear once maps with statistics are confirmed.',
-    loading: 'Loading the statistics…',
-    loadFailed: "The statistics couldn't be loaded.",
-    help: 'Totals over the published maps with statistics. Averages are over every round of those maps. Select a column heading to sort by it.',
+    loading: 'Loading statistics...',
+    loadFailed: "Statistics couldn't be loaded.",
+    help: 'Totals across published maps with statistics. Averages cover all rounds played on those maps. Click any column heading to sort.',
     team: 'Team',
     maps: 'Maps',
     rounds: 'Rounds',
@@ -290,15 +292,15 @@ const en = {
   bracket: {
     title_one: 'Bracket',
     title_other: 'Brackets',
-    pendingKnockout: 'The bracket appears here once the matches have been drawn.',
-    pendingSwiss: 'The rounds appear here once the first one has been drawn.',
-    drawFailed: "The bracket couldn't be drawn.",
+    pendingKnockout: 'The bracket appears here once matches are drawn.',
+    pendingSwiss: 'Rounds appear here once the first round is drawn.',
+    roundSwitcher: 'Select bracket round',
   },
   teams: {
     noneYet: 'No teams have signed up yet.',
     search: 'Search teams and players',
     searchPlaceholder: 'Search by team or player name',
-    noMatch: 'No team or player matches “{{query}}”.',
+    noMatch: 'No team or player matches "{{query}}".',
     noPlayers: 'No players listed',
     notFoundTitle: 'Team not found',
     notFoundText: "This team isn't part of the tournament, or it has been removed.",
@@ -317,7 +319,7 @@ const en = {
     pageNotFound: 'Page not found',
     nothingHereTitle: "There's nothing here",
     nothingHereText: 'The link may be mistyped, or the page has moved.',
-    backToTournaments: 'Back to the tournaments',
+    backToTournaments: 'Back to tournaments',
     renderFailed: 'This page failed to render',
     reload: 'Reload the page',
     unexpected: 'An unexpected error occurred.',
@@ -328,15 +330,14 @@ const en = {
     timeout: 'The server took too long to answer. Reload to see what was saved.',
     noTournamentWithLink: 'No tournament has the Details link "{{link}}".',
     organizerViewNeedsId:
-      "The organizer view opens with the tournament's number in the address, not its Details link.",
+      'Open the organizer view using the numeric tournament ID in the URL instead of its Details link.',
   },
 };
 
 /** Texts with the same keys as `texts`, in another language. */
 export type Translated<Texts> = { [Key in keyof Texts]: { [Text in keyof Texts[Key]]: string } };
 
-// Informal, second person, like the rest of the community's Hungarian copy. Hungarian puts no
-// plural on a noun after a number, so both plural forms are the same.
+// Informal, second person (te), matching the rest of Ctrl-Alt-GG's Hungarian copy.
 const hu: Translated<typeof en> = {
   nav: {
     main: 'Fő navigáció',
@@ -344,7 +345,7 @@ const hu: Translated<typeof en> = {
     roster: 'Csapatok és játékosok',
     account: 'Fiók',
     logOut: 'Kijelentkezés',
-    loggingOut: 'Kijelentkezés…',
+    loggingOut: 'Kijelentkezés...',
     organizerLogin: 'Szervezői belépés',
     language: 'Nyelv',
   },
@@ -354,7 +355,7 @@ const hu: Translated<typeof en> = {
     email: 'E-mail-cím',
     password: 'Jelszó',
     logIn: 'Belépés',
-    loggingIn: 'Belépés…',
+    loggingIn: 'Belépés...',
     createAccount: 'Fiók létrehozása',
     forgotPassword: 'Elfelejtetted a jelszavad? Fordulj az oldal adminisztrátorához.',
     loggedIn: 'Sikeres belépés.',
@@ -378,19 +379,18 @@ const hu: Translated<typeof en> = {
     waitingForResults: 'Eredményre váró meccsek',
     setupTitle: 'Készítsd elő a versenyt',
     setupTeams: 'Add hozzá a résztvevő csapatokat.',
-    setupStages:
-      'Állítsd be a szakaszokat, például csoportokat és ágrajzot, és tedd bele a csapatokat.',
+    setupStages: 'Állítsd be a szakaszokat (csoportok vagy ágrajz), és töltsd fel a csapatokat.',
     setupShare:
       'Oszd meg a Részletek-linket a játékosokkal. A Beállítások között megtalálod, QR-kóddal együtt.',
     setupDone: 'Kész',
     enterResults:
-      'Ezek a meccsek elkezdődtek. Minden eredményt vigyél fel, amint a meccs véget ért: ebből áll össze a tabella, az ágrajz és a következő meccsek.',
+      'Ezek a meccsek elkezdődtek. Vidd fel az eredményeket a meccs végén, és automatikusan frissül a tabella és az ágrajz.',
     recalculateTimes: 'Időpontok újraszámolása',
     timesRecalculated: 'A meccsek időpontjai újraszámolva.',
     scheduleHelp:
-      'A meccsek időpontjai maguktól alakulnak: egy forduló akkor indul, amikor az előző véget ért, és a meccsei egyszerre kezdődnek, hacsak egy csapat vagy egy játékosa nem játszik épp egy másik versenyen. Az ilyen meccs megvárja, amíg mindannyian szabadok. Az eredményeket itt, a meccseknél viheted fel. A tervezett időpontok a Beállításokban megadott kezdésből, meccsidőből és szünetből, valamint a Szakaszoknál megadott szakaszonkénti meccsidőből adódnak.',
+      'A meccsek időpontjai automatikusan számolódnak a Beállításokban megadott kezdésből, meccsidőből és szünetekből (valamint az egyedi szakasz- és meccsidőkből). Ha egy csapat vagy játékos máshol játszik, a meccse megvárja.',
     conflictsHelp:
-      'Néhány csapatnak vagy játékosnak egyszerre két helyen kellene lennie. Számold újra az időpontokat, hogy a meccseik máskorra kerüljenek.',
+      'Néhány csapatnak vagy játékosnak egyszerre két helyen kellene lennie. Számold újra az időpontokat az ütközések feloldásához.',
     conflictHere: '{{team}} ugyanekkor egy másik meccset is játszik.',
     conflictElsewhere: '{{team}} ugyanekkor ezen a versenyen is játszik: {{tournament}}.',
     conflictPlayers_one:
@@ -407,7 +407,7 @@ const hu: Translated<typeof en> = {
   },
   common: {
     retry: 'Újra',
-    loading: 'Betöltés…',
+    loading: 'Betöltés...',
     details: 'Részletek',
     organizerView: 'Szervezői nézet',
     publicView: 'Nyilvános nézet',
@@ -447,16 +447,6 @@ const hu: Translated<typeof en> = {
     phrase_one: '{{value}} pont',
     phrase_other: '{{value}} pont',
   },
-  viewer: {
-    seed: '{{position}}. kiemelt',
-    match: '{{matchNumber}}. meccs',
-    semiFinal: '{{matchNumber}}. elődöntő',
-    final: 'Döntő',
-    win: 'GY',
-    loss: 'V',
-    forfeit: 'F',
-    bye: 'Szabadkör',
-  },
   round: {
     number: '{{number}}. forduló',
     final: 'Döntő',
@@ -474,7 +464,7 @@ const hu: Translated<typeof en> = {
     finished: 'Véget ért',
     yours: 'A te versenyeid',
     others: 'További versenyek',
-    loading: 'Versenyek betöltése…',
+    loading: 'Versenyek betöltése...',
     loadFailed: 'Nem sikerült betölteni a versenyeket',
     emptyTitle: 'Még nincs verseny',
     emptyVisitor: 'A versenyek itt jelennek meg, amint a szervezők közzéteszik őket.',
@@ -493,11 +483,11 @@ const hu: Translated<typeof en> = {
     exitBigScreen: 'Kilépés a kivetítő nézetből',
     noBracketTitle: 'Még nincs ágrajz',
     noBracketText: 'Az ágrajz itt jelenik meg, amint a szervezők beállítják a versenyt.',
-    loading: 'Verseny betöltése…',
+    loading: 'Verseny betöltése...',
     loadFailed: 'Nem sikerült betölteni a versenyt',
     stale: 'A frissítés nem sikerült, ez a nézet elavult lehet.',
     lastUpdated: 'Utoljára frissítve: {{time}}.',
-    retrying: 'Újrapróbálás…',
+    retrying: 'Újrapróbálás...',
     retryUpdates: 'Frissítés újra',
     organizersOnlyTitle: 'Csak szervezőknek',
     organizersOnlyText: 'Ez a rész csak a szervezőknek érhető el.',
@@ -509,7 +499,7 @@ const hu: Translated<typeof en> = {
     findYourTeam: 'Keresd meg a csapatodat',
     pickYourTeam:
       'Válaszd ki a csapatodat, és látod, kivel és mikor játszol legközelebb. Ez a böngésző megjegyzi a választásodat.',
-    chooseTeam: 'Válaszd ki a csapatodat…',
+    chooseTeam: 'Válaszd ki a csapatodat...',
     searchByPlayer: 'Nem tudod biztosan? Keress játékosnévre',
     allMatchesAndPlayers: 'Összes meccs és játékos',
     changeTeam: 'Másik csapat',
@@ -535,10 +525,26 @@ const hu: Translated<typeof en> = {
     noneScheduled: 'Még nincsenek beütemezett meccsek.',
     allFinished: 'Minden meccs lejátszva.',
     finishedMatches: 'Lejátszott meccsek ({{count}})',
+    filtersLabel: 'Meccsek szűrése',
+    filterAll: 'Összes',
+    filterMyTeam: 'A csapatom',
+    filterLive: 'Most zajlik',
+    filterUpcoming: 'Következő',
+    filterCompleted: 'Lejátszva',
+    filterStageAll: 'Minden csoport és ágrajz',
+    noFilterMatches: 'Nincs a szűrőnek megfelelő meccs.',
+  },
+  bigScreen: {
+    updatedJustNow: 'Most frissült',
+    updatedSecondsAgo: '{{count}} mp-e frissült',
+    updatedMinutesAgo: '{{count}} perce frissült',
+    autoCycle: 'Automatikus váltás',
+    stopCycle: 'Váltás szüneteltetése',
+    scanQr: 'Nyisd meg telefonon',
   },
   standings: {
     none: 'Még nincs tabella: egyik csoportban sincs csapat.',
-    swissRule: 'az 1200-ról induló értékszám szerint, ami minden eredménnyel változik',
+    swissRule: '1200-ról induló értékszám szerint, amely minden meccs után frissül',
     pointsRule: 'pontok szerint',
     rule: 'győzelem {{win}}, döntetlen {{draw}}, vereség {{loss}}',
     ruleWithScores:
@@ -553,14 +559,14 @@ const hu: Translated<typeof en> = {
     drawnShort: 'D',
     lost: 'Vereség',
     lostShort: 'V',
-    scoreDifference: 'A szerzett és a kapott pontszám különbsége',
+    scoreDifference: 'Szerzett és kapott pontszám különbsége',
     scores: '{{scored}} szerzett, {{conceded}} kapott',
     compactRecord: '<wins>{{wins}}</wins> győzelem · {{draws}} döntetlen · {{losses}} vereség',
     rounds: 'Körök',
-    gameScoreDifference: 'A játékok pontszámainak különbsége, például a köröké',
+    gameScoreDifference: 'A pályák/játékok pontkülönbsége (nyert:vesztett körök)',
     gameScores: '{{games}} játékban {{scored}} megnyert és {{conceded}} elvesztett',
     tiebreaks:
-      'Azonos pontszámnál először az egymás elleni meccsek döntenek, aztán a szerzett és a kapott pontszám különbsége, a játékok pontszámainak (például a köröknek) a különbsége, az összes szerzett pontszám, a győzelmek száma, végül a kiemelés. Ebben a sorrendben jutnak tovább a csapatok a következő szakaszba.',
+      'Azonos pontszámnál az egymás elleni eredmény dönt, majd a pontkülönbség, a pályák/körök különbsége, az összes szerzett pont, a győzelmek száma, végül a kiemelés. Ebben a sorrendben jutnak tovább a csapatok.',
   },
   series: {
     bestOf: 'Best of {{count}}',
@@ -569,9 +575,9 @@ const hu: Translated<typeof en> = {
     soFar: 'Eddig megnyert játékok',
     walkover: 'Játék nélkül megítélve',
     scoreboard: 'Statisztika',
-    scoreboardOf: 'Statisztika: {{team1}} – {{team2}}',
+    scoreboardOf: 'Statisztika: {{team1}} - {{team2}}',
     close: 'Bezárás',
-    loading: 'A statisztika betöltése…',
+    loading: 'Statisztika betöltése...',
     loadFailed: 'Nem sikerült betölteni a statisztikát.',
     noStats: 'Ehhez a játékhoz nincs játékosstatisztika.',
     neitherTeam: 'Egyik csapathoz sem sorolt játékosok',
@@ -586,7 +592,7 @@ const hu: Translated<typeof en> = {
     adr: 'ADR',
     adrLong: 'Átlagos sebzés körönként',
     headshots: 'HS%',
-    headshotsLong: 'A fejlövéses ölések aránya',
+    headshotsLong: 'Fejlövéses ölések aránya',
     multiKills: '2K/3K/4K/5K',
     multiKillsLong: 'Körök 2, 3, 4 és 5 öléssel',
     clutches: '1v1/1v2',
@@ -603,9 +609,9 @@ const hu: Translated<typeof en> = {
   stats: {
     title: 'Játékosstatisztika',
     none: 'Még nincs játékosstatisztika. Akkor jelenik meg, amikor statisztikával rögzítenek pályákat.',
-    loading: 'A statisztika betöltése…',
+    loading: 'Statisztika betöltése...',
     loadFailed: 'Nem sikerült betölteni a statisztikát.',
-    help: 'Összesítés a közzétett, statisztikával rögzített pályákról. Az átlagok ezeknek a pályáknak minden körére számítanak. Egy oszlop fejlécére kattintva aszerint rendezhetsz.',
+    help: 'Összesítés a közzétett, statisztikával rögzített pályákról. Az átlagok az összes lejátszott körre számítanak. Kattints egy oszlop fejlécére a rendezéshez.',
     team: 'Csapat',
     maps: 'Pályák',
     rounds: 'Körök',
@@ -622,13 +628,13 @@ const hu: Translated<typeof en> = {
     title_other: 'Ágrajzok',
     pendingKnockout: 'Az ágrajz itt jelenik meg, amint kisorsolják a meccseket.',
     pendingSwiss: 'A fordulók itt jelennek meg, amint kisorsolják az elsőt.',
-    drawFailed: 'Az ágrajzot nem sikerült megjeleníteni.',
+    roundSwitcher: 'Forduló kiválasztása',
   },
   teams: {
     noneYet: 'Még nem jelentkezett csapat.',
     search: 'Csapatok és játékosok keresése',
     searchPlaceholder: 'Keress csapat- vagy játékosnévre',
-    noMatch: 'Nincs találat erre: „{{query}}”.',
+    noMatch: 'Nincs találat erre: "{{query}}".',
     noPlayers: 'Nincsenek megadott játékosok',
     notFoundTitle: 'Nincs ilyen csapat',
     notFoundText: 'Ez a csapat nem vesz részt a versenyen, vagy törölték.',
@@ -656,9 +662,9 @@ const hu: Translated<typeof en> = {
     tooManyAttemptsIn_other: 'Túl sok próbálkozás. Próbáld újra {{count}} perc múlva.',
     tooManyAttempts: 'Túl sok próbálkozás. Próbáld újra néhány perc múlva.',
     timeout: 'A szerver túl lassan válaszolt. Töltsd újra az oldalt, és nézd meg, mi mentődött el.',
-    noTournamentWithLink: 'Nincs verseny ezzel a Részletek-linkkel: „{{link}}”.',
+    noTournamentWithLink: 'Nincs verseny ezzel a Részletek-linkkel: "{{link}}".',
     organizerViewNeedsId:
-      'A szervezői nézet a verseny számával nyílik meg a címben, nem a Részletek-linkjével.',
+      'A szervezői nézetet a verseny számmal megadott azonosítójával nyisd meg a címben, ne a Részletek-linkjével.',
   },
 };
 

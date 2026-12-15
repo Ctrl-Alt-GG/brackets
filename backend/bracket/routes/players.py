@@ -11,7 +11,7 @@ from bracket.logic import players as player_logic
 from bracket.models.db.player import PlayerBody, PlayerMultiBody
 from bracket.routes.access import AuthenticatedUser
 from bracket.routes.models import PlayersResponse, SinglePlayerResponse, SuccessResponse
-from bracket.sql.players import get_players, sql_delete_player
+from bracket.sql.players import get_players
 from bracket.utils.id_types import PlayerId
 
 router = APIRouter(prefix=config.api_prefix)
@@ -48,8 +48,8 @@ async def update_player(
     session: DbSession, player_id: PlayerId, body: PlayerBody, user: AuthenticatedUser
 ) -> SinglePlayerResponse:
     """
-    Rename the player, or change their SteamID. Left out, the SteamID stays: an organizer who
-    doesn't see it can still replace it.
+    Rename the player, or change their SteamID. Requires organizing all open tournaments the player
+    plays in. Left out, the SteamID stays as it is.
     """
     return SinglePlayerResponse(
         data=await player_logic.update_player(session, player_id, body, user.id)
@@ -58,8 +58,8 @@ async def update_player(
 
 @router.delete("/players/{player_id}", response_model=SuccessResponse)
 async def delete_player(
-    session: DbSession, player_id: PlayerId, _: AuthenticatedUser
+    session: DbSession, player_id: PlayerId, user: AuthenticatedUser
 ) -> SuccessResponse:
-    """Delete the player, who leaves their teams and the lineups of every tournament."""
-    await sql_delete_player(session, player_id)
+    """Delete a player who is not in any tournament's lineup (open or archived)."""
+    await player_logic.delete_player(session, player_id, user.id)
     return SuccessResponse()

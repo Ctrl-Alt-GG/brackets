@@ -23,6 +23,7 @@ from bracket.models.db.match import Match, is_played
 from bracket.models.db.matchzy import (
     SERVER_KEY_HEADER,
     MatchZyCommand,
+    MatchZyMissingPlayer,
     MatchZyPlayer,
     MatchZyPreparation,
     MatchZyRun,
@@ -147,6 +148,11 @@ async def _teams(
                 ],
                 missing_steam_ids=[
                     player.name for player in roster.lineup if player.steam_id64 is None
+                ],
+                missing_steam_id_players=[
+                    MatchZyMissingPlayer(player_id=player.player_id, name=player.name)
+                    for player in roster.lineup
+                    if player.steam_id64 is None
                 ],
                 reserves=[player.name for player in roster.reserves],
             )

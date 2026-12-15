@@ -40,9 +40,11 @@ from bracket.routes import (
     users,
 )
 from bracket.utils.alembic import alembic_run_migrations
+from bracket.utils.cache import close_cache, setup_cache
 from bracket.utils.i18n import LanguageMiddleware, gettext
 from bracket.utils.logging import logger
 from bracket.utils.proxy_headers import UntrustedProxyWarning
+from bracket.utils.request_size import RequestSizeLimitMiddleware
 from bracket.utils.validation_errors import explain_validation_errors
 
 # Taken while the database is set up and migrated. Every worker process does that when it starts,
@@ -53,6 +55,7 @@ DATABASE_SETUP_LOCK = 4_242_001
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
+    setup_cache()
     async with engine.begin() as conn:
         await conn.execute(select(func.pg_advisory_xact_lock(DATABASE_SETUP_LOCK)))
         await init_db_when_empty(conn)
@@ -66,6 +69,7 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     try:
         yield
     finally:
+        await close_cache()
         await engine.dispose()
 
 
@@ -107,7 +111,8 @@ app = FastAPI(
 
 
 app.add_middleware(UntrustedProxyWarning)
-
+# Inside `LanguageMiddleware` so 413 responses are localized in the request's language.
+app.add_middleware(RequestSizeLimitMiddleware)
 # Outside the routes' error handling, so that their messages are in the language of the request.
 app.add_middleware(LanguageMiddleware)
 

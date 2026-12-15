@@ -6,6 +6,9 @@ import { organizerT } from './organizer-locales';
 export const zLocalDateTime = z
   .string()
   .min(1, { error: () => organizerT('validation.pickDateTime') })
+  .refine((value) => !Number.isNaN(new Date(value).getTime()), {
+    error: () => organizerT('validation.pickDateTime'),
+  })
   .transform((value) => new Date(value).toISOString());
 
 /**

@@ -115,7 +115,7 @@ export function ScoreboardDialog({
               {[
                 t('series.game', { number: game.game_number }),
                 game.map_name,
-                `${team1} ${game.score1}–${game.score2} ${team2}`,
+                `${team1} ${game.score1}-${game.score2} ${team2}`,
               ]
                 .filter(Boolean)
                 .join(' · ')}

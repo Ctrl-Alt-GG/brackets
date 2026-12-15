@@ -1,8 +1,7 @@
 """What is worked out from the schedules of the tournaments that share teams and players."""
 
+from datetime import datetime
 from typing import NamedTuple
-
-from heliclockter import datetime_utc
 
 from bracket.models.db.shared import ApiModel
 from bracket.utils.id_types import MatchId, PlayerId, TeamId, TournamentId
@@ -17,7 +16,7 @@ class MatchElsewhere(NamedTuple):
     match_id: MatchId
     tournament_id: TournamentId
     tournament_name: str
-    start_time: datetime_utc
+    start_time: datetime
     # Including the break after the match.
     minutes: int
     team_id: TeamId

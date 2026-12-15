@@ -93,7 +93,7 @@ export function formatGameScoreDifference(standing: OpenApi.StageItemInputStandi
 
 /** An average of players' statistics, or a dash where it has nothing to average over. */
 export function formatStatistic(value: number | null, suffix = '') {
-  return value == null ? '—' : `${formats().statistic.format(value)}${suffix}`;
+  return value == null ? '-' : `${formats().statistic.format(value)}${suffix}`;
 }
 
 /** Swiss stage items rank teams by an ELO rating instead of points. */

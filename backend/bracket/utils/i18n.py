@@ -2,18 +2,15 @@
 The API's messages in the language a request asks for with `Accept-Language`: Hungarian or
 English. The frontend asks for the language of the page. Clients that don't ask get English.
 
-The Hungarian texts are in `bracket/locale/hu/LC_MESSAGES/messages.po`, under the English message
-they translate. Messages name their variable parts as `{name}`, filled in after translation, so
-that a translation can put them where its language needs them.
+The Hungarian source texts live in `bracket/locale/hu/LC_MESSAGES/messages.po` and are compiled
+to `messages.mo` at build time so workers load binary catalogs directly via stdlib `gettext`.
 """
 
 import re
 from contextvars import ContextVar
 from gettext import GNUTranslations, NullTranslations
-from io import BytesIO
 from pathlib import Path
 
-import polib
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -25,10 +22,24 @@ def catalog_path(language: str) -> Path:
     return LOCALE_DIR / language / "LC_MESSAGES" / "messages.po"
 
 
+def compiled_catalog_path(language: str) -> Path:
+    return LOCALE_DIR / language / "LC_MESSAGES" / "messages.mo"
+
+
 def _load(language: str) -> GNUTranslations:
-    # The catalog is compiled when the API starts, so the repository holds only the text file.
-    compiled = polib.pofile(str(catalog_path(language))).to_binary()
-    return GNUTranslations(BytesIO(compiled))
+    mo_path = compiled_catalog_path(language)
+    if not mo_path.exists():
+        raise FileNotFoundError(
+            f"Compiled translation catalog missing: {mo_path}. "
+            "Run `uv run python cli.py compile-messages`."
+        )
+    with mo_path.open("rb") as handle:
+        return GNUTranslations(handle)
+
+
+def reload_translations() -> None:
+    """Reload compiled translation catalogs from disk (used after compiling in dev/tests)."""
+    TRANSLATIONS["hu"] = _load("hu")
 
 
 TRANSLATIONS: dict[str, NullTranslations] = {
@@ -43,23 +54,26 @@ _translations: ContextVar[NullTranslations] = ContextVar(
 
 
 def negotiate_language(accept_language: str | None) -> str:
-    """The language of the API that the client prefers most, by `Accept-Language`."""
-    preferences: list[tuple[float, int, str]] = []
-    for index, entry in enumerate((accept_language or "").split(",")):
-        tag, *parameters = (part.strip() for part in entry.split(";"))
-        quality = 1.0
-        for parameter in parameters:
-            name, _, value = parameter.partition("=")
-            if name.strip() == "q":
+    """Pick the supported API language (`en` or `hu`) with highest `Accept-Language` priority."""
+    best_language = DEFAULT_LANGUAGE
+    best_weight = 0.0
+    for entry in (accept_language or "").split(","):
+        tag, _, params = entry.partition(";")
+        language = tag.strip().split("-")[0].lower()
+        if language not in TRANSLATIONS:
+            continue
+        weight = 1.0
+        for param in params.split(";"):
+            key, eq, raw = param.partition("=")
+            if eq and key.strip().lower() == "q":
                 try:
-                    quality = float(value)
+                    weight = float(raw.strip())
                 except ValueError:
-                    quality = 0
-        # "hu-HU" asks for Hungarian.
-        language = tag.split("-")[0].lower()
-        if quality > 0 and language in TRANSLATIONS:
-            preferences.append((-quality, index, language))
-    return min(preferences)[2] if preferences else DEFAULT_LANGUAGE
+                    weight = 0.0
+        if weight > best_weight:
+            best_weight = weight
+            best_language = language
+    return best_language
 
 
 def use_language(language: str) -> None:

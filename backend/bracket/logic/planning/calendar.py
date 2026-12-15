@@ -9,9 +9,8 @@ once everyone in it is free, and the schedule can show the matches that still cl
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Self
-
-from heliclockter import datetime_utc, timedelta
 
 from bracket.models.db.match import MatchWithSlots
 from bracket.models.db.stage_item_inputs import StageItemInputFinal
@@ -26,10 +25,10 @@ class Booking:
     match_id: MatchId
     tournament_id: TournamentId
     tournament_name: str
-    start: datetime_utc
-    end: datetime_utc
+    start: datetime
+    end: datetime
 
-    def overlaps(self, start: datetime_utc, end: datetime_utc) -> bool:
+    def overlaps(self, start: datetime, end: datetime) -> bool:
         return self.start < end and start < self.end
 
 
@@ -106,8 +105,8 @@ class Calendar:
         return sorted(bookings.values(), key=lambda booking: booking.start)
 
     def earliest_start(
-        self, sides: Iterable[Competitors], not_before: datetime_utc, minutes: int
-    ) -> datetime_utc:
+        self, sides: Iterable[Competitors], not_before: datetime, minutes: int
+    ) -> datetime:
         """
         The earliest time from `not_before` on when a match of `minutes` finds all of its teams
         and their players free.
@@ -126,7 +125,7 @@ class Calendar:
         return start
 
     def clashes(
-        self, side: Competitors, start: datetime_utc, end: datetime_utc, *, excluding: MatchId
+        self, side: Competitors, start: datetime, end: datetime, *, excluding: MatchId
     ) -> list[Clash]:
         """The bookings other than the match `excluding` that take the side in that time."""
         team_bookings = {

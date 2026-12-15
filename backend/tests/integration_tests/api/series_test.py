@@ -443,8 +443,8 @@ async def test_scoring_stays_once_a_stage_item_is_played(
 
     assert switched == SUCCESS_RESPONSE
     assert refused == {
-        "detail": "This stage item's matches have been played or prepared, so they keep how "
-        "they are scored. Score a new stage the other way."
+        "detail": "Scoring mode cannot be changed after matches have been played or prepared. "
+        "Create a new stage item to use the other scoring mode."
     }
     assert even == {"detail": "A knockout series has an odd number of games"}
     # A score entered directly is kept as typed, and keeps the length it was played with.

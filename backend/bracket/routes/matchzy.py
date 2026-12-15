@@ -9,14 +9,12 @@ files. Every refusal of a server's request for want of a fitting key answers the
 
 from typing import Annotated, Any
 
-from async_lru import alru_cache
 from fastapi import APIRouter, Depends, Form, Header, Path, Query, UploadFile
 from starlette.responses import JSONResponse, Response
 
 from bracket.config import config
 from bracket.database import DbSession, session_scope
 from bracket.logic.matchzy import configs, settings, statistics, uploads
-from bracket.logic.matchzy.stats_file import MAX_FILE_BYTES
 from bracket.models.db.match import MAX_BEST_OF, Match
 from bracket.models.db.matchzy import (
     SERVER_KEY_HEADER,
@@ -47,17 +45,13 @@ from bracket.routes.models import (
 )
 from bracket.routes.resources import disallow_archived_tournament, match_dependency, not_found
 from bracket.sql.matches import get_published_match
-from bracket.sql.results import get_results_revision
 from bracket.sql.tournaments import lock_tournament
+from bracket.utils.cache import cache
 from bracket.utils.i18n import gettext_noop
 from bracket.utils.id_types import MatchId, TournamentId
 from bracket.utils.rate_limit import rate_limit
-from bracket.utils.request_size import bounded_body_route
 
-# A statistics file, the few form fields that come with it, and multipart's overhead.
-MAX_REQUEST_BYTES = MAX_FILE_BYTES + 16 * 1024
-
-router = APIRouter(prefix=config.api_prefix, route_class=bounded_body_route(MAX_REQUEST_BYTES))
+router = APIRouter(prefix=config.api_prefix)
 
 TournamentOrganizer = Annotated[UserPublic, Depends(user_authenticated_for_tournament)]
 OpenTournament = Annotated[Tournament, Depends(disallow_archived_tournament)]
@@ -327,20 +321,19 @@ async def remove_matchzy_stats(
     )
 
 
-# How long players' statistics are served from memory. Every change to what they show moves the
-# tournament's results revision, which is part of the key, so this only bounds how long renamed
-# players or teams take to show.
+# Shared across workers via Redis in production. Mutations to the tournament, its teams, or its
+# players invalidate these keys immediately after commit.
 STATS_CACHE_SECONDS = 30
 
 
-@alru_cache(maxsize=256, ttl=STATS_CACHE_SECONDS)
-async def get_scoreboard_json(
-    tournament_id: TournamentId, match_id: MatchId, results_revision: int
-) -> bytes | None:
-    """
-    A match's scoreboard, ready to send, or `None` for a match that isn't published. The results
-    revision it was worked out at is part of the key, so a change is never answered from before.
-    """
+@cache(
+    ttl=STATS_CACHE_SECONDS,
+    key="bracket:cache:tournament:{tournament_id}:scoreboard:{match_id}",
+    lock=True,
+    condition="not_none",
+)
+async def get_scoreboard_json(tournament_id: TournamentId, match_id: MatchId) -> bytes | None:
+    """A match's scoreboard, ready to send, or `None` for a match that isn't published."""
     async with session_scope(read_only=True) as session:
         match = await get_published_match(session, tournament_id, match_id)
         if match is None:
@@ -349,17 +342,16 @@ async def get_scoreboard_json(
     return MatchScoreboardResponse(data=scoreboard).model_dump_json().encode()
 
 
-@alru_cache(maxsize=64, ttl=STATS_CACHE_SECONDS)
-async def get_leaderboard_json(tournament_id: TournamentId, results_revision: int) -> bytes:
-    """The tournament's leaderboard, ready to send. Kept per results revision, as above."""
+@cache(
+    ttl=STATS_CACHE_SECONDS,
+    key="bracket:cache:tournament:{tournament_id}:leaderboard",
+    lock=True,
+)
+async def get_leaderboard_json(tournament_id: TournamentId) -> bytes:
+    """The tournament's leaderboard, ready to send."""
     async with session_scope(read_only=True) as session:
         leaderboard = await statistics.get_player_leaderboard(session, tournament_id)
     return PlayerLeaderboardResponse(data=leaderboard).model_dump_json().encode()
-
-
-async def current_results_revision(tournament_id: TournamentId) -> int:
-    async with session_scope(read_only=True) as session:
-        return await get_results_revision(session, tournament_id) or 0
 
 
 @router.get(
@@ -371,11 +363,9 @@ async def get_match_scoreboard(
 ) -> Response:
     """
     The players' statistics of every confirmed game of a published match. Many visitors share one
-    computation of it, until a score, statistics or a round's publication changes.
+    computation across workers, invalidated immediately when scores, stats, or names change.
     """
-    content = await get_scoreboard_json(
-        tournament_id, match_id, await current_results_revision(tournament_id)
-    )
+    content = await get_scoreboard_json(tournament_id, match_id)
     if content is None:
         raise not_found(gettext_noop("Could not find match with id {id}"), match_id)
     return Response(content=content, media_type="application/json")
@@ -384,10 +374,8 @@ async def get_match_scoreboard(
 @router.get("/tournaments/{tournament_id}/player_stats", response_model=PlayerLeaderboardResponse)
 async def get_player_stats(tournament_id: TournamentId, _: CachedReader) -> Response:
     """
-    Every player's totals over the tournament's published games with statistics. Shared by many
-    visitors like the scoreboards.
+    Every player's totals over the tournament's published games with statistics. Shared across
+    workers like the scoreboards.
     """
-    content = await get_leaderboard_json(
-        tournament_id, await current_results_revision(tournament_id)
-    )
+    content = await get_leaderboard_json(tournament_id)
     return Response(content=content, media_type="application/json")

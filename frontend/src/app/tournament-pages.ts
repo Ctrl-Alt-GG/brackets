@@ -82,6 +82,12 @@ export const tournamentPages = {
     label: 'tournament.standings',
     counterpart: 'dashboard-standings',
   },
+  'dashboard-present-bracket': {
+    view: 'screen',
+    suffix: '/present/bracket',
+    label: 'tournament.bracket',
+    counterpart: 'dashboard-bracket',
+  },
 } as const;
 
 export type TournamentSection = keyof typeof tournamentPages;

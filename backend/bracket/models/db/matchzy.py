@@ -3,7 +3,6 @@
 from enum import StrEnum
 from typing import Annotated, Self
 
-from heliclockter import datetime_utc
 from pydantic import Field, StringConstraints, model_validator
 
 from bracket.models.db.match import MatchGameBody
@@ -13,6 +12,7 @@ from bracket.models.enums import RunRetirement, SideType, VetoFirst
 from bracket.models.problems import Problem
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import MatchId, PlayerId, TeamId, TournamentId
+from bracket.utils.types import UtcDatetime
 
 # A map as the game server names it: an official map such as "de_nuke", or a workshop map's id.
 MapId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_]{1,64}$")]
@@ -86,6 +86,13 @@ class MatchZyPlayer(ApiModel):
     steam_id64: SteamId64
 
 
+class MatchZyMissingPlayer(ApiModel):
+    """A player in a team's lineup who does not have a SteamID yet."""
+
+    player_id: PlayerId
+    name: str
+
+
 class MatchZyTeam(ApiModel):
     """A team of a match as MatchZy gets it: team 1 is the match's first slot."""
 
@@ -97,6 +104,7 @@ class MatchZyTeam(ApiModel):
     players: list[MatchZyPlayer]
     # Players of the lineup who can't be listed: they have no SteamID.
     missing_steam_ids: list[str]
+    missing_steam_id_players: list[MatchZyMissingPlayer] = Field(default_factory=list)
     # Members of the team who aren't in its lineup for this tournament, and aren't listed.
     reserves: list[str]
 
@@ -116,8 +124,8 @@ class MatchZyRun(ApiModel):
     run_id: int
     match_id: MatchId | None
     best_of: int
-    created: datetime_utc
-    retired: datetime_utc | None
+    created: UtcDatetime
+    retired: UtcDatetime | None
     retirement: RunRetirement | None
     # Whether a server can still load it: not once a game was confirmed or a result recorded.
     loadable: bool

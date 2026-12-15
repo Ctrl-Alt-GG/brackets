@@ -5,16 +5,36 @@ The players of one tournament, with the teams they play for there, are in
 `bracket.sql.participation`.
 """
 
+import zlib
 from collections import defaultdict
 from collections.abc import Collection, Sequence
+from dataclasses import dataclass
 
-from heliclockter import datetime_utc
 from sqlalchemy import Select, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bracket import orm
 from bracket.models.db.player import Player, PlayerBody, PlayerEntry, PlayerWithSteamId
-from bracket.utils.id_types import PlayerId, UserId
+from bracket.models.enums import TournamentStatus
+from bracket.utils.id_types import PlayerId, TournamentId, UserId
+from bracket.utils.types import ensure_utc, utc_now
+
+# Namespace key for transaction-scoped advisory locks when bulk-creating players by name.
+_PLAYER_NAME_LOCK_NAMESPACE = 7_700_001
+
+
+@dataclass(frozen=True, slots=True)
+class LockedPlayer:
+    id: PlayerId
+    name: str
+    has_steam_id: bool
+
+
+@dataclass(frozen=True, slots=True)
+class PlayerParticipation:
+    tournament_id: TournamentId
+    tournament_name: str
+    status: TournamentStatus
 
 
 def _players_of_tournaments_run_by(viewer: UserId) -> Select[int]:
@@ -42,7 +62,7 @@ def _as_seen(entity: orm.Player, steam_id_shown: bool) -> PlayerWithSteamId:
     return PlayerWithSteamId(
         id=PlayerId(entity.id),
         name=entity.name,
-        created=datetime_utc.from_datetime(entity.created),
+        created=ensure_utc(entity.created),
         has_steam_id=entity.steam_id64 is not None,
         steam_id64=(
             str(entity.steam_id64) if steam_id_shown and entity.steam_id64 is not None else None
@@ -66,6 +86,67 @@ async def get_player(
         return None
     entity, steam_id_shown = row
     return _as_seen(entity, steam_id_shown)
+
+
+async def lock_player(session: AsyncSession, player_id: PlayerId) -> LockedPlayer | None:
+    """Lock a player row for update and return its identity and whether a SteamID is saved."""
+    row = (
+        await session.execute(
+            select(orm.Player.id, orm.Player.name, orm.Player.steam_id64.is_not(None))
+            .where(orm.Player.id == player_id)
+            .with_for_update()
+        )
+    ).one_or_none()
+    if row is None:
+        return None
+    return LockedPlayer(id=PlayerId(row[0]), name=row[1], has_steam_id=bool(row[2]))
+
+
+async def get_player_participations(
+    session: AsyncSession, player_id: PlayerId
+) -> list[PlayerParticipation]:
+    """Every tournament whose lineup includes `player_id` (open and archived)."""
+    rows = await session.execute(
+        select(orm.Tournament.id, orm.Tournament.name, orm.Tournament.status)
+        .join(orm.TournamentPlayer, orm.TournamentPlayer.tournament_id == orm.Tournament.id)
+        .where(orm.TournamentPlayer.player_id == player_id)
+        .order_by(orm.Tournament.name, orm.Tournament.id)
+    )
+    return [
+        PlayerParticipation(
+            tournament_id=TournamentId(tournament_id),
+            tournament_name=name,
+            status=status,
+        )
+        for tournament_id, name, status in rows
+    ]
+
+
+async def get_player_open_team_tournament_ids(
+    session: AsyncSession, player_id: PlayerId
+) -> set[TournamentId]:
+    """Open tournaments containing any team whose roster lists `player_id`."""
+    rows = await session.scalars(
+        select(orm.TournamentTeam.tournament_id)
+        .join(orm.TeamMember, orm.TeamMember.team_id == orm.TournamentTeam.team_id)
+        .join(orm.Tournament, orm.Tournament.id == orm.TournamentTeam.tournament_id)
+        .where(
+            orm.TeamMember.player_id == player_id,
+            orm.Tournament.status == TournamentStatus.OPEN,
+        )
+    )
+    return {TournamentId(tournament_id) for tournament_id in rows}
+
+
+async def lock_player_names(session: AsyncSession, names: Collection[str]) -> None:
+    """
+    Serialize concurrent bulk player creation for the same lowercase names using sorted
+    transaction-scoped PostgreSQL advisory locks, preventing duplicate player rows.
+    """
+    # Convert unsigned CRC32 into signed 32-bit int expected by pg_advisory_xact_lock(int4, int4).
+    keys = sorted({(zlib.crc32(name.lower().encode()) & 0xFFFFFFFF) - 2**31 for name in names})
+    for key in keys:
+        await session.execute(select(func.pg_advisory_xact_lock(_PLAYER_NAME_LOCK_NAMESPACE, key)))
 
 
 async def get_existing_player_ids(
@@ -100,10 +181,11 @@ async def get_players_by_name(
 
 
 async def insert_players(session: AsyncSession, players: Sequence[PlayerEntry]) -> list[PlayerId]:
+    now = utc_now()
     entities = [
         orm.Player(
             name=player.name,
-            created=datetime_utc.now(),
+            created=now,
             steam_id64=int(player.steam_id64) if player.steam_id64 is not None else None,
         )
         for player in players
@@ -126,5 +208,5 @@ async def sql_update_player(session: AsyncSession, player_id: PlayerId, body: Pl
 
 
 async def sql_delete_player(session: AsyncSession, player_id: PlayerId) -> None:
-    """Delete the player, who leaves every team and every tournament's lineup."""
+    """Delete a player who is not in any tournament's lineup."""
     await session.execute(delete(orm.Player).where(orm.Player.id == player_id))

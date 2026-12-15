@@ -21,8 +21,8 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
+from bracket.logic.limits import Limit, check_limit
 from bracket.logic.ranking.team_totals import get_team_totals, with_totals
-from bracket.logic.subscriptions import Limit, check_requirement
 from bracket.models.db.participation import TournamentTeam, TournamentTeamWithPlayers
 from bracket.models.db.player import PlayerEntry
 from bracket.models.db.team import TeamMultiBody
@@ -40,7 +40,7 @@ from bracket.sql.participation import (
     sql_set_tournament_team_active,
     sync_lineups,
 )
-from bracket.sql.players import get_players_by_name, insert_players
+from bracket.sql.players import get_players_by_name, insert_players, lock_player_names
 from bracket.sql.teams import lock_teams_against_changes, sql_add_team_members, sql_create_team
 from bracket.sql.validation import validate_team_ids
 from bracket.utils.errors import (
@@ -132,7 +132,7 @@ async def add_teams(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=gettext("Some of these teams already take part in this tournament"),
         )
-    check_requirement(Limit.TEAMS, len(taking_part), user, additions=len(team_ids))
+    check_limit(Limit.TEAMS, len(taking_part), additions=len(team_ids))
 
     await lock_teams_against_changes(session, team_ids)
     with check_unique_constraint_violation({UniqueIndex.tournament_teams_pkey}):
@@ -155,14 +155,13 @@ async def create_teams_with_players(
         (team_name, _unique_names(player_names))
         for team_name, player_names in body.teams_with_players
     ]
-    check_requirement(
+    check_limit(
         Limit.TEAMS,
         len(await get_participating_team_ids(session, tournament.id)),
-        user,
         additions=len(teams),
     )
     for _, player_names in teams:
-        check_requirement(Limit.PLAYERS, 0, user, additions=len(player_names))
+        check_limit(Limit.PLAYERS, 0, additions=len(player_names))
 
     player_ids = await _players_named(
         session, _unique_names(name for _, player_names in teams for name in player_names)
@@ -191,6 +190,7 @@ async def _players_named(session: AsyncSession, names: list[str]) -> dict[str, P
     The player with each name, by the name in lowercase. Names that no player has yet become new
     players; a name that several players have is refused, as it doesn't say which one.
     """
+    await lock_player_names(session, names)
     existing = await get_players_by_name(session, names)
     ambiguous = [name for name in names if len(existing.get(name.lower(), [])) > 1]
     if ambiguous:

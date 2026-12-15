@@ -1,6 +1,5 @@
+from datetime import timedelta
 from decimal import Decimal
-
-from heliclockter import datetime_utc, timedelta
 
 from bracket.logic.ranking.players import determine_player_statistics
 from bracket.models.db.match import MatchWithDetailsDefinitive
@@ -21,6 +20,7 @@ from bracket.utils.id_types import (
     TeamId,
     TournamentId,
 )
+from bracket.utils.types import utc_now
 from tests.dummy_records import DUMMY_MOCK_TIME, DUMMY_PLAYER1, DUMMY_TEAM1, tournament_team
 
 
@@ -77,7 +77,7 @@ def make_round(
 
 
 def make_stages(rounds: list[RoundWithMatches]) -> list[StageWithStageItems]:
-    now = datetime_utc.now()
+    now = utc_now()
     return [
         StageWithStageItems(
             id=StageId(1),

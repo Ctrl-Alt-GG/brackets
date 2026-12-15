@@ -1,12 +1,13 @@
 from http import HTTPMethod
+from io import BytesIO
 
-import aiofiles.os
 import aiohttp
 import pytest
+from anyio import Path as AsyncPath
 
 from bracket.models.db.player import PlayerInsertable
 from bracket.utils.types import JsonDict
-from bracket.utils.uploads import UploadFolder, build_upload_path
+from bracket.utils.uploads import LOGO_CACHE_CONTROL, UploadFolder, build_upload_path
 from tests.dummy_records import DUMMY_MOCK_TIME, DUMMY_PLAYER1, DUMMY_TEAM1, DUMMY_TOURNAMENT
 from tests.integration_tests.api.shared import (
     SUCCESS_RESPONSE,
@@ -18,6 +19,7 @@ from tests.integration_tests.api.shared import (
 from tests.integration_tests.models import AuthContext
 from tests.integration_tests.sql import (
     created_teams_and_players_removed,
+    inserted_auth_context,
     inserted_player,
     inserted_team,
     inserted_tournament,
@@ -166,13 +168,25 @@ async def test_team_upload_and_remove_logo(
         )
         assert response["data"]["logo_path"], f"Response: {response}"
         logo_path = build_upload_path(UploadFolder.TEAM_LOGOS, response["data"]["logo_path"])
-        assert await aiofiles.os.path.exists(logo_path)
+        assert await AsyncPath(logo_path).exists()
 
-        # Visitors see the logo on the Details pages of the team's tournaments.
+        # Visitors see the logo on Details pages with an immutable Cache-Control header.
         async with aiohttp.ClientSession() as client:
             async with client.get(f"{get_root_uvicorn_url()}teams/{team.id}/logo") as logo:
                 assert logo.status == 200
                 assert logo.content_type == "image/png"
+                assert logo.headers["Cache-Control"] == LOGO_CACHE_CONTROL
+
+        # Oversized multipart bodies on logo upload routes are refused at the ASGI boundary.
+        oversized = aiohttp.FormData()
+        oversized.add_field("file", BytesIO(b"x" * (3 * 1024 * 1024)), filename="huge.png")
+        async with aiohttp.ClientSession() as client:
+            async with client.post(
+                f"{get_root_uvicorn_url()}teams/{team.id}/logo",
+                data=oversized,
+                headers=auth_context.headers,
+            ) as rejected:
+                assert rejected.status == 413
 
         response = await send_request(
             HTTPMethod.POST,
@@ -182,6 +196,29 @@ async def test_team_upload_and_remove_logo(
         )
         assert response["data"]["logo_path"] is None, f"Response: {response}"
         await wait_until_removed(logo_path)
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_only_organizers_of_open_tournaments_can_edit_team_or_logo(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+) -> None:
+    async with (
+        inserted_team(DUMMY_TEAM1, auth_context.tournament.id) as team,
+        inserted_auth_context() as other_organizer,
+    ):
+        async with aiohttp.ClientSession() as client:
+            async with client.put(
+                f"{get_root_uvicorn_url()}teams/{team.id}",
+                json={"name": "Hijacked", "members": []},
+                headers=other_organizer.headers,
+            ) as edit_response:
+                assert edit_response.status == 403
+            async with client.post(
+                f"{get_root_uvicorn_url()}teams/{team.id}/logo",
+                data=aiohttp.FormData(),
+                headers=other_organizer.headers,
+            ) as logo_response:
+                assert logo_response.status == 403
 
 
 @pytest.mark.asyncio(loop_scope="session")
@@ -250,7 +287,7 @@ async def test_create_teams_from_a_list(
     startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
 ) -> None:
     """A listed player whose name is taken joins as that player, whatever the case."""
-    async with created_teams_and_players_removed(), inserted_player(player("Amy")) as amy:
+    async with inserted_player(player("Amy")) as amy, created_teams_and_players_removed():
         response = await send_tournament_request(
             HTTPMethod.POST,
             "teams_multi",

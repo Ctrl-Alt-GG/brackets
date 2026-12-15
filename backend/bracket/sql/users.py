@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bracket import orm
 from bracket.models.db.user import User, UserInDB, UserInsertable, UserPublic, UserToUpdate
-from bracket.models.enums import UserAccountType
 from bracket.utils.id_types import UserId
 from bracket.utils.security import normalize_email
 
@@ -31,15 +30,6 @@ async def update_user(session: AsyncSession, user_id: UserId, user: UserToUpdate
         await session.flush()
 
 
-async def update_user_account_type(
-    session: AsyncSession, user_id: UserId, account_type: UserAccountType
-) -> None:
-    entity = await session.get(orm.User, user_id)
-    if entity is not None:
-        entity.account_type = account_type
-        await session.flush()
-
-
 async def update_user_password(session: AsyncSession, user_id: UserId, password_hash: str) -> None:
     entity = await session.get(orm.User, user_id)
     if entity is not None:
@@ -60,7 +50,6 @@ async def create_user(session: AsyncSession, user: UserInsertable) -> User:
         name=user.name,
         email=normalize_email(user.email),
         created=user.created,
-        account_type=user.account_type,
     )
     session.add(entity)
     await session.flush()

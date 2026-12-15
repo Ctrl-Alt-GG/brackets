@@ -12,9 +12,10 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bracket import orm
-from bracket.models.db.match import MatchGame
+from bracket.models.db.match import MatchGame, MatchResultChangeRecord
 from bracket.models.enums import ResultChange
 from bracket.utils.id_types import MatchId, TournamentId, UserId
+from bracket.utils.types import ensure_utc
 
 # Where a command's transaction keeps who acts, for the history of the changes it makes.
 _ACTOR = "actor_user_id"
@@ -135,6 +136,14 @@ async def sql_delete_games(
         )
 
 
+async def sql_delete_games_for_matches(
+    session: AsyncSession, match_ids: Collection[MatchId]
+) -> None:
+    """Delete all confirmed games belonging to any of `match_ids` in a single query."""
+    if match_ids:
+        await session.execute(delete(orm.MatchGame).where(orm.MatchGame.match_id.in_(match_ids)))
+
+
 async def sql_set_match_result(
     session: AsyncSession,
     match_id: MatchId,
@@ -152,6 +161,53 @@ async def sql_set_match_result(
             scoreless_result=scoreless_result,
         )
     )
+
+
+async def sql_reset_match_results(session: AsyncSession, match_ids: Collection[MatchId]) -> None:
+    """Clear stored results on all `match_ids` in a single query."""
+    if match_ids:
+        await session.execute(
+            update(orm.Match)
+            .where(orm.Match.id.in_(match_ids))
+            .values(
+                stage_item_input1_score=0,
+                stage_item_input2_score=0,
+                scoreless_result=False,
+            )
+        )
+
+
+async def get_match_result_changes(
+    session: AsyncSession, tournament_id: TournamentId, match_id: MatchId
+) -> list[MatchResultChangeRecord]:
+    """Correction history for one match, newest entry first."""
+    rows = await session.execute(
+        select(orm.MatchResultChange, orm.User.name)
+        .outerjoin(orm.User, orm.User.id == orm.MatchResultChange.user_id)
+        .where(
+            orm.MatchResultChange.tournament_id == tournament_id,
+            orm.MatchResultChange.match_id == match_id,
+        )
+        .order_by(orm.MatchResultChange.created.desc(), orm.MatchResultChange.id.desc())
+    )
+    return [
+        MatchResultChangeRecord(
+            id=change.id,
+            match_id=MatchId(change.match_id),
+            game_number=change.game_number,
+            change=change.change,
+            reason=change.reason,
+            user_name=user_name,
+            created=ensure_utc(change.created),
+            before_score1=change.before_score1,
+            before_score2=change.before_score2,
+            before_map_name=change.before_map_name,
+            after_score1=change.after_score1,
+            after_score2=change.after_score2,
+            after_map_name=change.after_map_name,
+        )
+        for change, user_name in rows
+    ]
 
 
 async def sql_store_result(

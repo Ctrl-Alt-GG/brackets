@@ -1,6 +1,5 @@
 import csv
 
-from heliclockter import datetime_utc
 from pydantic import AliasPath, ConfigDict, Field, field_validator
 
 from bracket.models.db.player import Player
@@ -9,11 +8,12 @@ from bracket.models.enums import TournamentStatus
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import PlayerId, TeamId, TournamentId
 from bracket.utils.pydantic import ParticipantName, check_participant_names
+from bracket.utils.types import UtcDatetime
 
 
 class TeamInsertable(BaseModelORM):
     name: str
-    created: datetime_utc
+    created: UtcDatetime
     logo_path: str | None = None
 
 

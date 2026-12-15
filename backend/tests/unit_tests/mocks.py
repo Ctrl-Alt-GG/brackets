@@ -1,4 +1,4 @@
-from heliclockter import datetime_utc
+from datetime import datetime
 
 from bracket.models.db.match import MatchWithDetails, MatchWithDetailsDefinitive
 from bracket.models.db.stage_item_inputs import StageItemInputFinal
@@ -62,7 +62,7 @@ def get_stage_item_inputs_mock(tournament_id: TournamentId) -> list[StageItemInp
 
 
 def get_2_definitive_matches_mock(
-    stage_item_inputs: list[StageItemInputFinal], match1_start_time: datetime_utc = DUMMY_MOCK_TIME
+    stage_item_inputs: list[StageItemInputFinal], match1_start_time: datetime = DUMMY_MOCK_TIME
 ) -> tuple[MatchWithDetailsDefinitive, MatchWithDetailsDefinitive]:
     match1 = MatchWithDetailsDefinitive(
         id=MatchId(-1),

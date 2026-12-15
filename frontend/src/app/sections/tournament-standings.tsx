@@ -38,7 +38,7 @@ function pointsRule(
 
 function ColumnHeading({ long, short }: { long: string; short: string }) {
   return (
-    <th>
+    <th className="text-right">
       <abbr className="no-underline sm:hidden" title={long}>
         {short}
       </abbr>
@@ -81,7 +81,7 @@ export function StandingsSection({
           title={t('tournament.standings')}
         />
         {tables.length === 0 ? (
-          <p className="text-sm text-base-content/70">{t('standings.none')}</p>
+          <p className="text-sm text-base-content/75">{t('standings.none')}</p>
         ) : null}
         {tables.map(({ entries, stage, stageItem }) => {
           // The rounds of games count once the table has games, also while they even out.
@@ -94,26 +94,28 @@ export function StandingsSection({
             >
               <div>
                 <h3 className="text-lg font-semibold">{stageItemName(stageItem, t)}</h3>
-                <p className="text-sm text-base-content/70">
+                <p className="text-sm text-base-content/75">
                   {stageName(stage, t)} · {stageTypeName(stageItem, t)}
                   {compact ? null : ` · ${pointsRule(stageItem, rankings, t)}`}
                 </p>
               </div>
               {compact ? (
-                <div className="grid gap-3">
+                <div className="grid gap-2.5">
                   {entries.map(({ input, standing }, index) => (
                     <div
                       className={cx(
-                        'grid grid-cols-[auto_1fr_auto] items-center gap-4 rounded-box border bg-base-100/60 px-4 py-4',
-                        input.team_id === myTeamId ? 'border-accent/60' : 'border-base-300',
+                        'grid grid-cols-[auto_1fr_auto] items-center gap-4 rounded-box border bg-base-100 px-4 py-3',
+                        input.team_id === myTeamId ? 'border-accent/70' : 'border-base-300',
                       )}
                       key={input.id}
                     >
-                      <p className="min-w-12 text-center font-display text-3xl font-semibold">
+                      <p className="min-w-10 text-center font-mono text-2xl font-semibold tabular-nums">
                         {index + 1}
                       </p>
-                      <p className="font-display text-2xl font-semibold">{input.team.name}</p>
-                      <p className="text-right text-lg text-base-content/80">
+                      <p className="truncate font-display text-xl font-semibold">
+                        {input.team.name}
+                      </p>
+                      <p className="text-right text-base text-base-content/85">
                         <Trans
                           components={{ wins: <span className="font-semibold text-success" /> }}
                           i18nKey="standings.compactRecord"
@@ -124,7 +126,7 @@ export function StandingsSection({
                           }}
                         />{' '}
                         ·{' '}
-                        <span className="font-semibold text-base-content">
+                        <span className="font-mono font-semibold text-base-content tabular-nums">
                           {pointsPhrase(stageItem, standing.points, t)}
                         </span>
                       </p>
@@ -134,12 +136,12 @@ export function StandingsSection({
               ) : (
                 <div className="overflow-x-auto">
                   {/* Narrow cells on phones, so that the points don't end up off-screen. */}
-                  <table className="table [&_td]:px-2 [&_th]:px-2 sm:[&_td]:px-4 sm:[&_th]:px-4">
+                  <table className="table [&_td]:px-2 [&_th]:px-2 sm:[&_td]:px-3 sm:[&_th]:px-3">
                     <thead>
                       <tr>
                         <th>#</th>
                         <th>{t('standings.team')}</th>
-                        <th className="hidden md:table-cell">{t('standings.players')}</th>
+                        <th className="hidden lg:table-cell">{t('standings.players')}</th>
                         <ColumnHeading
                           long={t('standings.played')}
                           short={t('standings.playedShort')}
@@ -153,17 +155,19 @@ export function StandingsSection({
                           long={t('standings.lost')}
                           short={t('standings.lostShort')}
                         />
-                        <th title={t('standings.scoreDifference')}>+/−</th>
+                        <th className="text-right" title={t('standings.scoreDifference')}>
+                          +/-
+                        </th>
                         {/* Phones leave it out, so that the points stay on screen. */}
                         {hasGames ? (
                           <th
-                            className="hidden sm:table-cell"
+                            className="hidden text-right sm:table-cell"
                             title={t('standings.gameScoreDifference')}
                           >
                             {t('standings.rounds')}
                           </th>
                         ) : null}
-                        <th>{pointsLabel(stageItem, t)}</th>
+                        <th className="text-right">{pointsLabel(stageItem, t)}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -172,41 +176,54 @@ export function StandingsSection({
                           className={cx(input.team_id === myTeamId && 'bg-accent/10')}
                           key={input.id}
                         >
-                          <td className="text-base-content/70">{index + 1}</td>
+                          <td className="font-mono text-base-content/75 tabular-nums">
+                            {index + 1}
+                          </td>
                           <td className="font-semibold">
                             <TeamLink teamId={input.team_id}>{input.team.name}</TeamLink>
                           </td>
-                          <td className="hidden text-base-content/70 md:table-cell">
+                          <td className="hidden text-base-content/75 lg:table-cell">
                             {teamMap
                               .get(input.team_id)
                               ?.players.map((player) => player.name)
-                              .join(', ') || '—'}
+                              .join(', ') || '-'}
                           </td>
-                          <td>{standing.wins + standing.draws + standing.losses}</td>
-                          <td>{standing.wins}</td>
-                          <td>{standing.draws}</td>
-                          <td>{standing.losses}</td>
+                          <td className="text-right font-mono tabular-nums">
+                            {standing.wins + standing.draws + standing.losses}
+                          </td>
+                          <td className="text-right font-mono tabular-nums">{standing.wins}</td>
+                          <td className="text-right font-mono tabular-nums">{standing.draws}</td>
+                          <td className="text-right font-mono tabular-nums">{standing.losses}</td>
                           <td
+                            className="text-right font-mono tabular-nums"
                             title={t('standings.scores', {
                               conceded: standing.score_against,
                               scored: standing.score_for,
                             })}
                           >
-                            {formatScoreDifference(standing)}
+                            <span>{formatScoreDifference(standing)}</span>{' '}
+                            <span className="ml-1 hidden text-xs text-base-content/75 sm:inline">
+                              ({standing.score_for}:{standing.score_against})
+                            </span>
                           </td>
                           {hasGames ? (
                             <td
-                              className="hidden sm:table-cell"
+                              className="hidden text-right font-mono tabular-nums sm:table-cell"
                               title={t('standings.gameScores', {
                                 conceded: standing.game_score_against,
                                 games: standing.games_played,
                                 scored: standing.game_score_for,
                               })}
                             >
-                              {formatGameScoreDifference(standing)}
+                              <span>{formatGameScoreDifference(standing)}</span>{' '}
+                              <span className="ml-1 text-xs text-base-content/75">
+                                ({standing.game_score_for}:{standing.game_score_against})
+                              </span>
                             </td>
                           ) : null}
-                          <td className="font-semibold">{formatPoints(standing.points)}</td>
+                          <td className="text-right font-mono font-semibold tabular-nums">
+                            {formatPoints(standing.points)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -218,7 +235,7 @@ export function StandingsSection({
         })}
       </Surface>
       {!compact && tables.length > 0 ? (
-        <p className="px-1 text-sm text-base-content/70">{t('standings.tiebreaks')}</p>
+        <p className="px-1 text-sm text-base-content/75">{t('standings.tiebreaks')}</p>
       ) : null}
     </div>
   );

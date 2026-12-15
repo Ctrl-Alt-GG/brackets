@@ -750,6 +750,7 @@ async def retract_game(
     *,
     expected_revision: int,
     acknowledged_impact: str | None,
+    reason: str | None = None,
 ) -> MatchSeries:
     """Take back the last confirmed game of a series, with the result it decided."""
     context = await MatchContext.load(session, tournament.id, match.id)
@@ -780,6 +781,7 @@ async def retract_game(
                 game_number=game_number,
                 before=OfficialScore.of(retracted),
                 after=None,
+                reason=reason,
             )
         ],
     )

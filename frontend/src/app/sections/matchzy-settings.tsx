@@ -5,6 +5,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import * as OpenApi from '../../openapi';
@@ -21,6 +22,18 @@ import { organizerT, useOrganizerTranslation } from '../organizer-locales';
 import { useSavedForm } from '../saved-form';
 import { copyText } from '../share';
 import { CheckboxField, Field, SaveButton, SurfaceHeading } from '../ui';
+import { cx } from '../utils';
+
+/** Official Counter-Strike 2 Active Duty competitive map pool. */
+export const CS2_ACTIVE_DUTY_MAPS = [
+  'de_ancient',
+  'de_anubis',
+  'de_dust2',
+  'de_inferno',
+  'de_mirage',
+  'de_nuke',
+  'de_train',
+] as const;
 
 /** The pool as organizers type it: a map per line. */
 function poolLines(text: string) {
@@ -86,7 +99,7 @@ function ServerKey({ tournamentId }: { tournamentId: number }) {
       <h3 className="text-sm font-medium">{t('matchzy.serverKey')}</h3>
       {revealed ? (
         <>
-          <p className="text-sm text-base-content/70">
+          <p className="text-sm text-base-content/75">
             {t('matchzy.serverKeyHelp', { header: revealed.header })}
           </p>
           <CopyableValue label={revealed.header} value={revealed.key} />
@@ -135,6 +148,8 @@ function SettingsForm({
     wingman: settings.wingman,
   };
   const form = useSavedForm({ resolver: zodResolver(settingsSchema), values });
+  const mapPoolText = useWatch({ control: form.control, name: 'map_pool' }) ?? '';
+  const selectedMaps = new Set(poolLines(mapPoolText));
   const path = { tournament_id: tournamentId };
   const save = useMutation({
     ...form.saveCallbacks,
@@ -147,20 +162,66 @@ function SettingsForm({
   });
   const { errors } = form.formState;
 
+  const setMapList = (maps: string[]) => {
+    form.setValue('map_pool', maps.join('\n'), { shouldDirty: true, shouldValidate: true });
+  };
+
+  const toggleMap = (mapName: string) => {
+    const current = poolLines(mapPoolText);
+    if (current.includes(mapName)) {
+      setMapList(current.filter((entry) => entry !== mapName));
+    } else {
+      setMapList([...current, mapName]);
+    }
+  };
+
   return (
     <form
-      className="space-y-2"
+      className="space-y-3"
       onSubmit={form.handleSubmit((entered) =>
         save.mutate({ body: { ...entered, map_pool: poolLines(entered.map_pool) }, path }),
       )}
     >
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-medium text-base-content/75">
+            {t('matchzy.quickAddMaps')}
+          </span>
+          <button
+            className="btn btn-soft btn-xs"
+            onClick={() => setMapList([...CS2_ACTIVE_DUTY_MAPS])}
+            type="button"
+          >
+            {t('matchzy.activeDutyPreset')}
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {CS2_ACTIVE_DUTY_MAPS.map((mapName) => {
+            const active = selectedMaps.has(mapName);
+            return (
+              <button
+                aria-pressed={active}
+                className={cx(
+                  'btn btn-xs font-mono',
+                  active ? 'btn-primary' : 'btn-outline border-base-300 text-base-content/85',
+                )}
+                key={mapName}
+                onClick={() => toggleMap(mapName)}
+                type="button"
+              >
+                {mapName}
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <Field
         error={errors.map_pool?.message}
         hint={t('matchzy.mapPoolHint')}
         label={t('matchzy.mapPool')}
       >
         <textarea
-          className="textarea min-h-28 w-full font-mono"
+          className="textarea min-h-28 w-full font-mono text-sm"
           placeholder={'de_nuke\nde_mirage\nde_inferno'}
           {...form.register('map_pool')}
         />
@@ -248,7 +309,7 @@ export function MatchZySettingsSection({ tournamentId }: { tournamentId: number 
         }
         title={t('matchzy.title')}
       />
-      <p className="text-sm text-base-content/70">{t('matchzy.help')}</p>
+      <p className="text-sm text-base-content/75">{t('matchzy.help')}</p>
       {settings.data ? (
         <SettingsForm settings={settings.data.data} tournamentId={tournamentId} />
       ) : null}

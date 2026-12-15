@@ -3,16 +3,15 @@ from contextlib import asynccontextmanager
 from http import HTTPMethod
 
 import pytest
-from heliclockter import datetime_utc
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bracket.database import engine
 from bracket.models.db.user import User, UserInsertable
-from bracket.models.enums import UserAccountType
 from bracket.sql.organizers import get_organizers
 from bracket.sql.tournaments import sql_get_tournament
 from bracket.sql.users import create_user, delete_user
 from bracket.utils.security import hash_password
+from bracket.utils.types import utc_now
 from tests.integration_tests.api.shared import send_request, send_tournament_request
 from tests.integration_tests.mocks import get_mock_token
 from tests.integration_tests.models import AuthContext
@@ -28,8 +27,7 @@ async def helper_account(auth_context: AuthContext) -> AsyncIterator[tuple[User,
                 email="helper@example.org",
                 password_hash=hash_password("some password"),
                 name="Helper",
-                created=datetime_utc.now(),
-                account_type=UserAccountType.REGULAR,
+                created=utc_now(),
             ),
         )
     try:

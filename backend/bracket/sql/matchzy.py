@@ -3,9 +3,9 @@
 from collections import defaultdict
 from collections.abc import Collection
 from dataclasses import asdict, dataclass, field
+from datetime import datetime
 from typing import Any
 
-from heliclockter import datetime_utc
 from sqlalchemy import Select, and_, delete, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,11 +21,12 @@ from bracket.models.enums import (
 )
 from bracket.sql.matches import has_result
 from bracket.utils.id_types import MatchId, PlayerId, TeamId, TournamentId, UserId
+from bracket.utils.types import ensure_utc
 
 
 @dataclass(frozen=True, slots=True)
 class MatchEvidence:
-    """What a match has of game servers besides its result: its config, and games' statistics."""
+    """Game-server artifacts recorded for a match: its active MatchZy run and map stats files."""
 
     run_id: int | None = None
     # The games that have statistics, whether their scores are confirmed or not.
@@ -171,8 +172,8 @@ class StoredRun:
     match_id: MatchId | None
     best_of: int
     config: dict[str, Any]
-    created: datetime_utc
-    retired: datetime_utc | None
+    created: datetime
+    retired: datetime | None
     retirement: RunRetirement | None
 
     @property
@@ -187,8 +188,8 @@ def _stored_run(entity: orm.MatchZyRun) -> StoredRun:
         match_id=MatchId(entity.match_id) if entity.match_id is not None else None,
         best_of=entity.best_of,
         config=entity.config,
-        created=datetime_utc.from_datetime(entity.created),
-        retired=datetime_utc.from_datetime(entity.retired) if entity.retired else None,
+        created=ensure_utc(entity.created),
+        retired=ensure_utc(entity.retired) if entity.retired else None,
         retirement=entity.retirement,
     )
 

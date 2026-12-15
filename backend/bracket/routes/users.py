@@ -1,5 +1,4 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
-from heliclockter import datetime_utc
 from starlette import status
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
@@ -15,7 +14,6 @@ from bracket.models.db.user import (
     UserToRegister,
     UserToUpdate,
 )
-from bracket.models.enums import UserAccountType
 from bracket.routes.access import AuthenticatedUser, reject_cross_site_request
 from bracket.routes.models import SuccessResponse, TokenResponse, UserPublicResponse
 from bracket.sql.users import (
@@ -41,11 +39,11 @@ from bracket.utils.security import (
     validate_password_strength,
     verify_password_in_thread,
 )
-from bracket.utils.types import assert_some
+from bracket.utils.types import assert_some, utc_now
 
 router = APIRouter(prefix=config.api_prefix)
 
-EMAIL_UNIQUE_INDEXES = {UniqueIndex.ix_users_email, UniqueIndex.ix_users_email_lower}
+EMAIL_UNIQUE_INDEXES = {UniqueIndex.ix_users_email_lower}
 
 
 def check_is_same_user(user_public: UserPublic, user_id: UserId) -> None:
@@ -162,8 +160,7 @@ async def register_user(
         email=user_to_register.email,
         password_hash=await hash_password_in_thread(user_to_register.password),
         name=user_to_register.name,
-        created=datetime_utc.now(),
-        account_type=UserAccountType.REGULAR,
+        created=utc_now(),
     )
     if await check_whether_email_is_in_use(session, user.email):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, gettext("Email address already in use"))

@@ -219,6 +219,16 @@ export const zBodyConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGame
   );
 
 /**
+ * MatchZyMissingPlayer
+ *
+ * A player in a team's lineup who does not have a SteamID yet.
+ */
+export const zMatchZyMissingPlayer = z.object({
+  name: z.string(),
+  player_id: z.int(),
+});
+
+/**
  * MatchZyPlayer
  *
  * A player as a config lists them.
@@ -275,6 +285,7 @@ export const zMatchZyServerKeyResponse = z.object({
  */
 export const zMatchZyTeam = z.object({
   label: z.string(),
+  missing_steam_id_players: z.array(zMatchZyMissingPlayer),
   missing_steam_ids: z.array(z.string()),
   name: z.string(),
   players: z.array(zMatchZyPlayer),
@@ -522,6 +533,49 @@ export const zReadinessCode = z.enum([
 export const zReadinessIssue = z.object({
   code: zReadinessCode,
   message: z.string(),
+});
+
+/**
+ * ResultChange
+ *
+ * What a change to a match's official result did, as its correction history records it.
+ */
+export const zResultChange = z.enum([
+  'GAME_SAVED',
+  'GAME_RETRACTED',
+  'GAME_VOIDED',
+  'RESULT_RECORDED',
+  'WALKOVER_AWARDED',
+  'RESULT_RETRACTED',
+  'RESULT_VOIDED',
+]);
+
+/**
+ * MatchResultChangeRecord
+ *
+ * An audit entry recording a change to a match's official result.
+ */
+export const zMatchResultChangeRecord = z.object({
+  after_map_name: z.string().nullable(),
+  after_score1: z.int().nullable(),
+  after_score2: z.int().nullable(),
+  before_map_name: z.string().nullable(),
+  before_score1: z.int().nullable(),
+  before_score2: z.int().nullable(),
+  change: zResultChange,
+  created: z.iso.datetime(),
+  game_number: z.int().nullable(),
+  id: z.int(),
+  match_id: z.int(),
+  reason: z.string().nullable(),
+  user_name: z.string().nullable(),
+});
+
+/**
+ * MatchResultChangesResponse
+ */
+export const zMatchResultChangesResponse = z.object({
+  data: z.array(zMatchResultChangeRecord),
 });
 
 /**
@@ -967,6 +1021,18 @@ export const zStatsProblemResponse = z.object({
  */
 export const zSuccessResponse = z.object({
   success: z.boolean().default(true),
+});
+
+/**
+ * SwissPairSwapBody
+ *
+ * Swap two teams between two matches in a draft Swiss round.
+ */
+export const zSwissPairSwapBody = z.object({
+  match1_id: z.int(),
+  match2_id: z.int(),
+  slot1: z.union([z.literal(1), z.literal(2)]),
+  slot2: z.union([z.literal(1), z.literal(2)]),
 });
 
 /**
@@ -1547,11 +1613,6 @@ export const zTournamentsResponse = z.object({
 });
 
 /**
- * UserAccountType
- */
-export const zUserAccountType = z.enum(['REGULAR']);
-
-/**
  * UserPasswordToUpdate
  */
 export const zUserPasswordToUpdate = z.object({
@@ -1563,7 +1624,6 @@ export const zUserPasswordToUpdate = z.object({
  * UserPublic
  */
 export const zUserPublic = z.object({
-  account_type: zUserAccountType,
   created: z.iso.datetime(),
   email: z.email(),
   id: z.int(),
@@ -2140,6 +2200,17 @@ export const zUpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutPath = z
  */
 export const zUpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutResponse = zSuccessResponse;
 
+export const zGetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetPath = z.object({
+  tournament_id: z.int(),
+  match_id: z.int(),
+});
+
+/**
+ * Successful Response
+ */
+export const zGetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetResponse =
+  zMatchResultChangesResponse;
+
 export const zRetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeletePath =
   z.object({
     game_number: z.int().gte(1).lte(9),
@@ -2151,6 +2222,7 @@ export const zRetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameN
   z.object({
     expected_revision: z.int(),
     acknowledged_impact: z.string().nullish(),
+    reason: z.string().min(1).max(500).nullish(),
   });
 
 /**
@@ -2523,6 +2595,20 @@ export const zRegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePo
  * Successful Response
  */
 export const zRegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostResponse =
+  zSuccessResponse;
+
+export const zSwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostBody =
+  zSwissPairSwapBody;
+
+export const zSwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostPath = z.object({
+  tournament_id: z.int(),
+  round_id: z.int(),
+});
+
+/**
+ * Successful Response
+ */
+export const zSwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostResponse =
   zSuccessResponse;
 
 export const zScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostPath = z.object({

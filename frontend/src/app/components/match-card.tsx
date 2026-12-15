@@ -56,7 +56,7 @@ function Side({
   return (
     <div
       className={cx(
-        'flex items-center justify-between gap-3 rounded-field px-3 py-2',
+        'flex items-center justify-between gap-3 rounded-field px-3 py-1.5',
         isWinner && 'bg-success/10',
       )}
     >
@@ -70,8 +70,8 @@ function Side({
             : isWinner
               ? 'text-base-content'
               : isLoser
-                ? 'text-base-content/60'
-                : 'text-base-content/90',
+                ? 'text-base-content/75'
+                : 'text-base-content/95',
         )}
         teamId={inputTeamId(input)}
       >
@@ -79,33 +79,33 @@ function Side({
       </TeamLink>
       <span
         className={cx(
-          'shrink-0 font-semibold tabular-nums',
+          'shrink-0 font-mono font-semibold tabular-nums',
           size === 'lg' ? 'text-2xl' : 'text-base',
-          showScore ? (isWinner ? 'text-success' : 'text-base-content/80') : 'text-base-content/50',
+          showScore ? (isWinner ? 'text-success' : 'text-base-content/85') : 'text-base-content/75',
         )}
       >
-        {showScore ? score : '–'}
+        {showScore ? score : '-'}
       </span>
     </div>
   );
 }
 
-/** A series' games and their scores, such as "de_nuke 13–7 · de_mirage 9–13". */
+/** A series' games and their scores, such as "de_nuke 13-7 · de_mirage 9-13". */
 export function SeriesGames({ entry, className }: { entry: FlattenedMatch; className?: string }) {
   const { t } = useTranslation();
   const { match, stageItem } = entry;
   if (!isScoredPerGame(stageItem)) return null;
   if (match.played && match.games.length === 0) {
-    return <p className={cx('text-xs text-base-content/70', className)}>{t('series.walkover')}</p>;
+    return <p className={cx('text-xs text-base-content/75', className)}>{t('series.walkover')}</p>;
   }
   if (match.games.length === 0) return null;
   return (
-    <p className={cx('text-xs text-base-content/70', className)}>
+    <p className={cx('font-mono text-xs text-base-content/80 tabular-nums', className)}>
       <span className="sr-only">{t('series.games')}: </span>
       {match.games
         .map(
           (game) =>
-            `${game.map_name ?? t('series.game', { number: game.game_number })} ${game.score1}–${game.score2}`,
+            `${game.map_name ?? t('series.game', { number: game.game_number })} ${game.score1}-${game.score2}`,
         )
         .join(' · ')}
     </p>
@@ -179,12 +179,12 @@ export function MatchCard({
   return (
     <div
       className={cx(
-        'card border bg-base-100/60 p-4',
-        isMine1 || isMine2 ? 'border-accent/60' : 'border-base-300',
+        'card border bg-base-100 p-3.5',
+        isMine1 || isMine2 ? 'border-accent/70' : 'border-base-300',
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-base-content/70">
+        <p className="text-xs text-base-content/75">
           {stageItemName(stageItem, t)} · {roundName(round, t)}
           {bestOf > 1 ? ` · ${t('series.bestOf', { count: bestOf })}` : null}
         </p>
@@ -199,7 +199,7 @@ export function MatchCard({
       {editor ? (
         <div className="mt-3">{editor}</div>
       ) : (
-        <div className="mt-3 space-y-1">
+        <div className="mt-2.5 space-y-1">
           <Side
             input={match.stage_item_input1}
             isLoser={winner === 2}
@@ -220,7 +220,7 @@ export function MatchCard({
             size={size}
             stageItemsById={stageItemsById}
           />
-          {sofar ? <p className="px-3 text-xs text-base-content/70">{t('series.soFar')}</p> : null}
+          {sofar ? <p className="px-3 text-xs text-base-content/75">{t('series.soFar')}</p> : null}
         </div>
       )}
       {editor ? null : (
@@ -233,7 +233,9 @@ export function MatchCard({
       )}
 
       {showTime ? (
-        <p className="mt-3 text-xs text-base-content/70">{formatMatchTime(match.start_time, t)}</p>
+        <p className="mt-2.5 text-xs text-base-content/75">
+          {formatMatchTime(match.start_time, t)}
+        </p>
       ) : null}
       {notice}
     </div>

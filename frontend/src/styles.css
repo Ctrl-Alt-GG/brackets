@@ -4,15 +4,14 @@
   themes: false;
 }
 
-/* Small corners for badges and checkboxes, rounder ones for buttons and fields, so a status never
-   looks like something to press. */
+/* Crisp operational radii and high-contrast Ctrl-Alt-GG dark palette. */
 @plugin 'daisyui/theme' {
   name: 'ctrlaltgg';
   default: true;
   color-scheme: dark;
-  --color-base-100: #120f12;
-  --color-base-200: #1a1619;
-  --color-base-300: #2a242a;
+  --color-base-100: #110e11;
+  --color-base-200: #191519;
+  --color-base-300: #2c262d;
   --color-base-content: #f4f4f5;
   --color-primary: #dd2525;
   --color-primary-content: #ffffff;
@@ -31,8 +30,8 @@
   --color-error: #ff5d5d;
   --color-error-content: #1a0000;
   --radius-selector: 0.375rem;
-  --radius-field: 1.25rem;
-  --radius-box: 1.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -41,12 +40,13 @@
 }
 
 @theme {
-  --font-sans: 'Outfit Variable', 'Segoe UI', sans-serif;
-  --font-display: 'Sora Variable', 'Outfit Variable', 'Segoe UI', sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
   body {
-    @apply min-h-screen bg-[radial-gradient(circle_at_top,_rgba(221,37,37,0.18),_transparent_28%),linear-gradient(180deg,#171114_0%,#0c090b_100%)] antialiased;
+    @apply min-h-screen bg-base-100 text-base-content antialiased;
   }
 }

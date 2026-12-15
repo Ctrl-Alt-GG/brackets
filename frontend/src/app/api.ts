@@ -1,19 +1,12 @@
-import type { AxiosError } from 'axios';
 import { getI18n } from 'react-i18next';
 
 import { client } from '../openapi/client.gen';
 import * as OpenApi from '../openapi';
 import { syncClock } from './clock';
+import { ApiError, getResponseStatus } from './errors';
 import { readSession } from './hooks';
 import type { Session, TournamentBundle } from './types';
 import { getApiBaseUrl, isNumericIdentifier } from './urls';
-
-declare module 'axios' {
-  interface InternalAxiosRequestConfig {
-    /** The session the request was sent in: when it started, or `null` without one. */
-    sentInSession?: number | null;
-  }
-}
 
 export const TOURNAMENT_BUNDLE_QUERY_KEY = ['tournament-bundle'];
 
@@ -25,6 +18,9 @@ export const READ_TIMEOUT_MS = 30_000;
 
 /** Their 401 says that the credentials typed in are wrong, not that a session ended. */
 const CREDENTIAL_SUBMISSIONS = new Set(['/api/token', '/api/users/register']);
+
+/** The session marker active when each outgoing `Request` was created. */
+const requestSessions = new WeakMap<Request, number | null>();
 
 let unauthorizedHandler: (() => void) | null = null;
 
@@ -44,53 +40,67 @@ function sessionMarker(session: Session) {
   return session == null ? null : (session.started ?? 0);
 }
 
-function getResponseStatus(error: unknown) {
-  return (error as AxiosError | undefined)?.response?.status;
-}
-
 /**
  * Whether a refused request means that the session this page has now has ended. An answer to a
  * request of an earlier session, which arrives after logging in again, doesn't end the new one.
  */
-function endsCurrentSession(error: unknown) {
-  const config = (error as AxiosError | undefined)?.config;
-  if (getResponseStatus(error) !== 401 || config == null) return false;
-  if (CREDENTIAL_SUBMISSIONS.has(new URL(config.url ?? '', window.location.origin).pathname)) {
+function endsCurrentSession(error: ApiError, request: Request | undefined) {
+  if (error.status !== 401 || request == null) return false;
+  if (CREDENTIAL_SUBMISSIONS.has(new URL(request.url, window.location.origin).pathname)) {
     return false;
   }
-  return config.sentInSession != null && config.sentInSession === sessionMarker(readSession());
+  const sentInSession = requestSessions.get(request);
+  return sentInSession != null && sentInSession === sessionMarker(readSession());
 }
 
 export function configureApiClient() {
   client.setConfig({
-    baseURL: getApiBaseUrl(),
+    baseUrl: getApiBaseUrl(),
     // The session is an HttpOnly cookie. Requests to the page's own origin always carry it; this
     // also sends it to an API on another origin of the same site.
-    withCredentials: true,
+    credentials: 'include',
     // The API refuses changes signed in with the cookie unless they carry this header, which other
     // sites can't add (CSRF protection).
     headers: { 'X-Requested-With': 'XMLHttpRequest' },
   });
 
-  client.instance.interceptors.request.use((config) => {
-    config.sentInSession = sessionMarker(readSession());
-    // The API writes its messages in the language of the page.
-    config.headers.set('Accept-Language', getI18n().resolvedLanguage);
+  client.interceptors.request.use((request) => {
     // Reads give up eventually, so that the page can offer to try again. Changes don't: one that
     // takes long can still be saved, so the page mustn't report it as failed.
-    if (config.method?.toLowerCase() === 'get') config.timeout ||= READ_TIMEOUT_MS;
-    return config;
+    const next =
+      request.method === 'GET'
+        ? new Request(request, {
+            signal: AbortSignal.any([request.signal, AbortSignal.timeout(READ_TIMEOUT_MS)]),
+          })
+        : request;
+    // The API writes its messages in the language of the page.
+    const language = getI18n().resolvedLanguage;
+    if (language) next.headers.set('Accept-Language', language);
+    requestSessions.set(next, sessionMarker(readSession()));
+    return next;
   });
-  client.instance.interceptors.response.use(
-    (response) => {
-      syncClock(response.headers.date);
-      return response;
-    },
-    (error: unknown) => {
-      if (endsCurrentSession(error)) unauthorizedHandler?.();
-      return Promise.reject(error);
-    },
-  );
+
+  client.interceptors.response.use((response) => {
+    syncClock(response.headers.get('Date'));
+    return response;
+  });
+
+  client.interceptors.error.use((error, response, request) => {
+    if (response) {
+      syncClock(response.headers.get('Date'));
+      const apiError = new ApiError({
+        data: error,
+        headers: response.headers,
+        status: response.status,
+      });
+      if (endsCurrentSession(apiError, request)) unauthorizedHandler?.();
+      return apiError;
+    }
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      return new ApiError({ code: 'timeout' });
+    }
+    return error;
+  });
 }
 
 class MissingTournamentLink extends Error {}

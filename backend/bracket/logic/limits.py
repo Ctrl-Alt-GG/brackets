@@ -1,20 +1,16 @@
-"""How much an account may create."""
+"""Operational caps that keep a single tournament or team within safe resource bounds."""
 
-from collections.abc import Mapping
-from enum import Enum
+from enum import StrEnum
 
 from fastapi import HTTPException
 from starlette import status
 
-from bracket.models.db.user import UserBase
-from bracket.models.enums import UserAccountType
 from bracket.utils.i18n import gettext, gettext_noop
 
 
-class Limit(Enum):
+class Limit(StrEnum):
     """
-    What an account can create a limited number of, by the message that refuses one more. It
-    says how many are allowed in the organizer's words.
+    What can be created in bounded numbers, keyed by the message shown when the cap is exceeded.
     """
 
     TEAMS = gettext_noop(
@@ -44,23 +40,19 @@ class Limit(Enum):
     )
 
 
-LIMITS: Mapping[UserAccountType, Mapping[Limit, int]] = {
-    UserAccountType.REGULAR: {
-        Limit.TEAMS: 128,
-        Limit.PLAYERS: 64,
-        Limit.TOURNAMENTS: 1024,
-        Limit.STAGES: 16,
-        Limit.STAGE_ITEMS: 64,
-        Limit.ROUNDS: 64,
-        Limit.RANKINGS: 16,
-    }
+LIMITS: dict[Limit, int] = {
+    Limit.TEAMS: 128,
+    Limit.PLAYERS: 64,
+    Limit.TOURNAMENTS: 1024,
+    Limit.STAGES: 16,
+    Limit.STAGE_ITEMS: 64,
+    Limit.ROUNDS: 64,
+    Limit.RANKINGS: 16,
 }
 
 
-def check_requirement(
-    limit: Limit, existing_count: int, user: UserBase, additions: int = 1
-) -> None:
-    """Refuse to create `additions` more when the account already has `existing_count`."""
-    maximum = LIMITS[user.account_type][limit]
+def check_limit(limit: Limit, existing_count: int, additions: int = 1) -> None:
+    """Refuse to create `additions` more when `existing_count` would exceed the cap."""
+    maximum = LIMITS[limit]
     if additions > 0 and existing_count + additions > maximum:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, gettext(limit.value, maximum=maximum))

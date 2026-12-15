@@ -11,6 +11,7 @@ networks:
 
 volumes:
   bracket_uploads:
+  bracket_redis:
 
 services:
   bracket-backend:
@@ -23,8 +24,8 @@ services:
         condition: service_healthy
     environment:
       ENVIRONMENT: PRODUCTION
-      BASE_URL: https://bracket.ctrl-alt-gg.hu
-      CORS_ORIGINS: https://bracket.ctrl-alt-gg.hu
+      BASE_URL: ${BASE_URL:-https://bracket.ctrl-alt-gg.hu}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://bracket.ctrl-alt-gg.hu}
       PG_DSN: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set}
       API_PREFIX: /api
       # Open tournaments are public, so with this on anyone can publish on the home page.
@@ -34,7 +35,7 @@ services:
       # Optional: without it, MatchZy can't be turned on. See "MatchZy" in the README.
       MATCHZY_KEY_SECRET: ${MATCHZY_KEY_SECRET:-}
       MATCHZY_BASE_URL: ${MATCHZY_BASE_URL:-}
-      RATE_LIMIT_STORAGE_URI: redis://redis:6379/0
+      RATE_LIMIT_STORAGE_URI: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set}@redis:6379/0
       # The reverse proxy whose X-Forwarded-For is trusted, so that rate limits count per client:
       # the gateway of bracket_lan above. See "Reverse proxy" in the README.
       FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.31.240.1}
@@ -57,7 +58,7 @@ services:
     restart: unless-stopped
     read_only: true
     tmpfs:
-      - /tmp:uid=10001,gid=10001,mode=1777
+      - /tmp:uid=10001,gid=10001,mode=1777,size=64m
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -71,7 +72,9 @@ services:
     depends_on:
       - bracket-backend
     environment:
-      API_BASE_URL: https://bracket.ctrl-alt-gg.hu
+      # Leave empty on single-origin deployments where the reverse proxy serves /api on the same
+      # origin as the frontend. Set to the API origin when deploying on separate origins.
+      API_BASE_URL: ${API_BASE_URL:-}
     networks:
       - bracket_lan
     ports:
@@ -81,7 +84,7 @@ services:
     tmpfs:
       # nginx keeps its pid file and buffers under /tmp, where the entrypoint also writes the
       # page's runtime configuration, and it renders the server configuration into conf.d.
-      - /tmp:uid=101,gid=101,mode=1777
+      - /tmp:uid=101,gid=101,mode=1777,size=64m
       - /etc/nginx/conf.d:uid=101,gid=101
     security_opt:
       - no-new-privileges:true
@@ -107,7 +110,18 @@ services:
 
   redis:
     image: redis:8
-    command: redis-server --appendonly yes
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+      - --requirepass
+      - ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
@@ -116,3 +130,5 @@ services:
     networks:
       - bracket_lan
     restart: always
+    volumes:
+      - bracket_redis:/data

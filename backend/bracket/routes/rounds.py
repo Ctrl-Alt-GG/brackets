@@ -8,8 +8,10 @@ from bracket.logic.rounds import (
     create_swiss_round,
     delete_swiss_round,
     regenerate_swiss_round,
+    swap_swiss_round_teams,
     update_round,
 )
+from bracket.models.db.match import SwissPairSwapBody
 from bracket.models.db.round import Round, RoundCreateBody, RoundUpdateBody
 from bracket.models.db.stage_tree import RoundWithMatches
 from bracket.models.db.tournament import Tournament
@@ -69,6 +71,19 @@ async def regenerate_round(
 ) -> SuccessResponse:
     """Replace a Swiss draft in one transaction, retaining it if any replacement fails."""
     await regenerate_swiss_round(session, tournament, round_)
+    return SuccessResponse()
+
+
+@router.post("/tournaments/{tournament_id}/rounds/{round_id}/swap", response_model=SuccessResponse)
+async def swap_round_teams(
+    session: DbSession,
+    body: SwissPairSwapBody,
+    _: TournamentOrganizer,
+    tournament: OpenTournament,
+    round_: LoadedRoundWithMatches,
+) -> SuccessResponse:
+    """Swap two teams between matches in a draft Swiss round in one transaction."""
+    await swap_swiss_round_teams(session, tournament, round_, body)
     return SuccessResponse()
 
 

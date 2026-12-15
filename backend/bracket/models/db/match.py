@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 from typing import Annotated, Any, Literal, Self
 
-from heliclockter import datetime_utc, timedelta
 from pydantic import (
     BaseModel,
     Field,
@@ -15,8 +15,10 @@ from pydantic import (
 
 from bracket.models.db.shared import BaseModelORM
 from bracket.models.db.stage_item_inputs import StageItemInput
+from bracket.models.enums import ResultChange
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import MatchId, RoundId, StageItemInputId
+from bracket.utils.types import UtcDatetime
 
 # The longest series a match can be.
 MAX_BEST_OF = 9
@@ -44,8 +46,8 @@ class MatchGame(BaseModelORM):
 
 
 class MatchBaseInsertable(BaseModelORM):
-    created: datetime_utc
-    start_time: datetime_utc | None = None
+    created: UtcDatetime
+    start_time: UtcDatetime | None = None
     duration_minutes: int
     margin_minutes: int
     custom_duration_minutes: int | None = None
@@ -65,7 +67,7 @@ class MatchBaseInsertable(BaseModelORM):
     revision: int = 0
 
     @property
-    def end_time(self) -> datetime_utc:
+    def end_time(self) -> datetime:
         assert self.start_time
         return self.start_time + timedelta(minutes=self.duration_minutes + self.margin_minutes)
 
@@ -143,10 +145,10 @@ class MatchWithDetailsDefinitive(Match):
     advance from an earlier stage.
     """
 
-    stage_item_input1_id: StageItemInputId  # pyrefly: ignore [bad-override]
-    stage_item_input2_id: StageItemInputId  # pyrefly: ignore [bad-override]
-    stage_item_input1: StageItemInput  # pyrefly: ignore [bad-override]
-    stage_item_input2: StageItemInput  # pyrefly: ignore [bad-override]
+    stage_item_input1_id: StageItemInputId
+    stage_item_input2_id: StageItemInputId
+    stage_item_input1: StageItemInput
+    stage_item_input2: StageItemInput
 
     @model_validator(mode="after")
     def slots_match_ids(self) -> Self:
@@ -275,6 +277,33 @@ class MatchCreateBody(MatchCreateBodyFrontend):
 
 class MatchTiming(BaseModel):
     match_id: MatchId
-    start_time: datetime_utc
+    start_time: UtcDatetime
     duration_minutes: int
     margin_minutes: int
+
+
+class MatchResultChangeRecord(BaseModelORM):
+    """An audit entry recording a change to a match's official result."""
+
+    id: int
+    match_id: MatchId
+    game_number: int | None = None
+    change: ResultChange
+    reason: str | None = None
+    user_name: str | None = None
+    created: UtcDatetime
+    before_score1: int | None = None
+    before_score2: int | None = None
+    before_map_name: str | None = None
+    after_score1: int | None = None
+    after_score2: int | None = None
+    after_map_name: str | None = None
+
+
+class SwissPairSwapBody(BaseModelORM):
+    """Swap two teams between two matches in a draft Swiss round."""
+
+    match1_id: MatchId
+    slot1: Literal[1, 2]
+    match2_id: MatchId
+    slot2: Literal[1, 2]

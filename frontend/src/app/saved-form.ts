@@ -1,4 +1,3 @@
-import { dequal as equal } from 'dequal';
 import { useCallback, useEffect, useRef } from 'react';
 import {
   useForm,
@@ -8,6 +7,8 @@ import {
   type FieldValues,
   type UseFormProps,
 } from 'react-hook-form';
+
+import { deepEqual as equal } from './utils';
 
 /**
  * An editor follows the server except for genuine unsaved edits. A successful mutation makes

@@ -13,14 +13,14 @@ bracket_reject_api_base_url() {
 API_ORIGIN=${API_BASE_URL:-}
 if [ -n "${API_ORIGIN}" ]; then
   case ${API_ORIGIN} in
-    http://?* | https://?*) ;;
-    *) bracket_reject_api_base_url ;;
+    *"
+"*) bracket_reject_api_base_url ;;
   esac
-  # After the scheme, only what host names, IP addresses and ports consist of: no path, query,
-  # quote or space, which would also break the script below.
-  case ${API_ORIGIN#*://} in
-    *[!]A-Za-z0-9.:[-]*) bracket_reject_api_base_url ;;
-  esac
+  # Only a scheme, hostname or IPv4 address, and optional port: no path, brackets, quotes, or
+  # whitespace that could break /runtime-config.js or Content-Security-Policy.
+  if ! printf '%s\n' "${API_ORIGIN}" | grep -Eq '^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?$'; then
+    bracket_reject_api_base_url
+  fi
 fi
 export API_ORIGIN
 

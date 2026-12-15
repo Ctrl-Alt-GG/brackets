@@ -1,24 +1,9 @@
 import * as OpenApi from '../openapi';
-import type { BracketViewerData, RoundNameInfo } from './bracket-adapter';
 
 declare global {
   interface Window {
     __BRACKET_RUNTIME_CONFIG__?: {
       apiBaseUrl?: string;
-    };
-    bracketsViewer?: {
-      /** Adds or extends the labels of a language that the viewer writes itself. */
-      addLocale: (name: string, locale: Record<string, unknown>) => Promise<void>;
-      render: (
-        data: BracketViewerData,
-        config: {
-          clear?: boolean;
-          customRoundName?: (info: RoundNameInfo) => string;
-          highlightParticipantOnHover?: boolean;
-          selector?: string;
-          showRankingTable?: boolean;
-        },
-      ) => Promise<void>;
     };
   }
 }

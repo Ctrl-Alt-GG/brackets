@@ -4,7 +4,6 @@ from http import HTTPMethod
 
 import aiohttp
 import pytest
-from heliclockter import datetime_utc
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,11 +11,10 @@ from bracket import orm
 from bracket.database import engine
 from bracket.logic.authentication import SESSION_COOKIE
 from bracket.models.db.user import User, UserInsertable
-from bracket.models.enums import UserAccountType
 from bracket.sql.users import create_user, delete_user, get_user_by_id
 from bracket.utils.rate_limit import get_account_lockout_key, reset_account_failures
 from bracket.utils.security import hash_password, verify_password
-from bracket.utils.types import assert_some
+from bracket.utils.types import assert_some, utc_now
 from tests.integration_tests.api.shared import (
     get_root_uvicorn_url,
     send_auth_request,
@@ -36,7 +34,6 @@ async def test_users_endpoint(
             "created": "2000-01-01T00:00:00Z",
             "id": auth_context.user.id,
             "name": "Donald Duck",
-            "account_type": UserAccountType.REGULAR.value,
         },
     }
 
@@ -72,8 +69,7 @@ async def temporary_user() -> AsyncIterator[tuple[User, dict[str, str]]]:
             email="email123@example.org",
             password_hash=hash_password("some password"),
             name="name",
-            created=datetime_utc.now(),
-            account_type=UserAccountType.REGULAR,
+            created=utc_now(),
         )
         async with AsyncSession(engine) as session, session.begin():
             user_created = await create_user(session, new_user)

@@ -14,6 +14,7 @@ import { Toaster, toast } from 'sonner';
 
 import * as OpenApi from './openapi';
 import { setUnauthorizedHandler } from './app/api';
+import { ConfirmDialogHost } from './app/confirm';
 import { useSession } from './app/hooks';
 import { HomePage } from './app/pages/home-page';
 import { NotFoundPage, TournamentPage } from './app/pages/tournament-page';
@@ -95,6 +96,7 @@ function RootLayout() {
   return (
     <div className="min-h-screen">
       <Toaster closeButton position="bottom-right" richColors theme="dark" />
+      <ConfirmDialogHost />
       {isBigScreen ? null : (
         <TopNav
           currentUserName={session?.name ?? null}

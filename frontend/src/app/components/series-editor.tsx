@@ -1,18 +1,19 @@
 /*
- * Where organizers enter a series game by game: each game's final score, and its MatchZy
- * statistics file. A game server can send the file itself, before the score is in. The series'
- * result follows from the games, as the API works it out.
+ * Where organizers enter a series game by game: each game's final score, map (with autocomplete
+ * from the tournament's MatchZy map pool), optional change reason, and MatchZy statistics file.
  */
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import * as OpenApi from '../../openapi';
 import {
   confirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostMutation,
+  getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetQueryKey,
+  getMatchzySettingsApiTournamentsTournamentIdMatchzyGetQueryKey,
   removeMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteMutation,
   retractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteMutation,
   saveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutMutation,
@@ -24,11 +25,13 @@ import { confirm } from '../confirm';
 import { getErrorMessage, getProblem } from '../errors';
 import { hasTeam, isBracket, seriesLength, seriesLengths, seriesState } from '../matches';
 import { organizerT, useOrganizerTranslation } from '../organizer-locales';
-import { scoreInvalidations } from '../query-client';
+import { queryClient, scoreInvalidations } from '../query-client';
 import { acknowledgeInBody, acknowledgeInQuery, withImpactReview } from '../result-review';
-import { ScoreReview, useScoreDraft } from './score-draft';
+import { CS2_ACTIVE_DUTY_MAPS } from '../sections/matchzy-settings';
 import { Disclosure, SaveButton } from '../ui';
+import { MatchExtrasBar } from './match-extras';
 import { MatchZyPanel } from './matchzy-panel';
+import { ScoreReview, useScoreDraft } from './score-draft';
 
 type Match = OpenApi.MatchWithDetails | OpenApi.MatchWithDetailsDefinitive;
 
@@ -62,6 +65,23 @@ function hasStatistics(context: SeriesContext, number: number, game?: OpenApi.Ma
   return game?.has_stats ?? run?.games_with_stats.includes(number) ?? false;
 }
 
+/** Map suggestions from cached MatchZy settings/preparation, falling back to CS2 Active Duty. */
+function suggestedMaps(context: SeriesContext): string[] {
+  const settings = queryClient.getQueryData<OpenApi.MatchZySettingsResponse>(
+    getMatchzySettingsApiTournamentsTournamentIdMatchzyGetQueryKey({
+      path: { tournament_id: context.tournamentId },
+    }),
+  );
+  if (settings?.data.map_pool.length) return settings.data.map_pool;
+  const prep = queryClient.getQueryData<OpenApi.MatchZyPreparationResponse>(
+    getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetQueryKey({
+      path: { match_id: context.match.id, tournament_id: context.tournamentId },
+    }),
+  );
+  if (prep?.data.map_pool.length) return prep.data.map_pool;
+  return context.matchzy.enabled ? [...CS2_ACTIVE_DUTY_MAPS] : [];
+}
+
 /** A game's score and map, to confirm the next game or correct one, with its statistics. */
 function GameForm({
   context,
@@ -83,6 +103,9 @@ function GameForm({
     score2: game?.score2 ?? 0,
   };
   const [file, setFile] = useState<File | null>(null);
+  const [reason, setReason] = useState('');
+  const mapListId = useId();
+  const mapChoices = suggestedMaps(context);
   const form = useScoreDraft({
     resolver: zodResolver(gameSchema(knockout)),
     values,
@@ -103,6 +126,10 @@ function GameForm({
     ...saveOptions,
     mutationFn: withImpactReview(saveOptions.mutationFn, acknowledgeInBody),
     meta: saved,
+    onSuccess: () => {
+      form.saveCallbacks.onSuccess();
+      setReason('');
+    },
   });
   const confirmOptions =
     confirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostMutation();
@@ -115,6 +142,7 @@ function GameForm({
       form.saveCallbacks.onSuccess();
       // The file is the game's statistics now: another one is chosen afresh.
       setFile(null);
+      setReason('');
       if (fileInput.current) fileInput.current.value = '';
     },
   });
@@ -123,11 +151,13 @@ function GameForm({
 
   const submit = async (entered: GameValues) => {
     if (form.review) return;
+    const trimmedReason = reason.trim();
     const score = {
       expected_revision: form.revision,
       map_name: entered.map_name.trim() || null,
       score1: entered.score1,
       score2: entered.score2,
+      ...(trimmedReason ? { reason: trimmedReason } : {}),
     };
     if (file == null) {
       saveGame.mutate({ body: score, path });
@@ -154,7 +184,7 @@ function GameForm({
 
   return (
     <form
-      className="space-y-2 rounded-field bg-base-100/50 px-2 py-2 sm:px-3"
+      className="space-y-2 rounded-field border border-base-300/70 bg-base-100 px-2.5 py-2.5 sm:px-3"
       onSubmit={form.handleSubmit(submit)}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -167,12 +197,12 @@ function GameForm({
           ) : null}
         </span>
         {/* A team and its score per line on phones. Wider, it reads like a result:
-            "Alpha 13 – 7 Bravo". */}
+            "Alpha 13 - 7 Bravo". */}
         <div className="grid min-w-0 basis-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:flex sm:flex-1 sm:basis-auto">
           <span className="truncate text-sm sm:min-w-0 sm:flex-1 sm:text-right">{label1}</span>
           <input
             aria-label={t('score.scoreOf', { team: label1 })}
-            className="input input-sm w-14 shrink-0 text-center"
+            className="input input-sm w-14 shrink-0 text-center font-mono"
             disabled={!ready}
             max={1000}
             min={0}
@@ -181,12 +211,12 @@ function GameForm({
             {...form.register('score1', { valueAsNumber: true })}
           />
           <span aria-hidden="true" className="hidden sm:inline">
-            –
+            -
           </span>
           <span className="truncate text-sm sm:order-last sm:min-w-0 sm:flex-1">{label2}</span>
           <input
             aria-label={t('score.scoreOf', { team: label2 })}
-            className="input input-sm w-14 shrink-0 text-center"
+            className="input input-sm w-14 shrink-0 text-center font-mono"
             disabled={!ready}
             max={1000}
             min={0}
@@ -197,15 +227,35 @@ function GameForm({
         </div>
         <input
           aria-label={t('series.mapName')}
-          className="input input-sm w-full sm:w-32"
+          className="input input-sm w-full font-mono sm:w-36"
           disabled={!ready}
+          list={mapChoices.length > 0 ? mapListId : undefined}
           placeholder={t('series.mapName')}
           {...form.register('map_name')}
         />
+        {mapChoices.length > 0 ? (
+          <datalist id={mapListId}>
+            {mapChoices.map((mapName) => (
+              <option key={mapName} value={mapName}>
+                {mapName}
+              </option>
+            ))}
+          </datalist>
+        ) : null}
       </div>
+      {game && form.formState.isDirty ? (
+        <input
+          aria-label={t('matchExtras.reasonLabel')}
+          className="input input-xs w-full max-w-md"
+          maxLength={200}
+          onChange={(event) => setReason(event.target.value)}
+          placeholder={t('matchExtras.reasonPlaceholder')}
+          value={reason}
+        />
+      ) : null}
       {offersFiles ? (
         <label className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-base-content/70">
+          <span className="text-base-content/75">
             {withStatistics ? t('series.replaceFile') : t('series.file')}
           </span>
           <input
@@ -237,7 +287,7 @@ function GameForm({
         <ScoreReview
           saved={
             game
-              ? [game.map_name, `${game.score1}–${game.score2}`].filter(Boolean).join(' ')
+              ? [game.map_name, `${game.score1}-${game.score2}`].filter(Boolean).join(' ')
               : t('score.unplayed')
           }
           accept={(keep) => {
@@ -401,7 +451,7 @@ function WalkoverForm({ context, bestOf }: { bestOf: number; context: SeriesCont
           }),
       )}
     >
-      <p className="text-sm text-base-content/70">{t('series.walkoverHelp')}</p>
+      <p className="text-sm text-base-content/75">{t('series.walkoverHelp')}</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="fieldset">
           <span className="fieldset-legend">{t('series.walkoverWinner')}</span>
@@ -416,7 +466,7 @@ function WalkoverForm({ context, bestOf }: { bestOf: number; context: SeriesCont
         <label className="fieldset">
           <span className="fieldset-legend">{t('series.winnerGames')}</span>
           <input
-            className="input input-sm w-20"
+            className="input input-sm w-20 font-mono"
             max={bestOf}
             min={1}
             type="number"
@@ -426,7 +476,7 @@ function WalkoverForm({ context, bestOf }: { bestOf: number; context: SeriesCont
         <label className="fieldset">
           <span className="fieldset-legend">{t('series.loserGames')}</span>
           <input
-            className="input input-sm w-20"
+            className="input input-sm w-20 font-mono"
             max={bestOf - 1}
             min={0}
             type="number"
@@ -445,7 +495,7 @@ function WalkoverForm({ context, bestOf }: { bestOf: number; context: SeriesCont
         <ScoreReview
           saved={
             match.played
-              ? `${match.stage_item_input1_score}–${match.stage_item_input2_score}`
+              ? `${match.stage_item_input1_score}-${match.stage_item_input2_score}`
               : t('score.unplayed')
           }
           accept={form.review}
@@ -472,13 +522,13 @@ function SeriesLength({ context, locked }: { context: SeriesContext; locked: boo
 
   if (locked) {
     return (
-      <p className="text-xs text-base-content/70">
+      <p className="text-xs text-base-content/75">
         {t('series.lengthKept', { count: seriesLength(match, stageItem) })}
       </p>
     );
   }
   return (
-    <label className="flex items-center gap-2 text-xs text-base-content/70">
+    <label className="flex items-center gap-2 text-xs text-base-content/75">
       {t('series.length')}
       <select
         className="select select-xs w-auto"
@@ -532,7 +582,7 @@ export function SeriesEditor(context: SeriesContext) {
   });
 
   return (
-    <div className="space-y-3 rounded-field bg-base-200/60 px-2 py-3 sm:px-3">
+    <div className="space-y-3 rounded-field border border-base-300 bg-base-200 px-2.5 py-3 sm:px-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm">
           {award
@@ -592,13 +642,14 @@ export function SeriesEditor(context: SeriesContext) {
       )}
       {ready && !award ? (
         <Disclosure
-          className="collapse collapse-arrow border border-base-300 bg-base-100/40"
+          className="collapse collapse-arrow border border-base-300 bg-base-100"
           summary={<span className="text-sm font-semibold">{t('series.awardWalkover')}</span>}
         >
           <WalkoverForm bestOf={bestOf} context={context} />
         </Disclosure>
       ) : null}
       {matchzy.enabled && ready ? <MatchZyPanel context={context} /> : null}
+      <MatchExtrasBar match={match} tournamentId={tournamentId} />
     </div>
   );
 }

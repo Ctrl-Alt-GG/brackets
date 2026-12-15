@@ -175,7 +175,7 @@ test('the shared teams and players load apart from having none', async ({ page }
     route.fulfill({ json: { data: [] } satisfies OpenApi.PlayersResponse }),
   );
   await page.goto('/roster');
-  await expect(page.getByText('Loading teams and players…')).toBeVisible();
+  await expect(page.getByText('Loading teams and players...')).toBeVisible();
   await expect(page.getByText('No teams yet.')).toBeHidden();
   loading.release();
   await expect(

@@ -7,6 +7,9 @@ import { defineConfig } from 'vite';
 // https://vite.dev/config/
 export default defineConfig({
   build: {
+    // Keep every font and asset as a real `/assets/` file so CSP `font-src 'self'` never blocks
+    // small `.woff2` unicode-range subsets inlined as `data:` URIs.
+    assetsInlineLimit: 0,
     rolldownOptions: {
       output: {
         codeSplitting: {

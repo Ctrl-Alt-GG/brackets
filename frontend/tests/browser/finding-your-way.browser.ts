@@ -105,18 +105,24 @@ test('organizers open a group or a bracket from the overview without leaving the
   await expect(page.locator('#stage-item-3')).toBeVisible();
 });
 
-test('on a phone, every page of a tournament has its tab in sight', async ({ page }) => {
+test('on a phone, tournament tabs stay on a single horizontal scroll row', async ({ page }) => {
   await onPhone(page);
   await tournamentApi(page, { stages });
   await page.goto('/tournaments/summer-cup/dashboard');
   const pages = page.getByRole('navigation', { name: 'Tournament pages' }).getByRole('link');
   await expect(pages).toHaveText(['Overview', 'Schedule', 'Standings', 'Bracket', 'Teams']);
-  await Promise.all((await pages.all()).map((tab) => expect(tab).toBeInViewport()));
+  const publicBoxes = await Promise.all((await pages.all()).map((tab) => tab.boundingBox()));
+  expect(new Set(publicBoxes.map((box) => Math.round(box?.y ?? -1))).size).toBe(1);
 
   await signIn(page.context());
   await page.goto('/tournaments/7');
   await expect(pages).toHaveCount(7);
-  await Promise.all((await pages.all()).map((tab) => expect(tab).toBeInViewport()));
+  const workspaceBoxes = await Promise.all((await pages.all()).map((tab) => tab.boundingBox()));
+  expect(new Set(workspaceBoxes.map((box) => Math.round(box?.y ?? -1))).size).toBe(1);
+  // Every organizer tab scrolls smoothly into view inside the single-row strip.
+  const lastTab = pages.last();
+  await lastTab.scrollIntoViewIfNeeded();
+  await expect(lastTab).toBeInViewport();
 });
 
 test('on a phone, the standings show the points without scrolling sideways', async ({ page }) => {

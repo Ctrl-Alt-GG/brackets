@@ -1,6 +1,5 @@
 from typing import Self
 
-from heliclockter import datetime_utc
 from pydantic import Field, model_validator
 
 from bracket.models.db.match import SeriesLength
@@ -10,12 +9,13 @@ from bracket.models.enums import ScoringMode, StageType
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import RankingId, StageId, StageItemId
 from bracket.utils.pydantic import Name
+from bracket.utils.types import UtcDatetime
 
 
 class StageItemInsertable(BaseModelORM):
     stage_id: StageId
     name: str
-    created: datetime_utc
+    created: UtcDatetime
     type: StageType
     team_count: int = Field(ge=2, le=64)
     # The tournament's ranking whose rules decide the stage item's standings.

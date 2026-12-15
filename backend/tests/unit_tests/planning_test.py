@@ -1,4 +1,4 @@
-from heliclockter import timedelta
+from datetime import timedelta
 
 from bracket.logic.planning.calendar import Booking, Calendar, Lineups
 from bracket.logic.planning.matches import plan_match_timings

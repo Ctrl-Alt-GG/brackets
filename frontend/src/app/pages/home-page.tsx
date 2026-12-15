@@ -28,16 +28,21 @@ function TournamentCard({
   const { t } = useTranslation();
   const detailsPath = publicTournamentPath(tournament);
   const canManage = tournament.can_manage;
+  const primaryPath = canManage ? `/tournaments/${tournament.id}` : detailsPath;
 
   return (
-    <article className="card relative border border-base-300 bg-base-100/50 transition hover:border-primary/50 hover:bg-base-100/80">
-      <div className="card-body gap-4">
-        <div className="space-y-2">
+    <article className="card border border-base-300 bg-base-200 transition hover:border-primary/50">
+      <div className="card-body gap-3 p-4">
+        <div className="space-y-1.5">
           <TournamentStatusBadge now={now} tournament={tournament} />
-          <h3 className="card-title font-display text-xl">{tournament.name}</h3>
-          <p className="text-sm text-base-content/70">{tournamentDateLabel(tournament, t, now)}</p>
+          <h3 className="card-title font-display text-lg">
+            <Link className="link-hover focus-visible:outline-primary" to={primaryPath}>
+              {tournament.name}
+            </Link>
+          </h3>
+          <p className="text-sm text-base-content/75">{tournamentDateLabel(tournament, t, now)}</p>
           {canManage ? (
-            <p className="text-sm text-base-content/70">
+            <p className="text-sm text-base-content/75">
               {t('home.timing', {
                 duration: tournament.duration_minutes,
                 margin: tournament.margin_minutes,
@@ -45,21 +50,12 @@ function TournamentCard({
             </p>
           ) : null}
         </div>
-        <div className="card-actions mt-auto">
-          {/* The first button stretches over the card, so the whole card opens it. The second one
-              sits above that layer to stay clickable on its own.
-              While pressed, daisyUI nudges a button with `translate`, which would make the button
-              the containing block of its own overlay: the overlay would shrink to the button on
-              mousedown, the mouseup would land on the card instead, and the click would be lost.
-              Keeping the button in place while it is pressed keeps the overlay over the card. */}
-          <Link
-            className="btn btn-primary btn-sm after:absolute after:inset-0 after:rounded-box active:translate-none"
-            to={canManage ? `/tournaments/${tournament.id}` : detailsPath}
-          >
+        <div className="card-actions mt-auto flex-wrap gap-2 pt-1">
+          <Link className="btn btn-primary btn-sm" to={primaryPath}>
             {canManage ? t('common.organizerView') : t('common.details')}
           </Link>
           {canManage && tournament.dashboard_public ? (
-            <Link className="btn btn-ghost btn-sm relative z-10" to={detailsPath}>
+            <Link className="btn btn-soft btn-sm" to={detailsPath}>
               {t('common.publicView')}
             </Link>
           ) : null}
@@ -84,9 +80,9 @@ function TournamentGroup({
   const Heading = nested ? 'h3' : 'h2';
 
   return (
-    <section className="space-y-4">
-      <Heading className="font-display text-xl font-semibold">{title}</Heading>
-      <div className="grid gap-4 md:grid-cols-2">
+    <section className="space-y-3">
+      <Heading className="font-display text-lg font-semibold text-base-content/90">{title}</Heading>
+      <div className="grid gap-3 md:grid-cols-2">
         {tournaments.map((tournament) => (
           <TournamentCard key={tournament.id} now={now} tournament={tournament} />
         ))}
@@ -119,7 +115,7 @@ function TournamentList({
     .toReversed();
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <TournamentGroup
         nested={nested}
         now={now}
@@ -175,18 +171,18 @@ export function HomePage() {
       title={t('home.emptyTitle')}
     />
   ) : canManage ? (
-    <div className="space-y-10">
-      <section className="space-y-6">
-        <h2 className="font-display text-2xl font-semibold">{t('home.yours')}</h2>
+    <div className="space-y-8">
+      <section className="space-y-4">
+        <h2 className="font-display text-xl font-semibold">{t('home.yours')}</h2>
         {mine.length > 0 ? (
           <TournamentList nested now={now} tournaments={mine} />
         ) : (
-          <p className="text-sm text-base-content/70">{t('home.emptyOrganizer')}</p>
+          <p className="text-sm text-base-content/75">{t('home.emptyOrganizer')}</p>
         )}
       </section>
       {others.length > 0 ? (
-        <section className="space-y-6">
-          <h2 className="font-display text-2xl font-semibold">{t('home.others')}</h2>
+        <section className="space-y-4">
+          <h2 className="font-display text-xl font-semibold">{t('home.others')}</h2>
           <TournamentList nested now={now} tournaments={others} />
         </section>
       ) : null}

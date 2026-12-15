@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -10,9 +10,11 @@ import {
 import { BigScreenLink } from '../components/big-screen';
 import { MatchCard } from '../components/match-card';
 import { MatchScoreEditor } from '../components/match-score-editor';
+import { useTournamentContext } from '../tournament-context';
 import type { FlattenedMatch } from '../types';
 import { formatMatchTime } from '../format';
-import { matchStatus } from '../tournament-rules';
+import { involvesTeam, stageItemName } from '../matches';
+import { isInProgress, matchStatus } from '../tournament-rules';
 import { cx, groupBy } from '../utils';
 import { Disclosure, Surface, SurfaceHeading } from '../ui';
 
@@ -21,6 +23,8 @@ type Participants = {
   players: Map<number, string>;
   teams: Map<number, string>;
 };
+
+type ScheduleFilter = 'all' | 'mine' | 'live' | 'upcoming' | 'completed';
 
 /** Why a match's team, or players of it, would have to be in two places at once. */
 function ConflictNotice({
@@ -84,16 +88,16 @@ function TimeSlots({
   const slots = groupBy(entries, (entry) => entry.match.start_time ?? '');
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {[...slots.entries()].slice(0, maxSlots).map(([startTime, slotEntries]) => (
-        <section className="space-y-3" key={startTime || 'unscheduled'}>
-          <h3 className={cx('font-display font-semibold', size === 'lg' ? 'text-3xl' : 'text-xl')}>
+        <section className="space-y-2.5" key={startTime || 'unscheduled'}>
+          <h3 className={cx('font-display font-semibold', size === 'lg' ? 'text-2xl' : 'text-lg')}>
             {formatMatchTime(startTime || null, t)}
           </h3>
           <div
             className={cx(
               'grid gap-3',
-              size === 'lg' ? 'xl:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3',
+              size === 'lg' ? 'lg:grid-cols-2 2xl:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-3',
             )}
           >
             {slotEntries.map((entry) => {
@@ -150,7 +154,7 @@ function DelayForm({ tournamentId }: { tournamentId: number }) {
     delay.mutate({ body: { minutes: sign * minutes }, path: { tournament_id: tournamentId } });
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-box border border-base-300 bg-base-100/40 p-4">
+    <div className="flex flex-wrap items-end gap-3 rounded-box border border-base-300 bg-base-100 p-3.5">
       <label className="fieldset p-0">
         <span className="fieldset-legend">{t('workspace.runningLate')}</span>
         <span className="flex flex-wrap items-center gap-2 text-sm">
@@ -159,7 +163,7 @@ function DelayForm({ tournamentId }: { tournamentId: number }) {
               minutes: (
                 <input
                   aria-label={t('workspace.minutesToMove')}
-                  className="input input-sm w-20 text-center"
+                  className="input input-sm w-20 text-center font-mono"
                   max={1440}
                   min={1}
                   onChange={(event) => setMinutes(event.target.valueAsNumber)}
@@ -207,6 +211,12 @@ export function ScheduleSection({
   > | null;
 }) {
   const { t } = useTranslation();
+  const { myTeamId } = useTournamentContext();
+  const [filter, setFilter] = useState<ScheduleFilter>('all');
+  const [stageItemFilter, setStageItemFilter] = useState<string>('all');
+
+  const activeFilter: ScheduleFilter = filter === 'mine' && myTeamId == null ? 'all' : filter;
+
   const conflictsByMatch = workspace
     ? groupBy(workspace.conflicts, (conflict) => conflict.match_id)
     : undefined;
@@ -220,9 +230,49 @@ export function ScheduleSection({
     ...scheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostMutation(),
     meta: { successMessage: t('workspace.timesRecalculated') },
   });
-  const upcoming = matches.filter(({ match }) => matchStatus(match) !== 'finished');
+
+  const stageItemOptions = useMemo(() => {
+    const seen = new Map<number, OpenApi.StageItemWithRounds>();
+    for (const entry of matches) {
+      if (!seen.has(entry.stageItem.id)) seen.set(entry.stageItem.id, entry.stageItem);
+    }
+    return [...seen.values()];
+  }, [matches]);
+
+  const stageScopedMatches = useMemo(
+    () =>
+      stageItemFilter === 'all'
+        ? matches
+        : matches.filter((entry) => String(entry.stageItem.id) === stageItemFilter),
+    [matches, stageItemFilter],
+  );
+
+  const upcoming = stageScopedMatches.filter(({ match }) => matchStatus(match) !== 'finished');
+  const liveNow = stageScopedMatches.filter(({ match }) => isInProgress(matchStatus(match)));
   // The latest results are the interesting ones, so finished matches run backwards.
-  const finished = matches.filter(({ match }) => matchStatus(match) === 'finished').toReversed();
+  const finished = stageScopedMatches
+    .filter(({ match }) => matchStatus(match) === 'finished')
+    .toReversed();
+
+  const filteredSingleList = useMemo(() => {
+    if (activeFilter === 'mine' && myTeamId != null) {
+      return stageScopedMatches.filter(({ match }) => involvesTeam(match, myTeamId));
+    }
+    if (activeFilter === 'live') return liveNow;
+    if (activeFilter === 'upcoming') {
+      return upcoming.filter(({ match }) => !isInProgress(matchStatus(match)));
+    }
+    if (activeFilter === 'completed') return finished;
+    return null;
+  }, [activeFilter, finished, liveNow, myTeamId, stageScopedMatches, upcoming]);
+
+  const filterButtons: Array<{ id: ScheduleFilter; label: string; count?: number }> = [
+    { id: 'all', label: t('schedule.filterAll') },
+    ...(myTeamId != null ? [{ id: 'mine' as const, label: t('schedule.filterMyTeam') }] : []),
+    { count: liveNow.length, id: 'live', label: t('schedule.filterLive') },
+    { id: 'upcoming', label: t('schedule.filterUpcoming') },
+    { count: finished.length, id: 'completed', label: t('schedule.filterCompleted') },
+  ];
 
   return (
     <Surface>
@@ -248,7 +298,7 @@ export function ScheduleSection({
       />
       {workspace ? (
         <>
-          <p className="text-sm text-base-content/70">{t('workspace.scheduleHelp')}</p>
+          <p className="text-sm text-base-content/75">{t('workspace.scheduleHelp')}</p>
           {workspace.conflicts.length > 0 ? (
             <p className="alert alert-warning alert-soft text-sm" role="status">
               {t('workspace.conflictsHelp')}
@@ -257,45 +307,105 @@ export function ScheduleSection({
           {upcoming.length > 0 ? <DelayForm tournamentId={workspace.tournament.id} /> : null}
         </>
       ) : null}
-      {matches.length === 0 ? (
-        <p className="text-sm text-base-content/70">{t('schedule.noneScheduled')}</p>
-      ) : upcoming.length === 0 ? (
-        <p className="text-sm text-base-content/70">{t('schedule.allFinished')}</p>
-      ) : (
-        <TimeSlots
-          conflicts={conflictsByMatch}
-          entries={upcoming}
-          participants={participants}
-          stageItemsById={stageItemsById}
-          tournamentId={workspace?.tournament.id}
-        />
-      )}
-      {finished.length > 0 ? (
-        <Disclosure
-          className="collapse collapse-arrow border border-base-300 bg-base-100/40"
-          open={upcoming.length === 0}
-          summary={
-            <span className="font-semibold">
-              {t('schedule.finishedMatches', { count: finished.length })}
-            </span>
-          }
+
+      {matches.length > 0 ? (
+        <div
+          aria-label={t('schedule.filtersLabel')}
+          className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-2 bg-base-200/95 px-1 py-2"
+          role="region"
         >
-          <div className="collapse-content">
+          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5">
+            {filterButtons.map((item) => (
+              <button
+                aria-pressed={activeFilter === item.id}
+                className={cx(
+                  'btn btn-xs shrink-0 whitespace-nowrap',
+                  activeFilter === item.id ? 'btn-primary' : 'btn-ghost text-base-content/80',
+                )}
+                key={item.id}
+                onClick={() => setFilter(item.id)}
+                type="button"
+              >
+                {item.label}
+                {item.count != null && item.count > 0 ? (
+                  <span className="ml-1 font-mono text-[11px] opacity-80">{item.count}</span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+          {stageItemOptions.length > 1 ? (
+            <select
+              aria-label={t('schedule.filterStageAll')}
+              className="select select-xs w-auto max-w-full"
+              onChange={(event) => setStageItemFilter(event.target.value)}
+              value={stageItemFilter}
+            >
+              <option value="all">{t('schedule.filterStageAll')}</option>
+              {stageItemOptions.map((item) => (
+                <option key={item.id} value={String(item.id)}>
+                  {stageItemName(item, t)}
+                </option>
+              ))}
+            </select>
+          ) : null}
+        </div>
+      ) : null}
+
+      {matches.length === 0 ? (
+        <p className="text-sm text-base-content/75">{t('schedule.noneScheduled')}</p>
+      ) : filteredSingleList != null ? (
+        filteredSingleList.length === 0 ? (
+          <p className="text-sm text-base-content/75">{t('schedule.noFilterMatches')}</p>
+        ) : (
+          <TimeSlots
+            conflicts={conflictsByMatch}
+            entries={filteredSingleList}
+            participants={participants}
+            stageItemsById={stageItemsById}
+            tournamentId={workspace?.tournament.id}
+          />
+        )
+      ) : (
+        <>
+          {upcoming.length === 0 ? (
+            <p className="text-sm text-base-content/75">{t('schedule.allFinished')}</p>
+          ) : (
             <TimeSlots
               conflicts={conflictsByMatch}
-              entries={finished}
+              entries={upcoming}
               participants={participants}
               stageItemsById={stageItemsById}
               tournamentId={workspace?.tournament.id}
             />
-          </div>
-        </Disclosure>
-      ) : null}
+          )}
+          {finished.length > 0 ? (
+            <Disclosure
+              className="collapse collapse-arrow border border-base-300 bg-base-100"
+              open={upcoming.length === 0}
+              summary={
+                <span className="font-semibold">
+                  {t('schedule.finishedMatches', { count: finished.length })}
+                </span>
+              }
+            >
+              <div className="collapse-content">
+                <TimeSlots
+                  conflicts={conflictsByMatch}
+                  entries={finished}
+                  participants={participants}
+                  stageItemsById={stageItemsById}
+                  tournamentId={workspace?.tournament.id}
+                />
+              </div>
+            </Disclosure>
+          ) : null}
+        </>
+      )}
     </Surface>
   );
 }
 
-/** The next two rounds in large print, for a screen at the venue. */
+/** The next three time slots in large print, for a 1080p screen at the venue. */
 export function BigScreenSchedule({
   matches,
   stageItemsById,
@@ -312,7 +422,7 @@ export function BigScreenSchedule({
       {upcoming.length === 0 ? (
         <p className="text-lg text-base-content/80">{t('schedule.allFinished')}</p>
       ) : (
-        <TimeSlots entries={upcoming} maxSlots={2} size="lg" stageItemsById={stageItemsById} />
+        <TimeSlots entries={upcoming} maxSlots={3} size="lg" stageItemsById={stageItemsById} />
       )}
     </Surface>
   );

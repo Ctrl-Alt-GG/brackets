@@ -24,7 +24,7 @@ from bracket.models.db.stage_item_inputs import (
     StageItemInputCreateBodyTentative,
     StageItemInputFinal,
 )
-from bracket.models.enums import StageType, TournamentRole, UserAccountType
+from bracket.models.enums import StageType, TournamentRole
 from bracket.sql.organizers import sql_add_organizer
 from bracket.sql.participation import LineupScope, sql_add_tournament_teams, sync_lineups
 from bracket.sql.players import insert_players
@@ -55,7 +55,6 @@ async def add_demo_user(session: AsyncSession) -> UserId:
         email=DEMO_USER_EMAIL,
         name="Admin",
         password_hash=hash_password(DEMO_USER_PASSWORD),
-        account_type=UserAccountType.REGULAR,
     )
     session.add(user)
     await session.flush()

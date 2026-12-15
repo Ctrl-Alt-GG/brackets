@@ -1,7 +1,7 @@
+from datetime import timedelta
 from http import HTTPMethod
 
 import pytest
-from heliclockter import timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bracket.logic.scheduling.builder import build_matches_for_stage_item

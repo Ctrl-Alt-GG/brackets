@@ -2,11 +2,9 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from heliclockter import datetime_utc
 from pydantic import EmailStr, StringConstraints, field_validator, model_validator
 
 from bracket.models.db.shared import ApiModel, BaseModelORM
-from bracket.models.enums import UserAccountType
 from bracket.utils.id_types import UserId
 from bracket.utils.pydantic import Name
 from bracket.utils.security import (
@@ -15,13 +13,13 @@ from bracket.utils.security import (
     normalize_email,
     validate_password_strength,
 )
+from bracket.utils.types import UtcDatetime
 
 
 class UserBase(BaseModelORM):
     email: EmailStr
     name: str
-    created: datetime_utc
-    account_type: UserAccountType
+    created: UtcDatetime
 
     @field_validator("email")
     @classmethod

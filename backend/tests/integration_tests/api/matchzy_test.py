@@ -780,11 +780,16 @@ async def test_a_players_steam_id_goes_to_the_organizers_of_their_tournaments(
         await flow.join(team["data"]["id"])
         in_lineup = await players_as_seen_by(auth_context)
         elsewhere = await players_as_seen_by(other_organizer)
-        replaced_unseen = await send_auth_request(
+        blocked_unseen = await send_auth_request(
             HTTPMethod.PUT,
             path,
             other_organizer,
             json={"name": "Gabe N", "steam_id64": "STEAM_0:0:11102"},
+        )
+        replaced_by_owner = await flow.call_shared(
+            HTTPMethod.PUT,
+            path,
+            {"name": "Gabe N", "steam_id64": "STEAM_0:0:11102"},
         )
         replaced = await players_as_seen_by(auth_context)
         cleared = await flow.call_shared(HTTPMethod.PUT, path, {"name": "Gabe N", "steam_id64": ""})
@@ -804,9 +809,13 @@ async def test_a_players_steam_id_goes_to_the_organizers_of_their_tournaments(
     assert steam_id(in_lineup["Ann, Smith"]) == (True, "76561197960287938")
     assert steam_id(in_lineup["Bob"]) == (True, "76561197960287931")
     assert steam_id(in_lineup["Eve, the first"]) == (False, None)
-    # Other organizers still only learn that Gabe has one, and can replace it.
+    # Other organizers only learn that Gabe has a SteamID and cannot overwrite it while Gabe plays
+    # in an open tournament they do not organize.
     assert steam_id(elsewhere["Gabe N"]) == (True, None)
-    assert steam_id(replaced_unseen["data"]) == (True, None)
+    assert blocked_unseen == {
+        "detail": "You can only edit a player in open tournaments that you organize."
+    }
+    assert steam_id(replaced_by_owner["data"]) == (True, "76561197960287932")
     assert steam_id(replaced["Gabe N"]) == (True, "76561197960287932")
     assert steam_id(cleared["data"]) == (False, None)
 

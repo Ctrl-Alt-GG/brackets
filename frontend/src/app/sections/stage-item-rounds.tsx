@@ -1,7 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
+import { useState } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import * as OpenApi from '../../openapi';
 import {
@@ -10,22 +12,30 @@ import {
   deleteMatchApiTournamentsTournamentIdMatchesMatchIdDeleteMutation,
   deleteRoundApiTournamentsTournamentIdRoundsRoundIdDeleteMutation,
   regenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostMutation,
+  swapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostMutation,
   updateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPutMutation,
 } from '../../openapi/@tanstack/react-query.gen';
 import { MatchScoreEditor } from '../components/match-score-editor';
 import { confirm } from '../confirm';
 import { useCreateForm } from '../create-form';
+import { getErrorMessage } from '../errors';
 import { formatDateTime } from '../format';
 import {
   activeTeamInputs,
+  hasTeam,
   inputLabel,
   isEmptySlot,
   isScored,
+  isScoredPerGame,
   roundName,
   stageTypeName,
 } from '../matches';
 import { useOrganizerTranslation } from '../organizer-locales';
+import { queryClient } from '../query-client';
+import { copyText } from '../share';
+import { useTournamentContext } from '../tournament-context';
 import { Disclosure } from '../ui';
+import { cx } from '../utils';
 
 type Match = OpenApi.MatchWithDetails | OpenApi.MatchWithDetailsDefinitive;
 type Round = OpenApi.RoundWithMatches;
@@ -38,6 +48,12 @@ type StageItemInput =
 type RoundContext = {
   stageItemsById: Map<number, StageItem>;
   tournamentId: number;
+};
+
+type SwapSelection = {
+  matchId: number;
+  slot: 1 | 2;
+  teamName: string;
 };
 
 function sortedRounds(stageItem: StageItem) {
@@ -102,7 +118,7 @@ export function StageItemRounds({
   return (
     <div className="space-y-4">
       {!isSwiss ? (
-        <p className="text-sm text-base-content/70">
+        <p className="text-sm text-base-content/75">
           {t('rounds.createdTogether', {
             format: stageTypeName(stageItem, shared).toLowerCase(),
           })}
@@ -155,10 +171,10 @@ function NextSwissRound({
   });
 
   return (
-    <div className="space-y-3 rounded-box border border-dashed border-base-300 bg-base-100/30 p-4">
-      <p className="text-sm text-base-content/80">{t('rounds.swissHelp')}</p>
+    <div className="space-y-3 rounded-box border border-dashed border-base-300 bg-base-100 p-4">
+      <p className="text-sm text-base-content/85">{t('rounds.swissHelp')}</p>
       {canGenerate ? null : (
-        <p className="text-sm text-base-content/70">{t('rounds.needTwoTeams')}</p>
+        <p className="text-sm text-base-content/75">{t('rounds.needTwoTeams')}</p>
       )}
       {canGenerate && previous && unplayed > 0 ? (
         <p className="text-sm text-warning">
@@ -204,6 +220,7 @@ function DraftRound({
 }) {
   const { t } = useOrganizerTranslation();
   const { t: shared } = useTranslation();
+  const [selected, setSelected] = useState<SwapSelection | null>(null);
   const name = roundName(round, shared);
   const path = { round_id: round.id, tournament_id: context.tournamentId };
   const publish = useMutation({
@@ -219,7 +236,32 @@ function DraftRound({
     ...deleteRoundApiTournamentsTournamentIdRoundsRoundIdDeleteMutation(),
     meta: { successMessage: t('rounds.discarded') },
   });
-  const busy = publish.isPending || regenerate.isPending || discard.isPending;
+  const swap = useMutation({
+    ...swapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostMutation(),
+    meta: { successMessage: t('rounds.swapped') },
+    onSettled: () => setSelected(null),
+  });
+  const busy = publish.isPending || regenerate.isPending || discard.isPending || swap.isPending;
+
+  const handleSwapClick = (target: SwapSelection) => {
+    if (!selected) {
+      setSelected(target);
+      return;
+    }
+    if (selected.matchId === target.matchId && selected.slot === target.slot) {
+      setSelected(null);
+      return;
+    }
+    swap.mutate({
+      body: {
+        match1_id: selected.matchId,
+        match2_id: target.matchId,
+        slot1: selected.slot,
+        slot2: target.slot,
+      },
+      path,
+    });
+  };
 
   const pairedIds = new Set(
     round.matches.flatMap((match) => [match.stage_item_input1_id, match.stage_item_input2_id]),
@@ -236,27 +278,47 @@ function DraftRound({
   );
 
   return (
-    <div className="space-y-4 rounded-box border border-accent/40 bg-accent/10 p-4">
+    <div className="space-y-4 rounded-box border border-accent/50 bg-accent/10 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-semibold">{name}</p>
-          <p className="text-sm text-base-content/80">{t('rounds.draftHelp')}</p>
+          <p className="text-sm text-base-content/85">{t('rounds.draftHelp')}</p>
         </div>
         <span className="badge badge-soft badge-accent">{t('rounds.draft')}</span>
       </div>
 
+      {selected ? (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-field border border-primary/50 bg-primary/10 px-3 py-2 text-sm"
+          role="status"
+        >
+          <span>{t('rounds.swapPrompt', { team: selected.teamName })}</span>
+          <button className="btn btn-ghost btn-xs" onClick={() => setSelected(null)} type="button">
+            {t('common.cancel')}
+          </button>
+        </div>
+      ) : null}
+
       {round.matches.length === 0 ? (
-        <p className="text-sm text-base-content/70">{t('rounds.noPairings')}</p>
+        <p className="text-sm text-base-content/75">{t('rounds.noPairings')}</p>
       ) : (
         <ul className="space-y-2">
           {round.matches.map((match) => (
-            <DraftPairing context={context} disabled={busy} key={match.id} match={match} />
+            <DraftPairing
+              canSwap={round.matches.length >= 2}
+              context={context}
+              disabled={busy}
+              key={match.id}
+              match={match}
+              onSwapPick={handleSwapClick}
+              selected={selected}
+            />
           ))}
         </ul>
       )}
 
       {unpaired.length > 0 ? (
-        <p className="text-sm text-base-content/80">
+        <p className="text-sm text-base-content/85">
           {t('rounds.sittingOut', {
             teams: unpaired.map((input) => input.team.name).join(', '),
           })}
@@ -336,7 +398,7 @@ function TeamWithRecord({
     <span>
       {inputLabel(input, context.stageItemsById, shared)}
       {input && played > 0 ? (
-        <span className="ml-1 text-xs text-base-content/70">
+        <span className="ml-1 font-mono text-xs text-base-content/75">
           {t('rounds.record', { draws: input.draws, losses: input.losses, wins: input.wins })}
         </span>
       ) : null}
@@ -345,13 +407,19 @@ function TeamWithRecord({
 }
 
 function DraftPairing({
+  canSwap,
   context,
   disabled,
   match,
+  onSwapPick,
+  selected,
 }: {
+  canSwap: boolean;
   context: RoundContext;
   disabled: boolean;
   match: Match;
+  onSwapPick: (selection: SwapSelection) => void;
+  selected: SwapSelection | null;
 }) {
   const { t } = useOrganizerTranslation();
   const { t: shared } = useTranslation();
@@ -360,12 +428,41 @@ function DraftPairing({
     meta: { successMessage: t('rounds.pairingRemoved') },
   });
 
+  const name1 = inputLabel(match.stage_item_input1, context.stageItemsById, shared);
+  const name2 = inputLabel(match.stage_item_input2, context.stageItemsById, shared);
+
+  const renderSlot = (slot: 1 | 2, input: StageItemInput | null, label: string) => {
+    const isPicked = selected?.matchId === match.id && selected?.slot === slot;
+    if (!canSwap || !hasTeam(input)) {
+      return <TeamWithRecord context={context} input={input} />;
+    }
+    return (
+      <button
+        aria-label={selected && !isPicked ? t('rounds.swapWith', { team: label }) : undefined}
+        className={cx(
+          'inline-flex items-center gap-1 rounded-selector px-1.5 py-0.5 text-left transition',
+          isPicked
+            ? 'bg-primary text-primary-content'
+            : selected
+              ? 'border border-dashed border-primary/60 hover:bg-primary/15'
+              : 'hover:bg-base-300/70',
+        )}
+        disabled={disabled}
+        onClick={() => onSwapPick({ matchId: match.id, slot, teamName: label })}
+        title={t('rounds.swap')}
+        type="button"
+      >
+        <TeamWithRecord context={context} input={input} />
+      </button>
+    );
+  };
+
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 rounded-field bg-base-100/50 px-3 py-2">
-      <span className="text-sm">
-        <TeamWithRecord context={context} input={match.stage_item_input1} />{' '}
-        <span className="text-base-content/70">{shared('common.vs')}</span>{' '}
-        <TeamWithRecord context={context} input={match.stage_item_input2} />
+    <li className="flex flex-wrap items-center justify-between gap-3 rounded-field bg-base-100 px-3 py-2">
+      <span className="flex flex-wrap items-center gap-1.5 text-sm">
+        {renderSlot(1, match.stage_item_input1, name1)}
+        <span className="text-base-content/75">{shared('common.vs')}</span>
+        {renderSlot(2, match.stage_item_input2, name2)}
       </span>
       <button
         className="btn btn-ghost btn-sm"
@@ -436,7 +533,7 @@ function AddPairingForm({
             </option>
           ))}
         </select>
-        <span className="text-sm text-base-content/70">{shared('common.vs')}</span>
+        <span className="text-sm text-base-content/75">{shared('common.vs')}</span>
         <select
           aria-label={t('rounds.secondTeam')}
           className="select w-auto min-w-44"
@@ -458,6 +555,181 @@ function AddPairingForm({
         </button>
       </fieldset>
     </form>
+  );
+}
+
+/**
+ * Round-level batch MatchZy operations panel: prepare every ready match in the round and copy
+ * individual or all `matchzy_loadmatch_url` server commands from one compact table.
+ */
+function RoundMatchZyOps({ context, round }: { context: RoundContext; round: Round }) {
+  const { t } = useOrganizerTranslation();
+  const { t: shared } = useTranslation();
+  const { matchzy } = useTournamentContext();
+  const [preparingAll, setPreparingAll] = useState(false);
+  const [copyingAll, setCopyingAll] = useState(false);
+
+  const readyMatches = round.matches.filter(
+    (match) => hasTeam(match.stage_item_input1) && hasTeam(match.stage_item_input2),
+  );
+  if (!matchzy?.enabled || readyMatches.length === 0) return null;
+
+  const unprepared = readyMatches.filter(
+    (match) => !match.played && matchzy.runs[String(match.id)] == null,
+  );
+  const issued = readyMatches.filter(
+    (match) => !match.played && match.games.length === 0 && matchzy.runs[String(match.id)] != null,
+  );
+
+  const prepareAll = async () => {
+    setPreparingAll(true);
+    let preparedCount = 0;
+    try {
+      const preparations = await Promise.all(
+        unprepared.map(async (match) => {
+          const path = { match_id: match.id, tournament_id: context.tournamentId };
+          const { data: prep } =
+            await OpenApi.getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGet({
+              path,
+              throwOnError: true,
+            });
+          return { path, prep: prep.data };
+        }),
+      );
+      await preparations.reduce(async (previous, { path, prep }) => {
+        await previous;
+        if (!prep.digest || prep.current_run != null) return;
+        await OpenApi.issueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPost({
+          body: { expected_digest: prep.digest, replace: false },
+          path,
+          throwOnError: true,
+        });
+        preparedCount += 1;
+      }, Promise.resolve());
+      if (preparedCount > 0) {
+        toast.success(t('matchzy.preparedAll', { count: preparedCount }));
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setPreparingAll(false);
+      await queryClient.invalidateQueries();
+    }
+  };
+
+  const copyCommand = async (matchId: number, runId: number) => {
+    try {
+      const { data } =
+        await OpenApi.getMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGet(
+          {
+            path: { match_id: matchId, run_id: runId, tournament_id: context.tournamentId },
+            throwOnError: true,
+          },
+        );
+      await copyText(data.data.command, t('matchzy.copied'));
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
+  };
+
+  const copyAllCommands = async () => {
+    setCopyingAll(true);
+    try {
+      const entries = issued.flatMap((match) => {
+        const run = matchzy.runs[String(match.id)];
+        return run ? [{ match, run }] : [];
+      });
+      const lines = await Promise.all(
+        entries.map(async ({ match, run }) => {
+          const { data } =
+            await OpenApi.getMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGet(
+              {
+                path: {
+                  match_id: match.id,
+                  run_id: run.run_id,
+                  tournament_id: context.tournamentId,
+                },
+                throwOnError: true,
+              },
+            );
+          const team1 = inputLabel(match.stage_item_input1, context.stageItemsById, shared);
+          const team2 = inputLabel(match.stage_item_input2, context.stageItemsById, shared);
+          return `// ${team1} vs ${team2}\n${data.data.command}`;
+        }),
+      );
+      if (lines.length > 0) {
+        await copyText(lines.join('\n\n'), t('matchzy.allCommandsCopied', { count: lines.length }));
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setCopyingAll(false);
+    }
+  };
+
+  return (
+    <Disclosure
+      className="collapse collapse-arrow border border-base-300 bg-base-200/70"
+      summary={<span className="text-sm font-semibold">{t('matchzy.batchOps')}</span>}
+    >
+      <div className="collapse-content space-y-3">
+        <div className="flex flex-wrap gap-2">
+          <button
+            className="btn btn-primary btn-xs"
+            disabled={preparingAll || unprepared.length === 0}
+            onClick={() => void prepareAll()}
+            type="button"
+          >
+            {preparingAll ? t('matchzy.preparingAll') : t('matchzy.prepareAll')}
+          </button>
+          <button
+            className="btn btn-soft btn-xs"
+            disabled={copyingAll || issued.length === 0}
+            onClick={() => void copyAllCommands()}
+            type="button"
+          >
+            {t('matchzy.copyAllCommands')}
+          </button>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="table table-xs">
+            <tbody>
+              {readyMatches.map((match) => {
+                const run = matchzy.runs[String(match.id)];
+                const team1 = inputLabel(match.stage_item_input1, context.stageItemsById, shared);
+                const team2 = inputLabel(match.stage_item_input2, context.stageItemsById, shared);
+                const loadable = run != null && !match.played && match.games.length === 0;
+                return (
+                  <tr key={match.id}>
+                    <td className="font-medium">
+                      {team1} {shared('common.vs')} {team2}
+                    </td>
+                    <td className="font-mono text-xs text-base-content/75">
+                      {run
+                        ? loadable
+                          ? t('matchzy.statusIssued', { run: run.run_id })
+                          : t('matchzy.statusClosed')
+                        : t('matchzy.statusReady')}
+                    </td>
+                    <td className="text-right">
+                      {loadable && run ? (
+                        <button
+                          className="btn btn-ghost btn-xs"
+                          onClick={() => void copyCommand(match.id, run.run_id)}
+                          type="button"
+                        >
+                          {t('matchzy.copyCommand')}
+                        </button>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </Disclosure>
   );
 }
 
@@ -486,7 +758,7 @@ function PublishedRound({
 
   return (
     <Disclosure
-      className="collapse collapse-arrow border border-base-300 bg-base-100/50"
+      className="collapse collapse-arrow border border-base-300 bg-base-100"
       open={open}
       summary={
         <>
@@ -496,7 +768,7 @@ function PublishedRound({
               <span className="badge badge-soft badge-success badge-sm">{t('rounds.done')}</span>
             ) : null}
           </span>
-          <span className="block text-sm text-base-content/70">
+          <span className="block text-sm text-base-content/75">
             {t('rounds.summary', {
               played,
               time: startTime ? formatDateTime(startTime) : shared('time.notScheduled'),
@@ -506,7 +778,8 @@ function PublishedRound({
         </>
       }
     >
-      <div className="collapse-content space-y-2">
+      <div className="collapse-content space-y-2.5">
+        {isScoredPerGame(stageItem) ? <RoundMatchZyOps context={context} round={round} /> : null}
         {round.matches.map((match) => (
           <MatchScoreEditor
             key={match.id}

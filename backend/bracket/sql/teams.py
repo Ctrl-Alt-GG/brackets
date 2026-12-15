@@ -7,7 +7,6 @@ roster change has to reach the lineups of the team's tournaments: see `bracket.l
 
 from collections.abc import Collection, Sequence
 
-from heliclockter import datetime_utc
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +14,9 @@ from sqlalchemy.orm import selectinload
 
 from bracket import orm
 from bracket.models.db.team import Team, TeamMemberBody, TeamWithMembers
-from bracket.utils.id_types import PlayerId, TeamId
+from bracket.models.enums import TournamentStatus
+from bracket.utils.id_types import PlayerId, TeamId, TournamentId
+from bracket.utils.types import utc_now
 
 
 async def lock_team(session: AsyncSession, team_id: TeamId) -> str | None:
@@ -28,6 +29,32 @@ async def lock_team(session: AsyncSession, team_id: TeamId) -> str | None:
     return await session.scalar(
         select(orm.Team.name).where(orm.Team.id == team_id).with_for_update(key_share=True)
     )
+
+
+async def lock_team_for_logo(
+    session: AsyncSession, team_id: TeamId
+) -> tuple[str, str | None] | None:
+    """Serialize logo updates/deletions on a team row and return `(name, logo_path)`."""
+    row = (
+        await session.execute(
+            select(orm.Team.name, orm.Team.logo_path)
+            .where(orm.Team.id == team_id)
+            .with_for_update()
+        )
+    ).one_or_none()
+    return (row[0], row[1]) if row is not None else None
+
+
+async def get_team_tournament_ids(
+    session: AsyncSession, team_id: TeamId, *, only_open: bool = False
+) -> set[TournamentId]:
+    """Tournaments this team participates in (optionally restricted to open ones)."""
+    stmt = select(orm.TournamentTeam.tournament_id).where(orm.TournamentTeam.team_id == team_id)
+    if only_open:
+        stmt = stmt.join(
+            orm.Tournament, orm.Tournament.id == orm.TournamentTeam.tournament_id
+        ).where(orm.Tournament.status == TournamentStatus.OPEN)
+    return {TournamentId(tournament_id) for tournament_id in await session.scalars(stmt)}
 
 
 async def roster_members(session: AsyncSession, team_id: TeamId) -> dict[PlayerId, bool]:
@@ -91,7 +118,7 @@ async def get_teams_with_members(
 
 
 async def sql_create_team(session: AsyncSession, name: str) -> TeamId:
-    entity = orm.Team(name=name, created=datetime_utc.now())
+    entity = orm.Team(name=name, created=utc_now())
     session.add(entity)
     await session.flush()
     return TeamId(entity.id)
@@ -106,11 +133,15 @@ async def sql_rename_team(session: AsyncSession, team_id: TeamId, name: str) -> 
 
 async def sql_update_team_logo(
     session: AsyncSession, team_id: TeamId, logo_path: str | None
-) -> None:
-    entity = await session.get(orm.Team, team_id)
-    if entity is not None:
-        entity.logo_path = logo_path
-        await session.flush()
+) -> str | None:
+    """Replace the team's logo under its row lock and return the previous logo filename."""
+    entity = await session.get(orm.Team, team_id, with_for_update=True, populate_existing=True)
+    if entity is None:
+        return None
+    previous = entity.logo_path
+    entity.logo_path = logo_path
+    await session.flush()
+    return previous
 
 
 async def sql_add_team_members(

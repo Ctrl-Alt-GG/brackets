@@ -15,15 +15,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bracket import orm
 from bracket.database import engine, session_scope
+from bracket.logic.limits import LIMITS, Limit
 from bracket.logic.participation import add_teams
-from bracket.logic.subscriptions import LIMITS, Limit
 from bracket.logic.teams import create_team, update_team
 from bracket.logic.tournaments import create_tournament
 from bracket.models.db.player import PlayerEntry
 from bracket.models.db.team import TeamBody, TeamMemberBody, TeamWithMembers
 from bracket.models.db.tournament import Tournament, TournamentBody
 from bracket.models.db.user import UserInDB, UserPublic
-from bracket.models.enums import UserAccountType
 from bracket.sql.participation import get_lineups
 from bracket.sql.players import insert_players
 from bracket.utils.id_types import PlayerId
@@ -126,7 +125,7 @@ async def refused(command: Awaitable[Any]) -> str:
 
 async def test_two_tournaments_for_the_last_place(monkeypatch: pytest.MonkeyPatch) -> None:
     async with organizer("owner") as owner:
-        monkeypatch.setitem(LIMITS[UserAccountType.REGULAR], Limit.TOURNAMENTS, 1)
+        monkeypatch.setitem(LIMITS, Limit.TOURNAMENTS, 1)
 
         async def create(session: AsyncSession) -> None:
             await create_tournament(session, tournament_body("First"), owner)

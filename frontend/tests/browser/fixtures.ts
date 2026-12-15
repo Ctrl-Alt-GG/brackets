@@ -9,7 +9,6 @@ export const ORIGIN = 'http://127.0.0.1:5188';
 export const CREATED = '2026-01-01T00:00:00Z';
 
 export const user = {
-  account_type: 'REGULAR',
   created: CREATED,
   email: 'owner@example.org',
   id: 1,
@@ -287,6 +286,7 @@ export function ranking(overrides: Partial<OpenApi.Ranking> = {}) {
 
 /** What the mocked API answers with. Tests change it to make the server's data change. */
 export type ApiState = {
+  availableInputs: OpenApi.TournamentWorkspace['available_inputs'];
   canManage: boolean;
   conflicts: OpenApi.ScheduleConflict[];
   nextStageRankings: OpenApi.TournamentWorkspace['next_stage_rankings'];
@@ -333,6 +333,7 @@ export async function tournamentApi(
   answer?: (write: Write) => WriteAnswer | undefined | Promise<WriteAnswer | undefined>,
 ) {
   const state: ApiState = {
+    availableInputs: {},
     canManage: true,
     conflicts: [],
     leaderboard: { players: [] },
@@ -445,7 +446,7 @@ export async function tournamentApi(
         ? json(route, {
             data: {
               ...details,
-              available_inputs: {},
+              available_inputs: state.availableInputs,
               conflicts: state.conflicts,
               matchzy: state.matchzy,
               next_stage_rankings: state.nextStageRankings,

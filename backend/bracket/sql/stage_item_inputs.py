@@ -78,6 +78,22 @@ async def sql_set_team_id_for_stage_item_input(
     )
 
 
+async def sql_set_team_ids_for_stage_item_inputs(
+    session: AsyncSession,
+    tournament_id: TournamentId,
+    updates: Mapping[StageItemInputId, TeamId | None],
+) -> None:
+    """Assign or clear teams for multiple slots in one round trip."""
+    if not updates:
+        return
+    await session.execute(
+        update(orm.StageItemInput)
+        .where(orm.StageItemInput.tournament_id == tournament_id)
+        .execution_options(synchronize_session=False),
+        [{"id": slot_id, "team_id": team_id} for slot_id, team_id in updates.items()],
+    )
+
+
 async def sql_delete_stage_item_inputs(session: AsyncSession, stage_item_id: StageItemId) -> None:
     """Delete these slots, emptying the downstream slots that took their winners."""
     await session.execute(

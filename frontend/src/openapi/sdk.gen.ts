@@ -96,6 +96,9 @@ import type {
   GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetData,
   GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetErrors,
   GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetResponses,
+  GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetData,
+  GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetErrors,
+  GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetResponses,
   GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetData,
   GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetErrors,
   GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponses,
@@ -215,6 +218,9 @@ import type {
   ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostData,
   ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostErrors,
   ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostResponses,
+  SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostData,
+  SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostErrors,
+  SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostResponses,
   TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutData,
   TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutErrors,
   TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutResponses,
@@ -290,11 +296,7 @@ export const getAuthFeaturesApiAuthFeaturesGet = <ThrowOnError extends boolean =
     GetAuthFeaturesApiAuthFeaturesGetResponses,
     unknown,
     ThrowOnError
-  >({
-    responseType: 'json',
-    url: '/api/auth/features',
-    ...options,
-  });
+  >({ url: '/api/auth/features', ...options });
 
 /**
  * Logout
@@ -341,11 +343,7 @@ export const loadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGe
     LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetResponses,
     LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetErrors,
     ThrowOnError
-  >({
-    responseType: 'json',
-    url: '/api/matchzy/tournaments/{tournament_id}/runs/{run_id}/config',
-    ...options,
-  });
+  >({ url: '/api/matchzy/tournaments/{tournament_id}/runs/{run_id}/config', ...options });
 
 /**
  * Healthcheck ping
@@ -354,7 +352,6 @@ export const pingApiPingGet = <ThrowOnError extends boolean = false>(
   options?: Options<PingApiPingGetData, ThrowOnError>,
 ): RequestResult<PingApiPingGetResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).get<PingApiPingGetResponses, unknown, ThrowOnError>({
-    responseType: 'json',
     url: '/api/ping',
     ...options,
   });
@@ -370,7 +367,6 @@ export const getAllPlayersApiPlayersGet = <ThrowOnError extends boolean = false>
   options?: Options<GetAllPlayersApiPlayersGetData, ThrowOnError>,
 ): RequestResult<GetAllPlayersApiPlayersGetResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).get<GetAllPlayersApiPlayersGetResponses, unknown, ThrowOnError>({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -398,7 +394,6 @@ export const createPlayerApiPlayersPost = <ThrowOnError extends boolean = false>
     CreatePlayerApiPlayersPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -418,7 +413,7 @@ export const createPlayerApiPlayersPost = <ThrowOnError extends boolean = false>
 /**
  * Delete Player
  *
- * Delete the player, who leaves their teams and the lineups of every tournament.
+ * Delete a player who is not in any tournament's lineup (open or archived).
  */
 export const deletePlayerApiPlayersPlayerIdDelete = <ThrowOnError extends boolean = false>(
   options: Options<DeletePlayerApiPlayersPlayerIdDeleteData, ThrowOnError>,
@@ -432,7 +427,6 @@ export const deletePlayerApiPlayersPlayerIdDelete = <ThrowOnError extends boolea
     DeletePlayerApiPlayersPlayerIdDeleteErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -448,8 +442,8 @@ export const deletePlayerApiPlayersPlayerIdDelete = <ThrowOnError extends boolea
 /**
  * Update Player
  *
- * Rename the player, or change their SteamID. Left out, the SteamID stays: an organizer who
- * doesn't see it can still replace it.
+ * Rename the player, or change their SteamID. Requires organizing all open tournaments the player
+ * plays in. Left out, the SteamID stays as it is.
  */
 export const updatePlayerApiPlayersPlayerIdPut = <ThrowOnError extends boolean = false>(
   options: Options<UpdatePlayerApiPlayersPlayerIdPutData, ThrowOnError>,
@@ -463,7 +457,6 @@ export const updatePlayerApiPlayersPlayerIdPut = <ThrowOnError extends boolean =
     UpdatePlayerApiPlayersPlayerIdPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -497,7 +490,6 @@ export const createPlayersApiPlayersMultiPost = <ThrowOnError extends boolean = 
     CreatePlayersApiPlayersMultiPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -523,7 +515,6 @@ export const getTeamsApiTeamsGet = <ThrowOnError extends boolean = false>(
   options?: Options<GetTeamsApiTeamsGetData, ThrowOnError>,
 ): RequestResult<GetTeamsApiTeamsGetResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).get<GetTeamsApiTeamsGetResponses, unknown, ThrowOnError>({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -547,7 +538,6 @@ export const createTeamApiTeamsPost = <ThrowOnError extends boolean = false>(
     CreateTeamApiTeamsPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -581,7 +571,6 @@ export const deleteTeamApiTeamsTeamIdDelete = <ThrowOnError extends boolean = fa
     DeleteTeamApiTeamsTeamIdDeleteErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -597,8 +586,9 @@ export const deleteTeamApiTeamsTeamIdDelete = <ThrowOnError extends boolean = fa
 /**
  * Update Team
  *
- * Rename the team and replace its roster. The lineups of its open tournaments follow the roster,
- * and their schedules make room for what the new players play elsewhere.
+ * Rename the team and replace its roster. Requires organizing all open tournaments the team plays
+ * in. The lineups of its open tournaments follow the roster, and their schedules make room for
+ * what the new players play elsewhere.
  */
 export const updateTeamApiTeamsTeamIdPut = <ThrowOnError extends boolean = false>(
   options: Options<UpdateTeamApiTeamsTeamIdPutData, ThrowOnError>,
@@ -612,7 +602,6 @@ export const updateTeamApiTeamsTeamIdPut = <ThrowOnError extends boolean = false
     UpdateTeamApiTeamsTeamIdPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -645,11 +634,7 @@ export const getTeamLogoApiTeamsTeamIdLogoGet = <ThrowOnError extends boolean = 
     GetTeamLogoApiTeamsTeamIdLogoGetResponses,
     GetTeamLogoApiTeamsTeamIdLogoGetErrors,
     ThrowOnError
-  >({
-    responseType: 'json',
-    url: '/api/teams/{team_id}/logo',
-    ...options,
-  });
+  >({ url: '/api/teams/{team_id}/logo', ...options });
 
 /**
  * Update Team Logo
@@ -667,7 +652,6 @@ export const updateTeamLogoApiTeamsTeamIdLogoPost = <ThrowOnError extends boolea
     ThrowOnError
   >({
     ...formDataBodySerializer,
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -700,7 +684,6 @@ export const loginForAccessTokenApiTokenPost = <ThrowOnError extends boolean = f
     ThrowOnError
   >({
     ...urlSearchParamsBodySerializer,
-    responseType: 'json',
     url: '/api/token',
     ...options,
     headers: {
@@ -729,7 +712,6 @@ export const getTournamentsApiTournamentsGet = <ThrowOnError extends boolean = f
     GetTournamentsApiTournamentsGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -757,7 +739,6 @@ export const createTournamentApiTournamentsPost = <ThrowOnError extends boolean 
     CreateTournamentApiTournamentsPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -796,7 +777,6 @@ export const getTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGet = 
     GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -828,7 +808,6 @@ export const deleteTournamentApiTournamentsTournamentIdDelete = <
     DeleteTournamentApiTournamentsTournamentIdDeleteErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -856,7 +835,6 @@ export const getTournamentApiTournamentsTournamentIdGet = <ThrowOnError extends 
     GetTournamentApiTournamentsTournamentIdGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -886,7 +864,6 @@ export const updateTournamentByIdApiTournamentsTournamentIdPut = <
     UpdateTournamentByIdApiTournamentsTournamentIdPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -922,7 +899,6 @@ export const getTournamentAccessApiTournamentsTournamentIdAccessGet = <
     GetTournamentAccessApiTournamentsTournamentIdAccessGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -955,7 +931,6 @@ export const getAvailableInputsApiTournamentsTournamentIdAvailableInputsGet = <
     GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -988,7 +963,6 @@ export const changeStatusApiTournamentsTournamentIdChangeStatusPost = <
     ChangeStatusApiTournamentsTournamentIdChangeStatusPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1025,7 +999,6 @@ export const delayScheduleApiTournamentsTournamentIdDelaySchedulePost = <
     DelayScheduleApiTournamentsTournamentIdDelaySchedulePostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1064,7 +1037,6 @@ export const getTournamentDetailsByIdApiTournamentsTournamentIdDetailsGet = <
     GetTournamentDetailsByIdApiTournamentsTournamentIdDetailsGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1094,7 +1066,6 @@ export const getTournamentLogoApiTournamentsTournamentIdLogoGet = <
     GetTournamentLogoApiTournamentsTournamentIdLogoGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1123,7 +1094,6 @@ export const uploadLogoApiTournamentsTournamentIdLogoPost = <ThrowOnError extend
     ThrowOnError
   >({
     ...formDataBodySerializer,
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1157,7 +1127,6 @@ export const createMatchApiTournamentsTournamentIdMatchesPost = <
     CreateMatchApiTournamentsTournamentIdMatchesPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1191,7 +1160,6 @@ export const deleteMatchApiTournamentsTournamentIdMatchesMatchIdDelete = <
     DeleteMatchApiTournamentsTournamentIdMatchesMatchIdDeleteErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1225,7 +1193,6 @@ export const updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPut = <
     UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1240,6 +1207,40 @@ export const updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPut = <
       'Content-Type': 'application/json',
       ...options.headers,
     },
+  });
+
+/**
+ * Get Match Changes
+ *
+ * The correction history recorded for this match, newest entry first.
+ */
+export const getMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetData,
+    ThrowOnError
+  >,
+): RequestResult<
+  GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetResponses,
+  GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetResponses,
+    GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/matches/{match_id}/changes',
+    ...options,
   });
 
 /**
@@ -1264,7 +1265,6 @@ export const retractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNu
     RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1300,7 +1300,6 @@ export const saveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumbe
     SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1341,7 +1340,6 @@ export const confirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGame
       ThrowOnError
     >({
       ...formDataBodySerializer,
-      responseType: 'json',
       security: [
         { scheme: 'bearer', type: 'http' },
         {
@@ -1379,7 +1377,6 @@ export const removeMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGame
       RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteErrors,
       ThrowOnError
     >({
-      responseType: 'json',
       security: [
         { scheme: 'bearer', type: 'http' },
         {
@@ -1415,7 +1412,6 @@ export const getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGet =
     GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1451,7 +1447,6 @@ export const issueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsP
     IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1490,7 +1485,6 @@ export const getMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRun
     GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1524,7 +1518,6 @@ export const downloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchz
       DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetErrors,
       ThrowOnError
     >({
-      responseType: 'json',
       security: [
         { scheme: 'bearer', type: 'http' },
         {
@@ -1541,7 +1534,7 @@ export const downloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchz
  * Get Match Scoreboard
  *
  * The players' statistics of every confirmed game of a published match. Many visitors share one
- * computation of it, until a score, statistics or a round's publication changes.
+ * computation across workers, invalidated immediately when scores, stats, or names change.
  */
 export const getMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGet = <
   ThrowOnError extends boolean = false,
@@ -1560,7 +1553,6 @@ export const getMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboar
     GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1596,7 +1588,6 @@ export const updateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPut 
     UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1633,7 +1624,6 @@ export const disableMatchzyApiTournamentsTournamentIdMatchzyDelete = <
     DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1663,7 +1653,6 @@ export const getMatchzySettingsApiTournamentsTournamentIdMatchzyGet = <
     GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1696,7 +1685,6 @@ export const saveMatchzySettingsApiTournamentsTournamentIdMatchzyPut = <
     SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1735,7 +1723,6 @@ export const getMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGet = 
     GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1771,7 +1758,6 @@ export const rotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPos
     RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1808,7 +1794,6 @@ export const receiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPost = <
     ThrowOnError
   >({
     ...formDataBodySerializer,
-    responseType: 'json',
     url: '/api/tournaments/{tournament_id}/matchzy/stats',
     ...options,
     headers: {
@@ -1843,7 +1828,6 @@ export const getNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGet 
     GetNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1878,7 +1862,6 @@ export const getTournamentOrganizersApiTournamentsTournamentIdOrganizersGet = <
     GetTournamentOrganizersApiTournamentsTournamentIdOrganizersGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1913,7 +1896,6 @@ export const addTournamentOrganizerApiTournamentsTournamentIdOrganizersPost = <
     AddTournamentOrganizerApiTournamentsTournamentIdOrganizersPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1952,7 +1934,6 @@ export const removeTournamentOrganizerApiTournamentsTournamentIdOrganizersUserId
     RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -1985,7 +1966,6 @@ export const transferTournamentOwnershipApiTournamentsTournamentIdOwnerPut = <
     TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2005,8 +1985,8 @@ export const transferTournamentOwnershipApiTournamentsTournamentIdOwnerPut = <
 /**
  * Get Player Stats
  *
- * Every player's totals over the tournament's published games with statistics. Shared by many
- * visitors like the scoreboards.
+ * Every player's totals over the tournament's published games with statistics. Shared across
+ * workers like the scoreboards.
  */
 export const getPlayerStatsApiTournamentsTournamentIdPlayerStatsGet = <
   ThrowOnError extends boolean = false,
@@ -2022,7 +2002,6 @@ export const getPlayerStatsApiTournamentsTournamentIdPlayerStatsGet = <
     GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2054,7 +2033,6 @@ export const getTournamentPlayersApiTournamentsTournamentIdPlayersGet = <
     GetTournamentPlayersApiTournamentsTournamentIdPlayersGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2084,7 +2062,6 @@ export const getRankingsApiTournamentsTournamentIdRankingsGet = <
     GetRankingsApiTournamentsTournamentIdRankingsGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2114,7 +2091,6 @@ export const createRankingApiTournamentsTournamentIdRankingsPost = <
     CreateRankingApiTournamentsTournamentIdRankingsPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2151,7 +2127,6 @@ export const deleteRankingApiTournamentsTournamentIdRankingsRankingIdDelete = <
     DeleteRankingApiTournamentsTournamentIdRankingsRankingIdDeleteErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2184,7 +2159,6 @@ export const updateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPut = <
     UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2223,7 +2197,6 @@ export const createRoundApiTournamentsTournamentIdRoundsPost = <
     CreateRoundApiTournamentsTournamentIdRoundsPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2257,7 +2230,6 @@ export const deleteRoundApiTournamentsTournamentIdRoundsRoundIdDelete = <
     DeleteRoundApiTournamentsTournamentIdRoundsRoundIdDeleteErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2291,7 +2263,6 @@ export const updateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPut = <
     UpdateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2330,7 +2301,6 @@ export const regenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePos
     RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2341,6 +2311,41 @@ export const regenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePos
     ],
     url: '/api/tournaments/{tournament_id}/rounds/{round_id}/regenerate',
     ...options,
+  });
+
+/**
+ * Swap Round Teams
+ *
+ * Swap two teams between matches in a draft Swiss round in one transaction.
+ */
+export const swapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostData, ThrowOnError>,
+): RequestResult<
+  SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostResponses,
+  SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostResponses,
+    SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      {
+        in: 'cookie',
+        name: 'bracket_session',
+        type: 'apiKey',
+      },
+    ],
+    url: '/api/tournaments/{tournament_id}/rounds/{round_id}/swap',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 
 /**
@@ -2363,7 +2368,6 @@ export const scheduleMatchesApiTournamentsTournamentIdScheduleMatchesPost = <
     ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2393,7 +2397,6 @@ export const createStageItemApiTournamentsTournamentIdStageItemsPost = <
     CreateStageItemApiTournamentsTournamentIdStageItemsPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2435,7 +2438,6 @@ export const deleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDelet
     DeleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDeleteErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2471,7 +2473,6 @@ export const updateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPut =
     UpdateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2507,7 +2508,6 @@ export const updateStageItemInputApiTournamentsTournamentIdStageItemsStageItemId
       UpdateStageItemInputApiTournamentsTournamentIdStageItemsStageItemIdInputsStageItemInputIdPutErrors,
       ThrowOnError
     >({
-      responseType: 'json',
       security: [
         { scheme: 'bearer', type: 'http' },
         {
@@ -2539,7 +2539,6 @@ export const getStagesApiTournamentsTournamentIdStagesGet = <ThrowOnError extend
     GetStagesApiTournamentsTournamentIdStagesGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2569,7 +2568,6 @@ export const createStageApiTournamentsTournamentIdStagesPost = <
     CreateStageApiTournamentsTournamentIdStagesPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2599,7 +2597,6 @@ export const activateNextStageApiTournamentsTournamentIdStagesActivatePost = <
     ActivateNextStageApiTournamentsTournamentIdStagesActivatePostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2633,7 +2630,6 @@ export const deleteStageApiTournamentsTournamentIdStagesStageIdDelete = <
     DeleteStageApiTournamentsTournamentIdStagesStageIdDeleteErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2663,7 +2659,6 @@ export const updateStageApiTournamentsTournamentIdStagesStageIdPut = <
     UpdateStageApiTournamentsTournamentIdStagesStageIdPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2699,7 +2694,6 @@ export const getStandingsApiTournamentsTournamentIdStandingsGet = <
     GetStandingsApiTournamentsTournamentIdStandingsGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2731,7 +2725,6 @@ export const getTournamentTeamsApiTournamentsTournamentIdTeamsGet = <
     GetTournamentTeamsApiTournamentsTournamentIdTeamsGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2764,7 +2757,6 @@ export const addTournamentTeamsApiTournamentsTournamentIdTeamsPost = <
     AddTournamentTeamsApiTournamentsTournamentIdTeamsPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2803,7 +2795,6 @@ export const removeTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDelete = <
     RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2833,7 +2824,6 @@ export const updateTournamentTeamApiTournamentsTournamentIdTeamsTeamIdPut = <
     UpdateTournamentTeamApiTournamentsTournamentIdTeamsTeamIdPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2870,7 +2860,6 @@ export const createTournamentTeamsApiTournamentsTournamentIdTeamsMultiPost = <
     CreateTournamentTeamsApiTournamentsTournamentIdTeamsMultiPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2908,7 +2897,6 @@ export const getTournamentWorkspaceApiTournamentsTournamentIdWorkspaceGet = <
     GetTournamentWorkspaceApiTournamentsTournamentIdWorkspaceGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2928,7 +2916,6 @@ export const getUserApiUsersMeGet = <ThrowOnError extends boolean = false>(
   options?: Options<GetUserApiUsersMeGetData, ThrowOnError>,
 ): RequestResult<GetUserApiUsersMeGetResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).get<GetUserApiUsersMeGetResponses, unknown, ThrowOnError>({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -2956,7 +2943,6 @@ export const registerUserApiUsersRegisterPost = <ThrowOnError extends boolean = 
     RegisterUserApiUsersRegisterPostErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     url: '/api/users/register',
     ...options,
     headers: {
@@ -2976,7 +2962,6 @@ export const getMeApiUsersUserIdGet = <ThrowOnError extends boolean = false>(
     GetMeApiUsersUserIdGetErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -3004,7 +2989,6 @@ export const updateUserDetailsApiUsersUserIdPut = <ThrowOnError extends boolean 
     UpdateUserDetailsApiUsersUserIdPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {
@@ -3040,7 +3024,6 @@ export const putUserPasswordApiUsersUserIdPasswordPut = <ThrowOnError extends bo
     PutUserPasswordApiUsersUserIdPasswordPutErrors,
     ThrowOnError
   >({
-    responseType: 'json',
     security: [
       { scheme: 'bearer', type: 'http' },
       {

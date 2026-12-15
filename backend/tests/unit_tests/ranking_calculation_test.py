@@ -1,8 +1,6 @@
 from collections.abc import Sequence
 from decimal import Decimal
 
-from heliclockter import datetime_utc
-
 from bracket.logic.ranking.calculation import (
     determine_ranking_for_stage_item,
     determine_team_ranking_for_stage_item,
@@ -26,12 +24,13 @@ from bracket.utils.id_types import (
     TeamId,
     TournamentId,
 )
+from bracket.utils.types import utc_now
 from tests.dummy_records import DUMMY_TEAM1, DUMMY_TEAM2, tournament_team
 
 
 def test_determine_ranking_for_stage_item_elimination() -> None:
     tournament_id = TournamentId(-1)
-    now = datetime_utc.now()
+    now = utc_now()
     stage_item_input1 = StageItemInputFinal(
         stage_item_id=StageItemId(-1),
         id=StageItemInputId(-1),
@@ -130,7 +129,7 @@ def test_determine_ranking_for_stage_item_elimination() -> None:
 
 def test_determine_ranking_for_stage_item_swiss() -> None:
     tournament_id = TournamentId(-1)
-    now = datetime_utc.now()
+    now = utc_now()
     stage_item_input1 = StageItemInputFinal(
         stage_item_id=StageItemId(-1),
         id=StageItemInputId(-1),
@@ -231,7 +230,7 @@ def test_determine_ranking_for_stage_item_swiss() -> None:
 
 def test_determine_ranking_for_stage_item_swiss_no_matches() -> None:
     tournament_id = TournamentId(-1)
-    now = datetime_utc.now()
+    now = utc_now()
     stage_item_input1 = StageItemInputFinal(
         stage_item_id=StageItemId(-1),
         id=StageItemInputId(-1),
@@ -291,7 +290,7 @@ def test_determine_ranking_for_stage_item_swiss_no_matches() -> None:
 DEFAULT_RANKING = Ranking(
     id=RankingId(-1),
     tournament_id=TournamentId(-1),
-    created=datetime_utc.now(),
+    created=utc_now(),
     win_points=Decimal("1.0"),
     draw_points=Decimal("0.5"),
     loss_points=Decimal("0.0"),
@@ -325,7 +324,7 @@ def make_match(
         stage_item_input1_id=input1.id,
         stage_item_input2=input2,
         stage_item_input2_id=input2.id,
-        created=datetime_utc.now(),
+        created=utc_now(),
         duration_minutes=90,
         margin_minutes=15,
         round_id=RoundId(1),
@@ -339,7 +338,7 @@ def make_stage_item(
     inputs: Sequence[StageItemInputFinal],
     rounds: Sequence[Sequence[MatchWithDetailsDefinitive]],
 ) -> StageItemWithRounds:
-    now = datetime_utc.now()
+    now = utc_now()
     return StageItemWithRounds(
         rounds=[
             RoundWithMatches(

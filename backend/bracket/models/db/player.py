@@ -1,7 +1,6 @@
 import re
 from typing import Annotated, Self
 
-from heliclockter import datetime_utc
 from pydantic import BeforeValidator, Field, field_validator, model_validator
 
 from bracket.models.db.shared import BaseModelORM
@@ -9,6 +8,7 @@ from bracket.utils.i18n import gettext
 from bracket.utils.id_types import PlayerId
 from bracket.utils.pydantic import ParticipantName, check_participant_names
 from bracket.utils.steam import parse_steam_id
+from bracket.utils.types import UtcDatetime
 
 
 def _as_text(value: object) -> object:
@@ -21,7 +21,7 @@ SteamId64 = Annotated[str, BeforeValidator(_as_text), Field(pattern=r"^\d{17}$")
 
 class PlayerInsertable(BaseModelORM):
     name: str
-    created: datetime_utc
+    created: UtcDatetime
 
 
 class Player(PlayerInsertable):

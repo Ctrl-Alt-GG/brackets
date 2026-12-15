@@ -271,7 +271,7 @@ test('an organizer prepares a series for MatchZy and confirms its games with sta
   });
   await game1.getByRole('button', { name: 'Save game' }).click();
   await expect(page.getByText('Game 1 saved.')).toBeVisible();
-  await expect(page.getByText('Best of 3, 1–0 so far')).toBeVisible();
+  await expect(page.getByText('Best of 3, 1-0 so far')).toBeVisible();
 
   // The server sends the second game's file itself, before its score is in. It has no session.
   const { data: serverKey } = await call<OpenApi.MatchZyServerKeyResponse>(
@@ -297,12 +297,12 @@ test('an organizer prepares a series for MatchZy and confirms its games with sta
   await game2.getByLabel(`${teams[first].name} score`).fill('13');
   await game2.getByLabel(`${teams[second].name} score`).fill('9');
   await game2.getByRole('button', { name: 'Save game' }).click();
-  await expect(page.getByText('Best of 3, decided 2–0')).toBeVisible();
+  await expect(page.getByText('Best of 3, decided 2-0')).toBeVisible();
 
   // Visitors see the series, its statistics and the players' totals.
   // With every match finished, the finished matches are shown unfolded.
   await page.goto(`/tournaments/${tournament.id}/dashboard/schedule`);
-  await expect(page.getByText('de_nuke 13–7 · Game 2 13–9')).toBeVisible();
+  await expect(page.getByText('de_nuke 13-7 · Game 2 13-9')).toBeVisible();
   await page.getByRole('button', { name: 'Scoreboard' }).click();
   // Both games have statistics: the organizer's file and the server's.
   const scoreboard = page.getByRole('dialog');
@@ -342,7 +342,7 @@ test('two organizer sessions review an entire score before replacing it', async 
     await save.click();
     expect((await saved).ok()).toBe(true);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByText('Saved score: 4–2')).toBeVisible();
+    await expect(page.getByText('Saved score: 4-2')).toBeVisible();
     await expect(red).toHaveValue('3');
     await expect(blue).toHaveValue('1');
     await page.getByRole('button', { name: 'Keep my score' }).click();

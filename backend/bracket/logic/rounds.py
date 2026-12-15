@@ -7,17 +7,21 @@ from starlette.concurrency import run_in_threadpool
 
 from bracket import orm
 from bracket.logic.evidence import discard_match_evidence, has_records
+from bracket.logic.limits import Limit, check_limit
 from bracket.logic.planning.matches import schedule_all_matches
 from bracket.logic.ranking.calculation import recalculate_ranking_for_stage_item
 from bracket.logic.scheduling.swiss import SwissPairing, get_swiss_pairing
-from bracket.logic.subscriptions import Limit, check_requirement
 from bracket.logic.tournament_graph import TournamentGraph
-from bracket.models.db.match import MatchCreateBody
+from bracket.models.db.match import MatchCreateBody, SwissPairSwapBody
 from bracket.models.db.round import Round, RoundCreateBody, RoundUpdateBody
 from bracket.models.db.stage_tree import RoundWithMatches, StageItemWithRounds
 from bracket.models.db.tournament import Tournament
 from bracket.models.db.user import UserPublic
-from bracket.sql.matches import sql_create_matches, sql_delete_matches
+from bracket.sql.matches import (
+    sql_create_matches,
+    sql_delete_matches,
+    sql_set_input_ids_for_matches,
+)
 from bracket.sql.matchzy import get_match_evidence
 from bracket.sql.results import advance_results_revision
 from bracket.sql.rounds import (
@@ -66,10 +70,9 @@ async def create_swiss_round(
     """
     Create the next round of a Swiss stage item as a draft in which every active team is paired.
     """
+    del user
     await validate_round_create(session, tournament.id, body)
-    check_requirement(
-        Limit.ROUNDS, await count_tournament_records(session, orm.Round, tournament.id), user
-    )
+    check_limit(Limit.ROUNDS, await count_tournament_records(session, orm.Round, tournament.id))
 
     stage_item = await get_stage_item(session, tournament.id, stage_item_id=body.stage_item_id)
     if not stage_item.type.supports_dynamic_number_of_rounds:
@@ -200,3 +203,59 @@ async def update_round(
                 candidate.is_draft = body.is_draft
         await recalculate_ranking_for_stage_item(session, tournament_id, stage_item)
         await advance_results_revision(session, tournament_id)
+
+
+async def swap_swiss_round_teams(
+    session: AsyncSession,
+    tournament: Tournament,
+    round_: RoundWithMatches,
+    body: SwissPairSwapBody,
+) -> None:
+    """Atomically swap two team slots between matches of a draft Swiss round."""
+    stage_item = await get_stage_item(session, tournament.id, round_.stage_item_id)
+    if not round_.is_draft or not stage_item.type.supports_dynamic_number_of_rounds:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=gettext("Teams can only be swapped in a draft Swiss round"),
+        )
+
+    matches_by_id = {match.id: match for match in round_.matches}
+    match1 = matches_by_id.get(body.match1_id)
+    match2 = matches_by_id.get(body.match2_id)
+    if match1 is None or match2 is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=gettext("Both matches must belong to this round"),
+        )
+    if match1.id == match2.id and body.slot1 == body.slot2:
+        return
+
+    evidence = await get_match_evidence(session, tournament.id)
+    if has_records(match1, evidence[match1.id]) or has_records(match2, evidence[match2.id]):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=gettext(
+                "Clear these matches' results, games and server configs before swapping their teams"
+            ),
+        )
+
+    slots1 = [match1.stage_item_input1_id, match1.stage_item_input2_id]
+    if match1.id == match2.id:
+        slots1[body.slot1 - 1], slots1[body.slot2 - 1] = (
+            slots1[body.slot2 - 1],
+            slots1[body.slot1 - 1],
+        )
+        updates = [(match1.id, slots1[0], slots1[1])]
+    else:
+        slots2 = [match2.stage_item_input1_id, match2.stage_item_input2_id]
+        slots1[body.slot1 - 1], slots2[body.slot2 - 1] = (
+            slots2[body.slot2 - 1],
+            slots1[body.slot1 - 1],
+        )
+        updates = [
+            (match1.id, slots1[0], slots1[1]),
+            (match2.id, slots2[0], slots2[1]),
+        ]
+
+    await sql_set_input_ids_for_matches(session, updates)
+    await schedule_all_matches(session, tournament.id, tournament=tournament)

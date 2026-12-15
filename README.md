@@ -29,33 +29,36 @@ ghcr.io/ctrl-alt-gg/bracket-frontend:<tag>
 ```
 
 Compose requires these values in the environment before `docker compose up`,
-`APP_IMAGE_TAG` being the tag of the release to run. `MATCHZY_KEY_SECRET` and
-`MATCHZY_BASE_URL` are optional (see MatchZy):
+`APP_IMAGE_TAG` being the tag of the release to run. `MATCHZY_KEY_SECRET`,
+`MATCHZY_BASE_URL`, `BASE_URL`, `CORS_ORIGINS`, and `API_BASE_URL` are optional:
 
 ```bash
-APP_IMAGE_TAG=... POSTGRES_DB=... POSTGRES_USER=... POSTGRES_PASSWORD=... JWT_SECRET=... \
-  docker compose up -d
+APP_IMAGE_TAG=... POSTGRES_DB=... POSTGRES_USER=... POSTGRES_PASSWORD=... \
+  REDIS_PASSWORD=... JWT_SECRET=... docker compose up -d
 ```
 
 Both application containers run read-only, without Linux capabilities and
 without a way to gain privileges. The backend writes only to the uploads volume
-and `/tmp`, the frontend's nginx only to `/tmp` and its rendered configuration.
-The backend runs four worker processes by default (`WEB_CONCURRENCY`), so a long
-request doesn't hold up the others.
+and a 64 MiB `/tmp` tmpfs, the frontend's nginx only to a 64 MiB `/tmp` tmpfs
+and its rendered configuration. The backend runs four worker processes by
+default (`WEB_CONCURRENCY`), sharing Redis for rate limiting and response
+caching so a long request doesn't hold up the others.
 
 On startup the backend connects to the database, runs Alembic migrations
-(`AUTO_RUN_MIGRATIONS`, on by default), and — if the database is empty and
-`ADMIN_EMAIL`/`ADMIN_PASSWORD` are set — creates the initial admin user.
+(`AUTO_RUN_MIGRATIONS`, on by default), and if the database is empty and
+`ADMIN_EMAIL`/`ADMIN_PASSWORD` are set, creates the initial admin user.
 Health check: `GET /api/ping`. Uploaded logos are kept in the `bracket_uploads`
-volume.
+volume, and Redis persists state in `bracket_redis`.
 
 Upgrades validate existing tournament relationships and point values before changing
 the schema. If an upgrade reports incompatible rows, correct the listed records in
 the previous application version or database, then retry. Keep the reported migration
 pending until those corrections are complete.
 
-Logo uploads are limited to 4 megapixels and 4096 pixels per side before decoding,
-then reduced to 512 pixels and stripped of image metadata.
+Logo uploads are restricted to PNG and JPEG before decoding, limited to 4 megapixels
+and 4096 pixels per side, scaled down to 512 pixels, and copied into a fresh image
+to strip EXIF/GPS, ICC profile, and PNG text metadata. Stored logos are served with
+`Cache-Control: public, max-age=31536000, immutable` alongside cache-busting filenames.
 
 ### Accounts
 
@@ -109,8 +112,12 @@ to the frontend (port 3000).
 
   Don't use `*`: uvicorn then takes the left-most `X-Forwarded-For` entry, which
   the client chooses.
-- **Request size.** Limit request bodies at the proxy (for example nginx's
-  `client_max_body_size 4m`); logos are at most `UPLOAD_MAX_BYTES`.
+- **Request size.** The backend enforces request-body limits at the ASGI
+  boundary before multipart or JSON parsing runs (1 MiB for standard requests,
+  `UPLOAD_MAX_BYTES` plus framing for logo uploads, and 272 KiB for MatchZy
+  statistics uploads), rejecting oversized bodies with HTTP 413 as they stream
+  in. Also set a matching ceiling at the reverse proxy (for example nginx's
+  `client_max_body_size 4m`).
 
 ## Configuration
 
@@ -122,20 +129,27 @@ the `PRODUCTION` or `DEVELOPMENT` config class, which picks up `prod.env` or
 | --- | --- |
 | `ENVIRONMENT` | `PRODUCTION` (the default) / `DEVELOPMENT`. Development serves the API docs, sends no security headers and sets a cookie that works over plain HTTP, so it has to be asked for |
 | `JWT_SECRET` | Required. Startup fails below 32 characters |
-| `PG_DSN` | PostgreSQL connection string |
-| `BASE_URL` | Public URL; also the default JWT issuer |
+| `JWT_AUDIENCE` | Expected JWT `aud` claim (`bracket-api` by default) |
+| `JWT_ISSUER` | Expected JWT `iss` claim (defaults to `BASE_URL`) |
+| `PG_DSN` | Required in production. PostgreSQL connection string |
+| `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | Per-worker SQLAlchemy pool bounds (defaults `5` and `5`, with `pool_pre_ping` enabled) |
+| `AUTO_RUN_MIGRATIONS` | Run Alembic migrations on startup (`true` by default) |
+| `BASE_URL` | Public URL; also the default JWT issuer and allowed login `Origin` |
 | `API_PREFIX` | `/api` in our deployment; affects every route and the static mount |
 | `CORS_ORIGINS` | Comma-separated allowlist. `*` is rejected |
+| `CORS_ORIGIN_REGEX` | Optional regex allowlist for CORS and login `Origin` validation |
 | `CORS_ALLOW_CREDENTIALS` | Only for a frontend on another origin (see Sessions) |
-| `RATE_LIMIT_STORAGE_URI` | Must not be `memory://` in production (see below) |
+| `RATE_LIMIT_STORAGE_URI` | Must not be `memory://` in production; defaults to authenticated Redis in Compose |
+| `CACHE_STORAGE_URI` | Optional shared response cache backend URI (defaults to `RATE_LIMIT_STORAGE_URI`) |
 | `ALLOW_USER_REGISTRATION` | Self-service signup. Off unless set (see Accounts) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Only used to bootstrap an empty database |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | How long a session lasts without being used. 720 (12 hours) by default, minimum 5 |
-| `UPLOAD_DIR` / `UPLOAD_MAX_BYTES` | Team and tournament logo uploads |
+| `UPLOAD_DIR` / `UPLOAD_MAX_BYTES` | Team and tournament logo uploads (2 MiB default) |
 | `MATCHZY_KEY_SECRET` | At least 32 characters. Game servers' credentials are derived from it (see MatchZy). Only needed to turn MatchZy on |
 | `MATCHZY_BASE_URL` | Where game servers reach the API, if not at `BASE_URL`: the address in load commands and upload instructions |
 | `FORWARDED_ALLOW_IPS` | The reverse proxy's address (see above); read by uvicorn |
 | `WEB_CONCURRENCY` | Backend worker processes, 4 in the image; read by uvicorn |
+| `API_BASE_URL` | Frontend container variable. Empty by default in Compose for single-origin deployments; set to origin only (`https://api.example.org`) when split |
 
 ## Local development
 
@@ -265,8 +279,10 @@ chosen with its switch, or else the browser's, and asks the API for the same wit
   `frontend/src/app/organizer-locales.ts`, which loads with the organizer pages only.
 - The API writes its messages in English, through `gettext` and `ngettext` from
   `bracket/utils/i18n.py`. Their Hungarian texts are in
-  `backend/bracket/locale/hu/LC_MESSAGES/messages.po`, which the API reads when it starts. A unit
-  test fails when a message has no Hungarian text there, or the catalog has one nothing uses.
+  `backend/bracket/locale/hu/LC_MESSAGES/messages.po`, compiled to `messages.mo`
+  at build time (`uv run pybabel compile -d bracket/locale -D messages`) and loaded
+  with stdlib `gettext`. A unit test fails when a message has no Hungarian text
+  there, or the catalog has one nothing uses.
 - The API stores English names for what it names itself: rounds ("Round 01"), a new stage
   ("Stage") and a stage item created without a name (its format). Pages and messages show these in
   their own language; a name an organizer typed stays as it is.
@@ -294,12 +310,20 @@ in.
 ### Teams and players
 
 Teams and players don't belong to a tournament. Every organizer shares them on the Teams and
-players page, and a team can take part in several tournaments at once. A tournament's lineup is
-the active members of its teams; inactive members stay in the roster without playing. A player
-can be an active member of only one of a tournament's teams, so a roster change or a joining
-team that would make someone play for two of them is refused, with the player's name. Roster
-changes reach the lineups of open tournaments. An archived tournament keeps the lineup it was
-played with, and reopening it takes the current rosters again, unless they break that rule.
+players page (and organizers can also create teams, add players, and fill missing SteamIDs
+inline inside a tournament's Teams and Players tabs), and a team can take part in several
+tournaments at once. A tournament's lineup is the active members of its teams; inactive
+members stay in the roster without playing. A player can be an active member of only one of
+a tournament's teams, so a roster change or a joining team that would make someone play for
+two of them is refused, with the player's name. Roster changes reach the lineups of open
+tournaments. An archived tournament keeps the lineup it was played with, and reopening it
+takes the current rosters again, unless they break that rule.
+
+To protect live events and frozen archived history, players and teams referenced by any open
+or archived tournament cannot be deleted (remove them from open tournaments first; archived
+participants stay intact). Editing a player or team that plays in open tournaments (including
+renaming, changing rosters, updating logos, or changing a SteamID) requires being an organizer
+of every open tournament they take part in.
 
 Match times avoid the other tournaments: a match starts once its teams and the players of their
 lineups are free from the matches of other open tournaments. A tournament's times are planned
@@ -329,11 +353,18 @@ shows them, and sends the change again with their `digest` once the organizer
 agrees; if anything changed in between, the API asks again. A later stage keeps
 the teams it took: going back a stage and activating it again moves them.
 Every change is kept in the match's correction history (`match_result_changes`),
-with who made it.
+with who made it and an optional reason, and can be inspected from the match's
+Timing and History controls in the organizer UI.
 
 Regenerating Swiss pairings replaces the draft in one operation. Its name and
-round stay the same, and a failure keeps the original pairings. Return a published
-round to draft before regenerating it, and clear any draft results first.
+round stay the same, and a failure keeps the original pairings. Organizers can
+also swap two teams across matches inside a draft Swiss round in two clicks
+(`POST /api/tournaments/{id}/rounds/{round_id}/swap`) without deleting pairings.
+Return a published round to draft before regenerating or swapping it, and clear
+any draft results first.
+
+Stage slots support one-click seeding (`Auto-fill in order` and `Shuffle teams`),
+and when MatchZy is enabled on a tournament, new stages default to per-game scoring.
 
 Team totals count published, played matches across the tournament. They follow
 corrections, cleared scores and removed rounds; unpublished draft results do not
@@ -359,9 +390,10 @@ series has an odd number) and how organizers score them:
   as in MatchZy. Until then the match has no result. A knockout game needs a
   winner. A walkover is awarded in games won, and takes back the games played.
 
-A match can have a length of its own. It keeps the length it is played with once
-a config is issued, a game confirmed or a result recorded; later changes of its
-stage item's length only reach the matches that haven't started.
+A match can have a custom duration and break margin of its own (editable in the
+match's Timing control). It keeps the length it is played with once a config is
+issued, a game confirmed or a result recorded; later changes of its stage item's
+length only reach the matches that haven't started.
 
 Planning counts in minutes per game: the stage's match duration, or else the
 tournament's, times the series length, plus the break once. With 45-minute games
@@ -374,16 +406,21 @@ early. A match's custom duration is its whole duration.
 matches on the game servers: the veto, ready-up, pauses and restores. Bracket
 issues the configs those servers load and takes the statistics files they write.
 Turning MatchZy on in a tournament's Settings needs `MATCHZY_KEY_SECRET` on the
-server, players' SteamIDs (Teams and players) and a stage item scored per game.
-A player's SteamID shows only to the organizers of the tournaments the player
-plays in; other organizers see that one is saved, and can replace it.
+server, players' SteamIDs (editable on Teams and players, in a tournament's Players
+tab, or inline inside a match's Game server warning), and a stage item scored per
+game. Settings includes one-click CS2 Active Duty map-pool presets, and game score
+forms suggest maps from the configured pool. A player's SteamID shows only to the
+organizers of the tournaments the player plays in; other organizers see that one
+is saved, and only organizers of the player's open tournaments can change it.
 
 - **Configs.** A match's Game server panel shows what its config would list: the
   teams in the order of the match's slots, the players of their lineups that have
   a SteamID, the map pool and the options. Prepare match issues it under a new
-  run id, which MatchZy uses as its match id. A config never changes: a changed
-  lineup or setting needs a replacement, which is possible until a game is
-  confirmed, and gets a new run id, so that MatchZy never reopens an old match.
+  run id, which MatchZy uses as its match id; rounds also provide a batch
+  **Game servers** panel to prepare every ready match in a round and copy all
+  console load commands at once. A config never changes: a changed lineup or
+  setting needs a replacement, which is possible until a game is confirmed, and
+  gets a new run id, so that MatchZy never reopens an old match.
   The panel copies the console command
   (`matchzy_loadmatch_url "<url>" "X-Bracket-Key" "<token>"`) or downloads the
   JSON for `matchzy_loadmatch` from a file under `csgo/`. A server can load the
@@ -423,18 +460,27 @@ plays in; other organizers see that one is saved, and can replace it.
 ### Public pages
 
 `GET /api/tournaments/{id}/details` returns everything the Details pages show in
-one response, which the backend keeps for a few seconds. A venue full of phones
-that refresh every half minute shares one Details load per tournament every few
-seconds. Each load uses several database queries.
+one response, stored in the shared Redis cache (5 seconds TTL) across all backend
+workers and invalidated immediately after any score, roster, team, player, or
+tournament mutation commits. A venue full of phones that refresh every half
+minute shares one Details load per tournament across all workers. Cached public
+reads (`details`, `scoreboard`, `player_stats`) allow 600 requests a minute per
+client address for visitors; organizers have no limit.
 
-The other public reads of a tournament (stages, players, teams, rankings and
-standings) are worked out on every request. A client that can't manage the
-tournament gets 60 of those a minute per address; its organizers have no limit.
+The other public reads of a tournament (tournament list, single tournament,
+stages, players, teams, rankings, and standings) are computed on each request.
+A client that can't manage the tournament gets 60 of those a minute per address;
+its organizers have no limit.
 
 Players' statistics, a match's scoreboard
 (`GET /api/tournaments/{id}/matches/{match_id}/scoreboard`) and the tournament's
-totals (`GET /api/tournaments/{id}/player_stats`), are shared like Details: one
-computation per worker for everyone asking, kept until a score, statistics or a
-round's publication changes, and for at most 30 seconds. They show the
-statistics of confirmed games in published rounds only, and no SteamIDs. Average
-damage is over every round of a map, also for a player who joined during it.
+totals (`GET /api/tournaments/{id}/player_stats`), are shared in Redis across all
+workers for up to 30 seconds and invalidated immediately when scores, statistics,
+round publication, or team/player names change. They show the statistics of
+confirmed games in published rounds only, and no SteamIDs. Average damage is over
+every round of a map, also for a player who joined during it.
+
+Unattended venue displays (`/present/schedule`, `/present/standings`, and
+`/present/bracket`) show a pinned header with the tournament logo, live clock,
+freshness indicator, scannable public QR code, and an optional auto-cycle mode
+(`?cycle=1`) that rotates across Schedule, Standings, and Bracket.

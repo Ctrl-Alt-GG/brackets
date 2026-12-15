@@ -28,7 +28,10 @@ from bracket.sql.tournaments import lock_tournament
 from bracket.utils.errors import forbidden, unauthorized
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import TournamentId
-from bracket.utils.rate_limit import enforce_visitor_read_limit
+from bracket.utils.rate_limit import (
+    enforce_cached_visitor_read_limit,
+    enforce_visitor_read_limit,
+)
 
 # API clients send the token as a bearer token instead.
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{config.api_prefix}/token", auto_error=False)
@@ -36,11 +39,14 @@ session_cookie = APIKeyCookie(name=SESSION_COOKIE, auto_error=False)
 
 
 async def get_credentials(
+    request: Request,
     bearer_token: str | None = Depends(oauth2_scheme),
     cookie_token: str | None = Depends(session_cookie),
 ) -> Credentials | None:
-    if bearer_token:
-        return Credentials(token=bearer_token, from_cookie=False)
+    # Never fall back to the ambient session cookie when an Authorization header is present,
+    # because `protect_session_from_csrf` exempts requests that carry Authorization.
+    if "authorization" in request.headers:
+        return Credentials(token=bearer_token, from_cookie=False) if bearer_token else None
     if cookie_token:
         return Credentials(token=cookie_token, from_cookie=True)
     return None
@@ -73,10 +79,11 @@ def _origin(url: str) -> str:
     return f"{parts.scheme}://{parts.netloc}".lower()
 
 
-def is_own_origin(origin: str, request: Request) -> bool:
+def is_own_origin(origin: str) -> bool:
+    """Validate `Origin` against configured origins only, never the unvalidated `Host` header."""
     origin = origin.lower()
     return (
-        origin in {_origin(config.base_url), _origin(str(request.base_url))}
+        origin == _origin(config.base_url)
         or origin in {allowed.lower().rstrip("/") for allowed in config.cors_origins}
         or bool(config.cors_origin_regex and re.fullmatch(config.cors_origin_regex, origin))
     )
@@ -93,7 +100,7 @@ async def reject_cross_site_request(request: Request) -> None:
     """
     fetch_site = request.headers.get("Sec-Fetch-Site")
     origin = request.headers.get("Origin")
-    if fetch_site == "cross-site" or (origin is not None and not is_own_origin(origin, request)):
+    if fetch_site == "cross-site" or (origin is not None and not is_own_origin(origin)):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=gettext("This request can't be made from another site"),
@@ -185,14 +192,20 @@ async def user_authenticated_or_public_dashboard(
 
 
 async def user_authenticated_for_cached_dashboard(
-    tournament_id: TournamentId, response: Response, credentials: CredentialsDependency
+    request: Request,
+    tournament_id: TournamentId,
+    response: Response,
+    credentials: CredentialsDependency,
 ) -> UserPublic | None:
     # Cached loads own their session and may outlive the initiating request. Release the
     # authorization connection first so waiting visitors cannot exhaust the shared pool.
     async with session_scope(read_only=True) as session:
-        return await authenticate_tournament_or_public(
+        user = await authenticate_tournament_or_public(
             session, tournament_id, response, credentials
         )
+    if user is None:
+        await enforce_cached_visitor_read_limit(request)
+    return user
 
 
 async def user_authenticated_or_rate_limited_visitor(
@@ -220,3 +233,13 @@ async def user_authenticated_or_visitor(
     pages that anyone may see must keep working for it meanwhile.
     """
     return await get_session_user(session, credentials, response)
+
+
+async def user_authenticated_or_rate_limited_list_visitor(
+    request: Request,
+    user: Annotated[UserPublic | None, Depends(user_authenticated_or_visitor)],
+) -> UserPublic | None:
+    """Rate-limit unauthenticated reads of aggregate public tournament listings."""
+    if user is None:
+        await enforce_visitor_read_limit(request)
+    return user

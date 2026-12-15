@@ -1,18 +1,17 @@
 """Setting up an empty database, which every worker checks for when it starts."""
 
-from heliclockter import datetime_utc
 from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
 from bracket import orm
 from bracket.config import Environment, config, environment
 from bracket.models.db.user import UserInsertable
-from bracket.models.enums import UserAccountType
 from bracket.sql.users import create_user, get_user
 from bracket.utils.alembic import alembic_stamp_head
 from bracket.utils.id_types import UserId
 from bracket.utils.logging import logger
 from bracket.utils.security import hash_password
+from bracket.utils.types import utc_now
 
 
 async def create_admin_user(session: AsyncSession) -> UserId:
@@ -24,9 +23,8 @@ async def create_admin_user(session: AsyncSession) -> UserId:
         UserInsertable(
             name="Admin",
             email=config.admin_email,
-            password_hash=hash_password(config.admin_password),
-            created=datetime_utc.now(),
-            account_type=UserAccountType.REGULAR,
+            password_hash=hash_password(config.admin_password.get_secret_value()),
+            created=utc_now(),
         ),
     )
     return user.id

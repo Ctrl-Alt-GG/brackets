@@ -1,63 +1,96 @@
 """
-Routes that refuse a request body above a size while it arrives.
+ASGI middleware that enforces request-body size ceilings before multipart or JSON parsing runs.
 
-Starlette parses a multipart body before the route runs, and keeps uploaded files in memory only up
-to a megabyte before it writes them to disk. A route of this class counts the body as it is
-received, and refuses it with 413 as soon as it is too large, so that an oversized upload is never
-stored or parsed. A `Content-Length` that announces too much is refused before reading anything.
+Starlette parses multipart bodies before route handlers execute and spools uploads above 1 MiB to
+`/tmp`. Enforcing the limit at the ASGI boundary guarantees every route, including team and
+tournament logo uploads, rejects oversized bodies with HTTP 413 as chunks arrive instead of
+exhausting container memory.
 """
 
-from collections.abc import Callable, Coroutine
-from typing import Any
-
-from fastapi import HTTPException
-from fastapi.routing import APIRoute
 from starlette import status
-from starlette.requests import Request
-from starlette.responses import Response
-from starlette.types import Message
+from starlette.datastructures import Headers
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from bracket.models.problems import Problem, ProblemCode, problem_exception
+from bracket.config import config
+from bracket.logic.matchzy.stats_file import MAX_FILE_BYTES
+from bracket.models.problems import Problem, ProblemCode
 from bracket.utils.i18n import gettext
 
+# MatchZy statistics CSV plus form fields and multipart framing.
+MAX_MATCHZY_REQUEST_BYTES = MAX_FILE_BYTES + 16 * 1024
+# Multipart framing overhead above `config.upload_max_bytes` for logo uploads.
+LOGO_MULTIPART_OVERHEAD_BYTES = 64 * 1024
+# Ceiling for standard JSON/form requests (plenty for bulk player/team imports).
+DEFAULT_MAX_REQUEST_BYTES = 1024 * 1024
 
-def too_large(max_bytes: int) -> HTTPException:
-    return problem_exception(
-        status.HTTP_413_CONTENT_TOO_LARGE,
-        Problem(
-            code=ProblemCode.FILE_TOO_LARGE,
-            message=gettext(
-                "The request is larger than the {size} KiB this accepts.", size=max_bytes // 1024
-            ),
+
+class _BodyTooLarge(Exception):
+    def __init__(self, max_bytes: int) -> None:
+        super().__init__(max_bytes)
+        self.max_bytes = max_bytes
+
+
+def max_request_bytes_for_path(path: str) -> int:
+    """The body-size ceiling for `path`, stripping any configured API prefix."""
+    stripped = path.removeprefix(config.api_prefix) if config.api_prefix else path
+    if stripped.endswith(("/matchzy/stats", "/matchzy/confirm")):
+        return MAX_MATCHZY_REQUEST_BYTES
+    if stripped.endswith("/logo"):
+        return config.upload_max_bytes + LOGO_MULTIPART_OVERHEAD_BYTES
+    return DEFAULT_MAX_REQUEST_BYTES
+
+
+def _too_large_response(max_bytes: int) -> JSONResponse:
+    problem = Problem(
+        code=ProblemCode.FILE_TOO_LARGE,
+        message=gettext(
+            "The request is larger than the {size} KiB this accepts.", size=max_bytes // 1024
         ),
+    )
+    return JSONResponse(
+        {"detail": problem.model_dump(mode="json")},
+        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
     )
 
 
-def bounded_body_route(max_bytes: int) -> type[APIRoute]:
-    """An `APIRoute` class whose requests can carry a body of at most `max_bytes`."""
+class RequestSizeLimitMiddleware:
+    """Rejects HTTP request bodies exceeding the path's byte ceiling while they stream in."""
 
-    class BoundedBodyRoute(APIRoute):
-        def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
-            handler = super().get_route_handler()
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
 
-            async def bounded_handler(request: Request) -> Response:
-                announced = request.headers.get("content-length")
-                if announced is not None and announced.isdigit() and int(announced) > max_bytes:
-                    raise too_large(max_bytes)
-                received = 0
-                receive = request.receive
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
-                async def counting_receive() -> Message:
-                    nonlocal received
-                    message = await receive()
-                    if message["type"] == "http.request":
-                        received += len(message.get("body", b""))
-                        if received > max_bytes:
-                            raise too_large(max_bytes)
-                    return message
+        max_bytes = max_request_bytes_for_path(scope["path"])
+        announced = Headers(scope=scope).get("content-length")
+        if announced is not None and announced.isdigit() and int(announced) > max_bytes:
+            await _too_large_response(max_bytes)(scope, receive, send)
+            return
 
-                return await handler(Request(request.scope, counting_receive))
+        received = 0
+        response_started = False
 
-            return bounded_handler
+        async def counting_receive() -> Message:
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > max_bytes:
+                    raise _BodyTooLarge(max_bytes)
+            return message
 
-    return BoundedBodyRoute
+        async def tracking_send(message: Message) -> None:
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, counting_receive, tracking_send)
+        except _BodyTooLarge as exc:
+            if not response_started:
+                await _too_large_response(exc.max_bytes)(scope, receive, send)

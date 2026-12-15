@@ -1,4 +1,3 @@
-from heliclockter import datetime_utc
 from pydantic import Field
 
 from bracket.models.db.match import MAX_MINUTES
@@ -6,12 +5,13 @@ from bracket.models.db.shared import BaseModelORM
 from bracket.models.enums import TournamentStatus
 from bracket.utils.id_types import TournamentId
 from bracket.utils.pydantic import DashboardEndpoint, Name
+from bracket.utils.types import UtcDatetime
 
 
 class TournamentInsertable(BaseModelORM):
     name: str
-    created: datetime_utc
-    start_time: datetime_utc
+    created: UtcDatetime
+    start_time: UtcDatetime
     duration_minutes: int = Field(..., ge=1)
     margin_minutes: int = Field(..., ge=0)
     dashboard_public: bool
@@ -26,7 +26,7 @@ class Tournament(TournamentInsertable):
     # over, also while its organizer hasn't archived it yet.
     matches_total: int = 0
     matches_played: int = 0
-    last_match_end: datetime_utc | None = None
+    last_match_end: UtcDatetime | None = None
     # A Swiss stage is active or still to come. Its rounds are drawn one at a time, so more
     # matches can follow even when every published one has a result.
     more_rounds_possible: bool = False
@@ -40,7 +40,7 @@ class TournamentWithAccess(Tournament):
 class TournamentBody(BaseModelORM):
     """A tournament's settings, when it is created and when they change."""
 
-    start_time: datetime_utc
+    start_time: UtcDatetime
     name: Name
     dashboard_public: bool
     dashboard_endpoint: DashboardEndpoint = None

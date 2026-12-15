@@ -1,18 +1,18 @@
 from typing import Literal
 
-from heliclockter import datetime_utc
 from pydantic import Field
 
 from bracket.models.db.match import MAX_MINUTES
 from bracket.models.db.shared import BaseModelORM
 from bracket.utils.id_types import StageId, TournamentId
 from bracket.utils.pydantic import Name
+from bracket.utils.types import UtcDatetime
 
 
 class StageInsertable(BaseModelORM):
     tournament_id: TournamentId
     name: str
-    created: datetime_utc
+    created: UtcDatetime
     is_active: bool
     custom_duration_minutes: int | None = Field(default=None, ge=1, le=MAX_MINUTES)
 

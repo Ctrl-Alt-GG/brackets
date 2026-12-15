@@ -2,7 +2,7 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
-# More than the teams a tournament can have (see `bracket.logic.subscriptions`), so one page holds
+# More than the teams a tournament can have (see `bracket.logic.limits`), so one page holds
 # all of them. A lineup can be longer than a page.
 MAX_PAGE_SIZE = 500
 

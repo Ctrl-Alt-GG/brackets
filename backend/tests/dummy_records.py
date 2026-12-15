@@ -1,7 +1,5 @@
+from datetime import UTC, datetime
 from decimal import Decimal
-from zoneinfo import ZoneInfo
-
-from heliclockter import datetime_utc
 
 from bracket.models.db.match import MatchInsertable
 from bracket.models.db.participation import TournamentTeam
@@ -13,7 +11,7 @@ from bracket.models.db.stage_item import StageItemInsertable
 from bracket.models.db.team import TeamInsertable
 from bracket.models.db.tournament import TournamentInsertable
 from bracket.models.db.user import UserInsertable
-from bracket.models.enums import StageType, UserAccountType
+from bracket.models.enums import StageType
 from bracket.utils.id_types import (
     RankingId,
     RoundId,
@@ -25,7 +23,7 @@ from bracket.utils.id_types import (
 )
 from bracket.utils.security import hash_password
 
-DUMMY_MOCK_TIME = datetime_utc(2022, 1, 11, 4, 32, 11, tzinfo=ZoneInfo("UTC"))
+DUMMY_MOCK_TIME = datetime(2022, 1, 11, 4, 32, 11, tzinfo=UTC)
 
 # We don't know any db IDs here, so we use a placeholder for foreign keys.
 DB_PLACEHOLDER_ID = -42
@@ -124,7 +122,6 @@ DUMMY_USER = UserInsertable(
     name="Admin",
     password_hash=hash_password("adminadmin"),
     created=DUMMY_MOCK_TIME,
-    account_type=UserAccountType.REGULAR,
 )
 
 DUMMY_TEAM1 = TeamInsertable(

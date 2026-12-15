@@ -8,6 +8,7 @@ from starlette import status
 
 from bracket import orm
 from bracket.logic.evidence import discard_match_evidence
+from bracket.logic.limits import Limit, check_limit
 from bracket.logic.planning.matches import schedule_all_matches
 from bracket.logic.ranking.calculation import (
     recalculate_ranking_for_stage_item,
@@ -22,7 +23,6 @@ from bracket.logic.scheduling.advancement import (
     get_updates_to_inputs_in_activated_stage,
 )
 from bracket.logic.scheduling.builder import determine_available_inputs
-from bracket.logic.subscriptions import Limit, check_requirement
 from bracket.logic.tournament_graph import TournamentGraph
 from bracket.models.db.stage import Stage, StageUpdateBody
 from bracket.models.db.stage_item_inputs import (
@@ -39,7 +39,7 @@ from bracket.sql.matchzy import get_match_evidence
 from bracket.sql.participation import get_tournament_teams
 from bracket.sql.rankings import get_all_rankings_in_tournament
 from bracket.sql.results import advance_results_revision
-from bracket.sql.stage_item_inputs import sql_set_team_id_for_stage_item_input
+from bracket.sql.stage_item_inputs import sql_set_team_ids_for_stage_item_inputs
 from bracket.sql.stages import (
     get_full_tournament_details,
     sql_activate_next_stage,
@@ -89,9 +89,8 @@ async def get_advancement_preview(
 async def create_stage(
     session: AsyncSession, tournament_id: TournamentId, user: UserPublic
 ) -> None:
-    check_requirement(
-        Limit.STAGES, await count_tournament_records(session, orm.Stage, tournament_id), user
-    )
+    del user
+    check_limit(Limit.STAGES, await count_tournament_records(session, orm.Stage, tournament_id))
     await sql_create_stage(session, tournament_id)
 
 
@@ -132,10 +131,11 @@ async def advance_teams_into_stage(
     with check_unique_constraint_violation(
         {UniqueIndex.stage_item_inputs_stage_item_id_team_id_key}
     ):
-        for update in updates:
-            await sql_set_team_id_for_stage_item_input(
-                session, tournament_id, update.stage_item_input.id, update.team.id
-            )
+        await sql_set_team_ids_for_stage_item_inputs(
+            session,
+            tournament_id,
+            {update.stage_item_input.id: update.team.id for update in updates},
+        )
 
     graph.replace_slots(
         {
@@ -173,8 +173,9 @@ async def release_teams_from_stage(
             for slot in stage_item.inputs
             if isinstance(slot, StageItemInputFinal) and slot.winner_from_stage_item_id is not None
         }
-        for slot_id in released:
-            await sql_set_team_id_for_stage_item_input(session, tournament_id, slot_id, None)
+        await sql_set_team_ids_for_stage_item_inputs(
+            session, tournament_id, dict.fromkeys(released, None)
+        )
         graph.replace_slots(released)
 
         # Without results there are no winners, so the later rounds of a bracket empty out, and

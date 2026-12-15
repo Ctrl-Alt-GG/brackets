@@ -9,6 +9,7 @@ from bracket import orm
 from bracket.models.db.tournament import Tournament, TournamentBody
 from bracket.models.enums import StageType, TournamentStatus
 from bracket.sql.matches import has_result
+from bracket.utils.cache import mark_tournament_dirty
 from bracket.utils.id_types import TournamentId, UserId
 
 TournamentFilter = Literal["ALL", "OPEN", "ARCHIVED"]
@@ -86,11 +87,14 @@ async def lock_tournament(session: AsyncSession, tournament_id: TournamentId) ->
     Serialize the commands of a tournament. Whether a slot is unused and assigning its replacement
     can't interleave with a score being recorded, for example. `False` when it doesn't exist.
     """
-    return (
+    locked = (
         await session.scalar(
             select(orm.Tournament.id).where(orm.Tournament.id == tournament_id).with_for_update()
         )
     ) is not None
+    if locked:
+        mark_tournament_dirty(session, tournament_id)
+    return locked
 
 
 async def count_tournament_records(
@@ -205,11 +209,16 @@ async def sql_update_tournament(
 
 async def sql_update_tournament_logo(
     session: AsyncSession, tournament_id: TournamentId, logo_path: str | None
-) -> None:
-    entity = await session.get(orm.Tournament, tournament_id)
-    if entity is not None:
-        entity.logo_path = logo_path
-        await session.flush()
+) -> str | None:
+    entity = await session.get(
+        orm.Tournament, tournament_id, with_for_update=True, populate_existing=True
+    )
+    if entity is None:
+        return None
+    previous = entity.logo_path
+    entity.logo_path = logo_path
+    await session.flush()
+    return previous
 
 
 async def sql_move_tournament_start(

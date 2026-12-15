@@ -5,7 +5,6 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
-from heliclockter import datetime_utc
 from pydantic import ValidationError
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
@@ -14,10 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from bracket import orm
 from bracket.database import engine
 from bracket.models.db.ranking import RankingBody, RankingCreateBody
-from bracket.models.enums import StageType, TournamentRole, UserAccountType
+from bracket.models.enums import StageType, TournamentRole
 from bracket.sql.rankings import sql_create_ranking, sql_update_ranking
 from bracket.sql.tournaments import sql_delete_tournament
 from bracket.utils.id_types import RankingId, TournamentId
+from bracket.utils.types import utc_now
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
@@ -56,7 +56,7 @@ async def integrity_data() -> AsyncIterator[IntegrityData]:
         tournaments = [
             orm.Tournament(
                 name=f"Tournament {index}",
-                start_time=datetime_utc.now(),
+                start_time=utc_now(),
                 dashboard_public=False,
             )
             for index in range(2)
@@ -270,6 +270,15 @@ async def test_a_team_that_takes_part_is_not_deleted(integrity_data: IntegrityDa
             await d.session.execute(delete(orm.Team).where(orm.Team.id == d.teams[0].id))
 
 
+async def test_a_player_in_a_tournament_lineup_is_not_deleted(
+    integrity_data: IntegrityData,
+) -> None:
+    d = integrity_data
+    with pytest.raises(IntegrityError, match="tournament_players_player_id_fkey"):
+        async with d.session.begin_nested():
+            await d.session.execute(delete(orm.Player).where(orm.Player.id == d.players[0].id))
+
+
 async def test_only_one_owner_per_tournament(integrity_data: IntegrityData) -> None:
     d = integrity_data
     users = [
@@ -277,7 +286,6 @@ async def test_only_one_owner_per_tournament(integrity_data: IntegrityData) -> N
             email=f"owner{index}@example.org",
             name="Owner",
             password_hash="hash",
-            account_type=UserAccountType.REGULAR,
         )
         for index in range(2)
     ]

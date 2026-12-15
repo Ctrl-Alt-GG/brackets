@@ -49,17 +49,45 @@ def test_compressed_logos_are_bounded_before_bitmap_decoding(width: int, height:
 
 
 def test_normalized_logo_is_resized_and_drops_metadata() -> None:
-    image = Image.new("RGB", (1000, 500))
+    from PIL import PngImagePlugin
+
+    image = Image.new("RGBA", (1000, 500), (255, 0, 0, 128))
     exif = Image.Exif()
     exif[0x010E] = "private camera metadata"
+    exif[0x0112] = 6  # Rotate 90 CW so exif_transpose runs and copies remaining EXIF tags
+    exif[0x8825] = {1: "N", 2: (47.0, 29.0, 0.0), 3: "E", 4: (19.0, 2.0, 0.0)}
+    pnginfo = PngImagePlugin.PngInfo()
+    pnginfo.add_text("Author", "Secret photographer")
     source = BytesIO()
-    image.save(source, format="PNG", exif=exif)
+    image.save(
+        source,
+        format="PNG",
+        exif=exif,
+        icc_profile=b"fake-icc-profile-payload",
+        pnginfo=pnginfo,
+    )
 
     normalized = normalize_image(source.getvalue())
     assert normalized is not None
-    with Image.open(BytesIO(normalized[1])) as stored:
-        assert stored.size == (512, 256)
+    image_format, data = normalized
+    assert image_format == "PNG"
+    assert b"eXIf" not in data
+    assert b"iCCP" not in data
+    assert b"Secret photographer" not in data
+    with Image.open(BytesIO(data)) as stored:
+        # Orientation 6 swaps width and height (500x1000 -> scaled to 256x512).
+        assert stored.size == (256, 512)
         assert not stored.getexif()
+        assert "icc_profile" not in stored.info
+        assert "Author" not in stored.info
+
+
+def test_non_png_or_jpeg_images_are_rejected() -> None:
+    image = Image.new("RGB", (64, 64), (0, 128, 255))
+    for fmt in ("GIF", "BMP"):
+        buf = BytesIO()
+        image.save(buf, format=fmt)
+        assert normalize_image(buf.getvalue()) is None
 
 
 @pytest.mark.asyncio

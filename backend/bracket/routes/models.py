@@ -1,6 +1,6 @@
 from typing import Any
 
-from bracket.models.db.match import Match
+from bracket.models.db.match import Match, MatchResultChangeRecord
 from bracket.models.db.matchzy import (
     MatchScoreboard,
     MatchZyCommand,
@@ -120,6 +120,10 @@ class SingleMatchResponse(DataResponse[Match]):
 
 
 class MatchSeriesResponse(DataResponse[MatchSeries]):
+    pass
+
+
+class MatchResultChangesResponse(DataResponse[list[MatchResultChangeRecord]]):
     pass
 
 

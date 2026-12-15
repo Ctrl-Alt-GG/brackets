@@ -1,6 +1,5 @@
 from collections.abc import Sequence
 
-from heliclockter import datetime_utc
 from sqlalchemy import ColumnElement, and_, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, joinedload
@@ -20,6 +19,7 @@ from bracket.utils.id_types import (
     TeamId,
     TournamentId,
 )
+from bracket.utils.types import ensure_utc
 
 
 def has_result() -> ColumnElement[bool]:
@@ -170,7 +170,7 @@ async def get_matches_elsewhere(
             match_id=MatchId(match_id),
             tournament_id=TournamentId(other_tournament_id),
             tournament_name=tournament_name,
-            start_time=datetime_utc.from_datetime(start_time),
+            start_time=ensure_utc(start_time),
             minutes=minutes,
             team_id=TeamId(team_id),
             team_takes_part=team_takes_part,
@@ -268,6 +268,26 @@ async def sql_set_input_ids_for_match(
         update(orm.Match)
         .where(orm.Match.round_id == round_id, orm.Match.id == match_id)
         .values(stage_item_input1_id=input_ids[0], stage_item_input2_id=input_ids[1])
+    )
+
+
+async def sql_set_input_ids_for_matches(
+    session: AsyncSession,
+    updates: Sequence[tuple[MatchId, StageItemInputId | None, StageItemInputId | None]],
+) -> None:
+    """Update competitors for multiple matches in one round trip."""
+    if not updates:
+        return
+    await session.execute(
+        update(orm.Match).execution_options(synchronize_session=False),
+        [
+            {
+                "id": match_id,
+                "stage_item_input1_id": input1_id,
+                "stage_item_input2_id": input2_id,
+            }
+            for match_id, input1_id, input2_id in updates
+        ],
     )
 
 

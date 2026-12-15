@@ -490,8 +490,8 @@ msgstr "A gyakori kereszt- és vezetékneveket könnyű kitalálni."
 msgid "Avoid repeated words and characters."
 msgstr "Kerüld az ismétlődő szavakat és karaktereket."
 
-msgid "Sequences like \"abc\" or \"6543\" are easy to guess."
-msgstr "Az olyan sorozatokat, mint az „abc” vagy a „6543”, könnyű kitalálni."
+msgid "Sequences like abc or 6543 are easy to guess."
+msgstr "Az olyan sorozatokat, mint az \"abc\" vagy a \"6543\", könnyű kitalálni."
 
 msgid "Avoid sequences."
 msgstr "Kerüld a sorozatokat."
@@ -828,11 +828,11 @@ msgstr ""
 "játékonkénti pontozásra."
 
 msgid ""
-"This stage item's matches have been played or prepared, so they keep how they are scored. Score a "
-"new stage the other way."
+"Scoring mode cannot be changed after matches have been played or prepared. Create a new stage "
+"item to use the other scoring mode."
 msgstr ""
-"Ennek a szakaszelemnek a meccsei már zajlottak vagy elő vannak készítve, ezért marad a pontozásuk "
-"módja. Egy új szakaszt pontozz a másik módon."
+"A pontozás módja nem módosítható, miután már lejátszottak vagy előkészítettek meccseket. A másik "
+"pontozási módhoz hozz létre egy új szakaszelemet."
 
 msgid "Wingman is played with at most two players per team"
 msgstr "A Wingman csapatonként legfeljebb két játékossal megy"
@@ -863,3 +863,40 @@ msgid "{team} has {count} player with a SteamID, and needs {needed}."
 msgid_plural "{team} has {count} players with a SteamID, and needs {needed}."
 msgstr[0] "{team}: {count} játékosnak van SteamID-ja, de {needed} kell."
 msgstr[1] "{team}: {count} játékosnak van SteamID-ja, de {needed} kell."
+
+msgid "Both matches must belong to this round"
+msgstr "Mindkét meccsnek ehhez a fordulóhoz kell tartoznia"
+
+msgid "Clear these matches' results, games and server configs before swapping their teams"
+msgstr ""
+"Előbb töröld ezeknek a meccseknek az eredményeit, játékait és szerverkonfigjait, mielőtt "
+"felcseréled a csapataikat"
+
+msgid "Teams can only be swapped in a draft Swiss round"
+msgstr "Csapatokat csak svájci rendszerű piszkozat fordulóban lehet felcserélni"
+
+msgid "This player is in a tournament lineup and cannot be deleted."
+msgstr "Ez a játékos szerepel egy verseny felállásában, ezért nem törölhető."
+
+msgid "You can only delete a player on teams in open tournaments that you organize."
+msgstr ""
+"Csak akkor törölhetsz olyan játékost, aki nyitott verseny csapataiban szerepel, ha minden "
+"érintett nyitott versenyt te is szervezel."
+
+msgid "You can only edit a player in open tournaments that you organize."
+msgstr ""
+"Csak akkor szerkeszthetsz nyitott versenyben szereplő játékost, ha minden érintett nyitott "
+"versenyt te is szervezel."
+
+msgid "You can only edit a team in open tournaments that you organize."
+msgstr ""
+"Csak akkor szerkeszthetsz nyitott versenyben szereplő csapatot, ha minden érintett nyitott "
+"versenyt te is szervezel."
+
+msgid ""
+"You cannot change the SteamID of a player who only belongs to other organizers' tournaments."
+msgstr ""
+"Nem módosíthatod olyan játékos SteamID-ját, aki csak más szervezők versenyeiben szerepel."
+
+msgid "{player} plays in {tournaments} and cannot be deleted."
+msgstr "{player} szerepel ezekben a versenyekben ({tournaments}), ezért nem törölhető."

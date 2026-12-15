@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-
-import type * as OpenApi from '../openapi';
 import { getI18n } from 'react-i18next';
 
-import { roundLabel, toBracketViewerData } from './bracket-adapter';
+import type * as OpenApi from '../openapi';
+import { roundLabel, shortRoundLabel, toBracketViewModel } from './bracket-adapter';
 
 const { t } = getI18n();
 
@@ -11,11 +10,14 @@ type Match = OpenApi.MatchWithDetailsDefinitive;
 
 function match(id: number, overrides: Partial<Match> = {}) {
   return {
+    games: [],
     id,
     played: false,
+    stage_item_input1: null,
     stage_item_input1_id: null,
     stage_item_input1_score: 0,
     stage_item_input1_winner_from_match_id: null,
+    stage_item_input2: null,
     stage_item_input2_id: null,
     stage_item_input2_score: 0,
     stage_item_input2_winner_from_match_id: null,
@@ -35,25 +37,25 @@ function stageItem(
       team_id: id + 100,
     })),
     name: 'Playoffs',
-    rounds: rounds.map((matches, index) => ({ id: index + 1, matches })),
+    rounds: rounds.map((matches, index) => ({ id: index + 1, is_draft: false, matches })),
     team_count: 4,
     type,
   } as unknown as OpenApi.StageItemWithRounds;
 }
 
-describe('toBracketViewerData', () => {
+describe('toBracketViewModel', () => {
   it('draws nothing before the matches exist', () => {
-    expect(toBracketViewerData(stageItem([]), new Map(), 7, t)).toBeNull();
+    expect(toBracketViewModel(stageItem([]), new Map(), t)).toBeNull();
   });
 
   it('keeps real teams whose names equal the placeholder label', () => {
     const item = stageItem([[match(1, { stage_item_input1_id: 1, stage_item_input2_id: 2 })]]);
     const first = item.inputs[0];
     if ('team' in first) first.team.name = 'TBD';
-    const data = toBracketViewerData(item, new Map(), 7, t);
+    const data = toBracketViewModel(item, new Map(), t);
 
-    expect(data?.participants.find((participant) => participant.id === 1)?.name).toBe('TBD');
-    expect(data?.matches[0].opponent1?.id).toBe(1);
+    expect(data?.rounds[0].matches[0].opponent1.name).toBe('TBD');
+    expect(data?.rounds[0].matches[0].opponent1.teamId).toBe(101);
   });
 
   it('lists the teams, and leaves an undecided competitor open', () => {
@@ -73,25 +75,31 @@ describe('toBracketViewerData', () => {
       match(2, { stage_item_input1_id: 3, stage_item_input2_id: 4 }),
     ];
 
-    const data = toBracketViewerData(stageItem([semiFinals, [final]]), new Map(), 7, t);
+    const data = toBracketViewModel(stageItem([semiFinals, [final]]), new Map(), t);
 
-    expect(data?.participants.map((participant) => participant.name)).toEqual([
-      'Team 1',
-      'Team 2',
-      'Team 3',
-      'Team 4',
-    ]);
-    expect(data?.matches.map(({ id, round_id, status }) => [id, round_id, status])).toEqual([
-      // Completed, ready to play, and waiting for the other semi-final.
-      [1, 1, 4],
-      [2, 1, 2],
-      [3, 2, 1],
-    ]);
-    expect(data?.matches[0].opponent1).toEqual({ id: 1, result: 'win', score: 2 });
-    expect(data?.matches[0].opponent2).toEqual({ id: 2, result: 'loss', score: 1 });
+    expect(data?.rounds.map((round) => round.label)).toEqual(['Semi-finals', 'Final']);
+    expect(data?.rounds[0].matches[0].status).toBe('finished');
+    expect(data?.rounds[0].matches[0].opponent1).toMatchObject({
+      name: 'Team 1',
+      result: 'win',
+      score: 2,
+      teamId: 101,
+    });
+    expect(data?.rounds[0].matches[0].opponent2).toMatchObject({
+      name: 'Team 2',
+      result: 'loss',
+      score: 1,
+      teamId: 102,
+    });
     // No score is shown for a match without a result: 0-0 would read as one.
-    expect(data?.matches[1].opponent1).toEqual({ id: 3 });
-    expect(data?.matches[2].opponent2).toEqual({ id: null });
+    expect(data?.rounds[0].matches[1].status).toBe('ready');
+    expect(data?.rounds[0].matches[1].opponent1.score).toBeNull();
+    expect(data?.rounds[1].matches[0].status).toBe('waiting');
+    expect(data?.rounds[1].matches[0].opponent2).toMatchObject({
+      inputId: null,
+      name: 'TBD',
+      teamId: null,
+    });
   });
 
   it('orders every round by where its competitors come from, so the connectors line up', () => {
@@ -108,36 +116,31 @@ describe('toBracketViewerData', () => {
       }),
     ];
 
-    const data = toBracketViewerData(stageItem([quarterFinals, semiFinals]), new Map(), 7, t);
+    const data = toBracketViewModel(stageItem([quarterFinals, semiFinals]), new Map(), t);
 
-    expect(data?.matches.filter((entry) => entry.round_id === 2).map((entry) => entry.id)).toEqual([
-      22, 21,
-    ]);
+    expect(data?.rounds[1].matches.map((entry) => entry.id)).toEqual([22, 21]);
   });
 
-  it('draws a Swiss stage item as a group, which has no connectors', () => {
-    const data = toBracketViewerData(stageItem([[match(1)]], 'SWISS'), new Map(), 7, t);
+  it('marks a Swiss stage item as swiss so columns render without tree connectors', () => {
+    const data = toBracketViewModel(stageItem([[match(1)]], 'SWISS'), new Map(), t);
 
-    expect(data?.stages[0].type).toBe('round_robin');
+    expect(data?.kind).toBe('swiss');
   });
 });
 
-function knockout(roundNumber: number, roundCount: number) {
-  return roundLabel({ groupType: 'single-bracket', roundCount, roundNumber }, t);
-}
-
 describe('roundLabel', () => {
   it('names knockout rounds by how far they are from the final', () => {
-    expect(knockout(4, 4)).toBe('Final');
-    expect(knockout(3, 4)).toBe('Semi-finals');
-    expect(knockout(2, 4)).toBe('Quarter-finals');
-    expect(knockout(1, 4)).toBe('Round of 16');
-    expect(knockout(1, 5)).toBe('Round of 32');
+    expect(roundLabel('single_elimination', 4, 4, t)).toBe('Final');
+    expect(roundLabel('single_elimination', 3, 4, t)).toBe('Semi-finals');
+    expect(roundLabel('single_elimination', 2, 4, t)).toBe('Quarter-finals');
+    expect(roundLabel('single_elimination', 1, 4, t)).toBe('Round of 16');
+    expect(roundLabel('single_elimination', 1, 5, t)).toBe('Round of 32');
+    expect(shortRoundLabel('single_elimination', 2, 4, t)).toBe('QF');
+    expect(shortRoundLabel('single_elimination', 3, 4, t)).toBe('SF');
   });
 
   it('numbers the rounds of a Swiss stage item', () => {
-    expect(roundLabel({ groupType: 'round-robin', roundCount: 5, roundNumber: 3 }, t)).toBe(
-      'Round 3',
-    );
+    expect(roundLabel('swiss', 3, 5, t)).toBe('Round 3');
+    expect(shortRoundLabel('swiss', 3, 5, t)).toBe('R3');
   });
 });

@@ -17,7 +17,7 @@ import {
   isBracket,
   isScored,
 } from '../matches';
-import { loginPath, publicTournamentPath } from '../urls';
+import { loginPath, publicTournamentPath, tournamentLogoUrl } from '../urls';
 import { EmptyState, ErrorState, LoadingState, PageShell } from '../ui';
 import { BigScreenHeader } from '../components/big-screen';
 import { detailsTabs, TournamentHeader, workspaceTabs } from '../sections/tournament-header';
@@ -58,11 +58,15 @@ const StatsSection = lazy(() =>
 /** The page itself, once the tournament has loaded. */
 function TournamentView({
   bundle: result,
+  dataUpdatedAt,
+  isStale,
   section,
   teamId,
   tournamentKey,
 }: {
   bundle: TournamentBundle;
+  dataUpdatedAt: number;
+  isStale: boolean;
   section: TournamentSection;
   teamId: number | null;
   tournamentKey: string;
@@ -163,7 +167,7 @@ function TournamentView({
     case 'dashboard-bracket':
       content = hasBrackets ? (
         <BracketSection
-          bigScreenPath={`${publicPath}/present/standings`}
+          bigScreenPath={`${publicPath}/present/bracket`}
           stages={bundle.stages}
           stageItemsById={stageItemsById}
           tournamentId={tournament.id}
@@ -205,12 +209,25 @@ function TournamentView({
               teamMap={teamMap}
             />
           ) : null}
-          <BracketSection
-            stages={bundle.stages}
-            stageItemsById={stageItemsById}
-            tournamentId={tournament.id}
-          />
+          {!hasGroups && hasBrackets ? (
+            <BracketSection
+              stages={bundle.stages}
+              stageItemsById={stageItemsById}
+              tournamentId={tournament.id}
+            />
+          ) : null}
         </>
+      );
+      break;
+    case 'dashboard-present-bracket':
+      content = hasBrackets ? (
+        <BracketSection
+          stages={bundle.stages}
+          stageItemsById={stageItemsById}
+          tournamentId={tournament.id}
+        />
+      ) : (
+        <Navigate replace to={`${publicPath}/present/standings`} />
       );
       break;
     case 'players':
@@ -230,15 +247,30 @@ function TournamentView({
       break;
   }
 
+  const publicUrl =
+    tournament.dashboard_public && typeof window !== 'undefined'
+      ? new URL(publicTournamentPath(tournament), window.location.origin).href
+      : undefined;
+  const bigScreenCyclePaths = [
+    `${publicPath}/present/schedule`,
+    ...(hasGroups ? [`${publicPath}/present/standings`] : []),
+    ...(hasBrackets ? [`${publicPath}/present/bracket`] : []),
+  ];
+
   return (
     <TournamentContext.Provider value={context}>
       <title>
         {[pageTitle, tournament.name, 'Ctrl-Alt-GG Bracket'].filter(Boolean).join(' · ')}
       </title>
       {isBigScreen ? (
-        <section className="space-y-6">
+        <section className="space-y-5">
           <BigScreenHeader
+            cyclePaths={bigScreenCyclePaths}
+            dataUpdatedAt={dataUpdatedAt}
             fallbackExitPath={`${publicPath}${otherSuffix}`}
+            logoUrl={tournamentLogoUrl(tournament)}
+            publicUrl={publicUrl}
+            stale={isStale}
             title={tournament.name}
           />
           {content}
@@ -393,6 +425,8 @@ export function TournamentPage({ section }: { section: TournamentSection }) {
       <TournamentView
         key={tournament.id}
         bundle={workspace.data}
+        dataUpdatedAt={workspace.dataUpdatedAt}
+        isStale={workspace.isRefetchError || workspace.fetchStatus === 'paused'}
         section={section}
         teamId={params.teamId ? Number(params.teamId) : null}
         tournamentKey={tournamentKey}

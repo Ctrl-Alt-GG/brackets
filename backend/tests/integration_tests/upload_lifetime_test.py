@@ -6,9 +6,9 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 
-import aiofiles
 import pytest
 import pytest_asyncio
+from anyio import Path as AsyncPath
 from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSessionTransaction
 from sqlalchemy.orm import SessionTransaction
@@ -164,15 +164,13 @@ async def test_a_write_that_fails_halfway_leaves_no_file(
     team: Team, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     before = team_logos()
-    original_open = aiofiles.open
 
-    def open_then_fail(path: Any, mode: str = "r", *args: Any, **kwargs: Any) -> Any:
-        Path(path).write_bytes(LOGO[:10])
+    async def write_then_fail(self: AsyncPath, data: bytes) -> int:
+        Path(self).write_bytes(data[:10])
         raise OSError("the disk is full")
 
-    monkeypatch.setattr(aiofiles, "open", open_then_fail)
+    monkeypatch.setattr(AsyncPath, "write_bytes", write_then_fail)
     with pytest.raises(OSError, match="the disk is full"):
         await replace_logo(team)
 
-    monkeypatch.setattr(aiofiles, "open", original_open)
     assert team_logos() == before

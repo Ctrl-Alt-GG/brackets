@@ -129,7 +129,7 @@ test('leaving a tournament before it has loaded cancels its request', async ({ p
   });
 
   await page.goto('/tournaments/7/dashboard');
-  await expect(page.getByText('Loading tournament…')).toBeVisible();
+  await expect(page.getByText('Loading tournament...')).toBeVisible();
   await page.getByRole('link', { name: 'Ctrl-Alt-GG Bracket' }).click();
 
   await expect.poll(() => cancelled).toEqual(['net::ERR_ABORTED']);

@@ -9,6 +9,7 @@ from bracket.logic.matches import create_swiss_match, delete_swiss_match
 from bracket.logic.planning.matches import delay_upcoming_matches, schedule_all_matches
 from bracket.models.db.match import (
     MAX_BEST_OF,
+    CorrectionReason,
     Match,
     MatchBody,
     MatchCreateBodyFrontend,
@@ -21,11 +22,13 @@ from bracket.models.db.user import UserPublic
 from bracket.routes.access import user_authenticated_for_tournament
 from bracket.routes.models import (
     RESULT_CONFLICTS,
+    MatchResultChangesResponse,
     MatchSeriesResponse,
     SingleMatchResponse,
     SuccessResponse,
 )
 from bracket.routes.resources import disallow_archived_tournament, match_dependency
+from bracket.sql.results import get_match_result_changes
 from bracket.utils.id_types import TournamentId
 
 router = APIRouter(prefix=config.api_prefix)
@@ -165,6 +168,7 @@ async def retract_match_game(
     tournament: OpenTournament,
     match: LoadedMatch,
     acknowledged_impact: Annotated[str | None, Query()] = None,
+    reason: Annotated[CorrectionReason | None, Query()] = None,
 ) -> MatchSeriesResponse:
     """Take back the last confirmed game, with the series result it decided."""
     return MatchSeriesResponse(
@@ -175,5 +179,22 @@ async def retract_match_game(
             game_number,
             expected_revision=expected_revision,
             acknowledged_impact=acknowledged_impact,
+            reason=reason,
         )
+    )
+
+
+@router.get(
+    "/tournaments/{tournament_id}/matches/{match_id}/changes",
+    response_model=MatchResultChangesResponse,
+)
+async def get_match_changes(
+    session: DbSession,
+    tournament_id: TournamentId,
+    _: TournamentOrganizer,
+    match: LoadedMatch,
+) -> MatchResultChangesResponse:
+    """The correction history recorded for this match, newest entry first."""
+    return MatchResultChangesResponse(
+        data=await get_match_result_changes(session, tournament_id, match.id)
     )

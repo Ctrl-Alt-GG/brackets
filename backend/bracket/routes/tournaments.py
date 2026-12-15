@@ -1,7 +1,6 @@
 from typing import Annotated
 
-from async_lru import alru_cache
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, UploadFile
 from starlette import status
 from starlette.responses import FileResponse, Response
 
@@ -24,7 +23,8 @@ from bracket.routes.access import (
     user_authenticated_for_cached_dashboard,
     user_authenticated_for_tournament,
     user_authenticated_or_public_dashboard,
-    user_authenticated_or_visitor,
+    user_authenticated_or_rate_limited_list_visitor,
+    user_authenticated_or_rate_limited_visitor,
     user_owns_tournament,
 )
 from bracket.routes.models import (
@@ -45,8 +45,10 @@ from bracket.sql.tournaments import (
     sql_get_visible_tournaments,
     sql_update_tournament_logo,
 )
+from bracket.utils.cache import cache
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import TournamentId
+from bracket.utils.rate_limit import enforce_cached_visitor_read_limit
 from bracket.utils.uploads import (
     UploadFolder,
     get_logo_response,
@@ -59,20 +61,22 @@ router = APIRouter(prefix=config.api_prefix)
 TournamentOrganizer = Annotated[UserPublic, Depends(user_authenticated_for_tournament)]
 TournamentOwner = Annotated[UserPublic, Depends(user_owns_tournament)]
 OrganizerOrVisitor = Annotated[UserPublic | None, Depends(user_authenticated_or_public_dashboard)]
+RateLimitedOrganizerOrVisitor = Annotated[
+    UserPublic | None, Depends(user_authenticated_or_rate_limited_visitor)
+]
 
-# How long the Details pages of a tournament are served from memory. Every visitor's page asks
-# again twice a minute, so at an event hundreds of them ask for the same thing.
+# How long the Details pages of a tournament are served from the shared cache. Mutations
+# invalidate the entry immediately after commit.
 DETAILS_CACHE_SECONDS = 5
 
 
-@alru_cache(maxsize=64, ttl=DETAILS_CACHE_SECONDS)
+@cache(ttl=DETAILS_CACHE_SECONDS, key="bracket:cache:tournament:details:{tournament_id}", lock=True)
 async def get_tournament_details_json(tournament_id: TournamentId) -> bytes:
     """
     The answer of the details endpoint, ready to send.
 
-    Requests that arrive while it is being worked out wait for that one result, and it is kept
-    for a few seconds, so the database does the work once however many visitors are watching.
-    It has its own session: the result outlives the request that happened to ask first.
+    Shared across workers via Redis in production. Requests that arrive during a cache miss wait
+    for one load so the database does the work once however many visitors are watching.
     """
     async with session_scope(read_only=True) as session:
         details = await get_tournament_details(session, tournament_id)
@@ -88,14 +92,18 @@ def missing_link(endpoint: str) -> HTTPException:
 
 @router.get("/tournaments/by-link/{endpoint}/details", response_model=TournamentDetailsResponse)
 async def get_tournament_details_by_link(
-    endpoint: str, response: Response, credentials: CredentialsDependency
+    request: Request, endpoint: str, response: Response, credentials: CredentialsDependency
 ) -> Response:
     """Resolve the public link each time, even while the tournament's details are cached."""
     async with session_scope(read_only=True) as session:
         tournament_id = await public_tournament_id(session, endpoint)
         if tournament_id is None:
             raise missing_link(endpoint)
-        await authenticate_tournament_or_public(session, tournament_id, response, credentials)
+        user = await authenticate_tournament_or_public(
+            session, tournament_id, response, credentials
+        )
+    if user is None:
+        await enforce_cached_visitor_read_limit(request)
     return Response(
         content=await get_tournament_details_json(tournament_id), media_type="application/json"
     )
@@ -139,7 +147,7 @@ async def get_tournament_access(user: OrganizerOrVisitor) -> TournamentAccessRes
 
 @router.get("/tournaments/{tournament_id}", response_model=TournamentResponse)
 async def get_tournament(
-    session: DbSession, tournament_id: TournamentId, _: OrganizerOrVisitor
+    session: DbSession, tournament_id: TournamentId, _: RateLimitedOrganizerOrVisitor
 ) -> TournamentResponse:
     return TournamentResponse(data=await sql_get_tournament(session, tournament_id))
 
@@ -147,7 +155,7 @@ async def get_tournament(
 @router.get("/tournaments", response_model=TournamentsResponse)
 async def get_tournaments(
     session: DbSession,
-    user: Annotated[UserPublic | None, Depends(user_authenticated_or_visitor)],
+    user: Annotated[UserPublic | None, Depends(user_authenticated_or_rate_limited_list_visitor)],
     filter_: TournamentFilter = "OPEN",
     endpoint_name: str | None = None,
 ) -> TournamentsResponse:
@@ -235,7 +243,7 @@ async def upload_logo(
     tournament_id: TournamentId,
     background_tasks: BackgroundTasks,
     _: TournamentOrganizer,
-    tournament: Annotated[Tournament, Depends(disallow_archived_tournament)],
+    __: Annotated[Tournament, Depends(disallow_archived_tournament)],
     file: UploadFile | None = None,
 ) -> TournamentResponse:
     upload = (
@@ -243,12 +251,12 @@ async def upload_logo(
         if file
         else None
     )
-    await sql_update_tournament_logo(session, tournament_id, upload.filename if upload else None)
+    previous_logo = await sql_update_tournament_logo(
+        session, tournament_id, upload.filename if upload else None
+    )
     # Background tasks run after the response, so the new logo is committed by then. When the
     # transaction fails, there is no response and the previous logo stays.
-    background_tasks.add_task(
-        remove_existing_upload, UploadFolder.TOURNAMENT_LOGOS, tournament.logo_path
-    )
+    background_tasks.add_task(remove_existing_upload, UploadFolder.TOURNAMENT_LOGOS, previous_logo)
     return TournamentResponse(data=await sql_get_tournament(session, tournament_id))
 
 

@@ -1,9 +1,9 @@
 from http import HTTPMethod
+from io import BytesIO
 
-import aiofiles
-import aiofiles.os
 import aiohttp
 import pytest
+from anyio import Path as AsyncPath
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,10 +17,11 @@ from bracket.sql.tournaments import (
     with_progress,
 )
 from bracket.utils.types import assert_some
-from bracket.utils.uploads import UploadFolder, build_upload_path
+from bracket.utils.uploads import LOGO_CACHE_CONTROL, UploadFolder, build_upload_path
 from tests.dummy_records import DUMMY_MOCK_TIME, DUMMY_TOURNAMENT
 from tests.integration_tests.api.shared import (
     SUCCESS_RESPONSE,
+    get_root_uvicorn_url,
     send_auth_request,
     send_request,
     send_tournament_request,
@@ -291,7 +292,24 @@ async def test_tournament_upload_and_remove_logo(
 
     assert response.get("data", {}).get("logo_path"), f"Response: {response}"
     logo_path = build_upload_path(UploadFolder.TOURNAMENT_LOGOS, response["data"]["logo_path"])
-    assert await aiofiles.os.path.exists(logo_path)
+    assert await AsyncPath(logo_path).exists()
+
+    async with aiohttp.ClientSession() as client:
+        async with client.get(
+            f"{get_root_uvicorn_url()}tournaments/{auth_context.tournament.id}/logo"
+        ) as logo:
+            assert logo.status == 200
+            assert logo.headers["Cache-Control"] == LOGO_CACHE_CONTROL
+
+    oversized = aiohttp.FormData()
+    oversized.add_field("file", BytesIO(b"x" * (3 * 1024 * 1024)), filename="huge.png")
+    async with aiohttp.ClientSession() as client:
+        async with client.post(
+            f"{get_root_uvicorn_url()}tournaments/{auth_context.tournament.id}/logo",
+            data=oversized,
+            headers=auth_context.headers,
+        ) as rejected:
+            assert rejected.status == 413
 
     response = await send_tournament_request(
         method=HTTPMethod.POST, endpoint="logo", auth_context=auth_context, body=aiohttp.FormData()

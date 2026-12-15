@@ -27,13 +27,9 @@ export function PageShell({
 }) {
   return (
     <section className="space-y-6">
-      <header className="card border border-base-300 bg-base-200/60 backdrop-blur">
-        <div className="card-body flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <h1 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">
-            {title}
-          </h1>
-          {actions ? <div className="flex flex-wrap items-center gap-3">{actions}</div> : null}
-        </div>
+      <header className="flex flex-col gap-3 border-b border-base-300 pb-4 md:flex-row md:items-end md:justify-between">
+        <h1 className="font-display text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
+        {actions ? <div className="flex flex-wrap items-center gap-3">{actions}</div> : null}
       </header>
       {children}
     </section>
@@ -50,11 +46,8 @@ export function Surface({
   id?: string;
 }) {
   return (
-    <section
-      className={cx('card border border-base-300 bg-base-200/60 backdrop-blur', className)}
-      id={id}
-    >
-      <div className="card-body gap-4">{children}</div>
+    <section className={cx('card border border-base-300 bg-base-200', className)} id={id}>
+      <div className="card-body gap-4 p-4 sm:p-5">{children}</div>
     </section>
   );
 }
@@ -62,7 +55,7 @@ export function Surface({
 export function SurfaceHeading({ actions, title }: { actions?: ReactNode; title: string }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="card-title font-display text-2xl">{title}</h2>
+      <h2 className="card-title font-display text-xl">{title}</h2>
       {actions}
     </div>
   );
@@ -71,7 +64,7 @@ export function SurfaceHeading({ actions, title }: { actions?: ReactNode; title:
 /** A small heading for a group of content inside a Surface, set apart from the text below it. */
 export function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <h3 className="text-xs font-semibold tracking-wider text-base-content/60 uppercase">
+    <h3 className="text-xs font-semibold tracking-wider text-base-content/75 uppercase">
       {children}
     </h3>
   );
@@ -112,7 +105,10 @@ export function Field({
         id,
       })}
       {message ? (
-        <span className={cx('label', error ? 'text-error' : 'whitespace-normal')} id={messageId}>
+        <span
+          className={cx('label', error ? 'text-error' : 'whitespace-normal text-base-content/75')}
+          id={messageId}
+        >
           {message}
         </span>
       ) : null}
@@ -159,7 +155,7 @@ export function CheckboxField({
   return (
     <label
       className={cx(
-        'flex cursor-pointer items-start gap-3 rounded-box border border-base-300 bg-base-100/40 px-4 py-3 text-sm',
+        'flex cursor-pointer items-start gap-3 rounded-box border border-base-300 bg-base-100/60 px-3.5 py-2.5 text-sm',
         className,
       )}
     >
@@ -175,7 +171,7 @@ export function CheckboxField({
           {label}
         </span>
         {description ? (
-          <span className="block text-xs text-base-content/70" id={`${id}-description`}>
+          <span className="block text-xs text-base-content/75" id={`${id}-description`}>
             {description}
           </span>
         ) : null}
@@ -185,9 +181,9 @@ export function CheckboxField({
 }
 
 /**
- * A native `<details>` whose content is made the first time it opens, and kept from then on. A long
- * list of closed editors costs only their summaries, and an editor that was opened keeps what was
- * typed into it when it is closed again or a filter hides it.
+ * A native `<details>` whose content mounts the first time it opens, and stays mounted afterwards.
+ * Tracks open state internally so user toggles stay synced across re-renders, while also opening
+ * immediately whenever `open` transitions from false to true (for example on `#hash` deep links).
  */
 export function Disclosure({
   children,
@@ -198,22 +194,43 @@ export function Disclosure({
   /** Its content: `collapse-content` elements, which only show as direct children. */
   children: ReactNode;
   className?: string;
-  /** Opens it, also when this becomes true later on. */
+  /** Opens it initially, and also opens it if this becomes true later on. */
   open?: boolean;
   summary: ReactNode;
 }) {
-  const [opened, setOpened] = useState(open);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const [isOpen, setIsOpen] = useState(open);
+  const [mounted, setMounted] = useState(open);
+  const [prevOpenProp, setPrevOpenProp] = useState(open);
+
+  if (open !== prevOpenProp) {
+    setPrevOpenProp(open);
+    if (open) {
+      setIsOpen(true);
+      setMounted(true);
+    }
+  }
+
+  useEffect(() => {
+    const element = detailsRef.current;
+    if (element && element.open !== isOpen) {
+      element.open = isOpen;
+    }
+  }, [isOpen]);
 
   return (
     <details
       className={className}
       onToggle={(event) => {
-        if (event.currentTarget.open) setOpened(true);
+        const next = event.currentTarget.open;
+        setIsOpen(next);
+        if (next) setMounted(true);
       }}
-      open={open}
+      open={isOpen}
+      ref={detailsRef}
     >
-      <summary className="collapse-title">{summary}</summary>
-      {opened ? children : null}
+      <summary className="collapse-title cursor-pointer">{summary}</summary>
+      {mounted ? children : null}
     </details>
   );
 }
@@ -221,6 +238,8 @@ export function Disclosure({
 /**
  * A modal dialog of the page itself, in daisyUI's look, open while `open` is. Escape and a click
  * next to it close it, like its own close button: `onClose` says what closing means.
+ * Guards `showModal()` and cleans up on unmount so React StrictMode double-effects never throw
+ * `InvalidStateError`.
  */
 export function Modal({
   boxClassName,
@@ -242,8 +261,16 @@ export function Modal({
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (open) dialog.current?.showModal();
-    else dialog.current?.close();
+    const element = dialog.current;
+    if (!element) return;
+    if (open) {
+      if (!element.open) element.showModal();
+    } else if (element.open) {
+      element.close();
+    }
+    return () => {
+      if (element.open) element.close();
+    };
   }, [open]);
 
   return (
@@ -256,7 +283,9 @@ export function Modal({
       }}
       ref={dialog}
     >
-      <div className={cx('modal-box', boxClassName)}>{children}</div>
+      <div className={cx('modal-box border border-base-300 bg-base-200', boxClassName)}>
+        {children}
+      </div>
       {/* daisyUI's backdrop: a click next to the dialog closes it too. The keyboard has Escape
           and the dialog's own buttons, so this one is left out of the tab order. */}
       <form className="modal-backdrop" method="dialog">
@@ -270,7 +299,7 @@ export function Modal({
 
 export function LoadingState({ title }: { title: string }) {
   return (
-    <Surface className="min-h-52 justify-center">
+    <Surface className="min-h-48 justify-center">
       <div className="flex flex-col items-center gap-3 text-base-content/80" role="status">
         <span className="loading loading-spinner loading-lg text-primary" />
         <p>{title}</p>
@@ -308,7 +337,7 @@ export function EmptyState({
 }) {
   return (
     <Surface className="text-center">
-      <h3 className="font-display text-2xl font-semibold">{title}</h3>
+      <h3 className="font-display text-xl font-semibold">{title}</h3>
       <p className="mx-auto max-w-xl text-sm text-base-content/80">{text}</p>
       {action ? <div className="flex justify-center">{action}</div> : null}
     </Surface>
@@ -333,19 +362,19 @@ export function TopNav({
   const { t } = useTranslation();
 
   return (
-    <header className="border-b border-base-300 bg-base-100/40 backdrop-blur">
+    <header className="border-b border-base-300 bg-base-200/95">
       <nav
         aria-label={t('nav.main')}
-        className="navbar mx-auto max-w-7xl flex-wrap gap-x-4 gap-y-3 px-5 md:px-8"
+        className="navbar mx-auto max-w-7xl flex-wrap gap-x-4 gap-y-2 px-4 md:px-6"
       >
-        <Link className="flex items-center gap-3" to="/">
+        <Link className="flex items-center gap-2.5" to="/">
           <img
             alt=""
             aria-hidden="true"
-            className="h-8 w-auto sm:h-9"
+            className="h-7 w-auto sm:h-8"
             src="/ctrl-alt-gg-mark.svg"
           />
-          <span className="font-display text-base font-semibold text-base-content/90 sm:text-lg">
+          <span className="font-display text-base font-semibold tracking-tight text-base-content sm:text-lg">
             Ctrl-Alt-GG Bracket
           </span>
         </Link>
@@ -362,7 +391,7 @@ export function TopNav({
                     'border-b-2 py-1 transition',
                     isActive
                       ? 'border-primary text-base-content'
-                      : 'border-transparent text-base-content/70 hover:text-base-content',
+                      : 'border-transparent text-base-content/75 hover:text-base-content',
                   )
                 }
                 end

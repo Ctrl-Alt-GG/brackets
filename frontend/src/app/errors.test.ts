@@ -1,17 +1,9 @@
-import { AxiosError, AxiosHeaders } from 'axios';
 import { describe, expect, it } from 'vitest';
 
-import { getErrorMessage } from './errors';
+import { ApiError, getErrorMessage } from './errors';
 
 function response(status: number, data: unknown, headers: Record<string, string> = {}) {
-  const config = { headers: new AxiosHeaders() };
-  return new AxiosError(
-    `Request failed with status code ${status}`,
-    AxiosError.ERR_BAD_RESPONSE,
-    config,
-    null,
-    { config, data, headers, status, statusText: '' },
-  );
+  return new ApiError({ data, headers: new Headers(headers), status });
 }
 
 describe('getErrorMessage', () => {
@@ -58,9 +50,10 @@ describe('getErrorMessage', () => {
   });
 
   it('says that a change can have been saved when its answer took too long', () => {
-    const timedOut = new AxiosError('timeout of 30000ms exceeded', AxiosError.ECONNABORTED);
-
-    expect(getErrorMessage(timedOut)).toBe(
+    expect(getErrorMessage(new ApiError({ code: 'timeout' }))).toBe(
+      'The server took too long to answer. Reload to see what was saved.',
+    );
+    expect(getErrorMessage(new DOMException('timed out', 'TimeoutError'))).toBe(
       'The server took too long to answer. Reload to see what was saved.',
     );
   });

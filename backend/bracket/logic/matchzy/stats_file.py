@@ -63,13 +63,20 @@ class StatsFile:
 
 def _integer(value: str, *, row: int, column: str, minimum: int, maximum: int) -> int:
     text = value.strip()
-    if not text.isascii() or not text.lstrip("-").isdigit():
+    if not text.isascii() or not text.removeprefix("-").isdigit():
         raise StatsFileError(
             gettext("{column} in row {row} isn't a whole number", column=column, row=row),
             row=row,
             column=column,
         )
-    number = int(text)
+    try:
+        number = int(text)
+    except ValueError as exc:
+        raise StatsFileError(
+            gettext("{column} in row {row} isn't a whole number", column=column, row=row),
+            row=row,
+            column=column,
+        ) from exc
     if not minimum <= number <= maximum:
         raise StatsFileError(
             gettext(

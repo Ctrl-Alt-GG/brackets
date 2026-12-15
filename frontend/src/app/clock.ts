@@ -3,8 +3,9 @@
    sent it; the difference to this device's clock is kept and applied wherever a page compares a
    time with now. */
 
-import { useInterval } from '@mantine/hooks';
 import { useState } from 'react';
+
+import { useInterval } from './hooks';
 
 let offsetMs = 0;
 
@@ -28,6 +29,6 @@ export function serverNow() {
  */
 export function useServerNow(intervalMs = 60_000) {
   const [now, setNow] = useState(serverNow);
-  useInterval(() => setNow(serverNow()), intervalMs, { autoInvoke: true });
+  useInterval(() => setNow(serverNow()), intervalMs);
   return now;
 }

@@ -1,12 +1,12 @@
 """Teams and players as they take part in a tournament."""
 
-from heliclockter import datetime_utc
 from pydantic import AliasPath, ConfigDict, Field
 
 from bracket.models.db.player import Player
 from bracket.models.db.shared import BaseModelORM
 from bracket.models.results import ResultTotals
 from bracket.utils.id_types import PlayerId, TeamId, TournamentId
+from bracket.utils.types import UtcDatetime
 
 
 class TournamentTeam(BaseModelORM, ResultTotals):
@@ -22,7 +22,7 @@ class TournamentTeam(BaseModelORM, ResultTotals):
 
     id: TeamId = Field(validation_alias=AliasPath("team", "id"))
     name: str = Field(validation_alias=AliasPath("team", "name"))
-    created: datetime_utc = Field(validation_alias=AliasPath("team", "created"))
+    created: UtcDatetime = Field(validation_alias=AliasPath("team", "created"))
     logo_path: str | None = Field(default=None, validation_alias=AliasPath("team", "logo_path"))
     tournament_id: TournamentId
     # Whether the team plays the rounds that are still to come. Swiss rounds pair active teams.

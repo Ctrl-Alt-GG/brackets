@@ -6,7 +6,6 @@ from typing import Literal
 
 import pytest
 import pytest_asyncio
-from heliclockter import datetime_utc
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bracket import orm
@@ -15,7 +14,7 @@ from bracket.logic.participation import get_tournament_teams_with_totals
 from bracket.logic.ranking.players import get_players_with_statistics
 from bracket.models.db.team import TeamMemberBody
 from bracket.models.db.tournament import Tournament
-from bracket.models.enums import StageType, TournamentRole, TournamentStatus, UserAccountType
+from bracket.models.enums import StageType, TournamentRole, TournamentStatus
 from bracket.sql.organizers import get_organized_tournament_ids
 from bracket.sql.participation import (
     LineupScope,
@@ -51,7 +50,7 @@ TEAM_SORT_COLUMNS: tuple[TeamSortBy, ...] = (
     "created",
 )
 STORED_PLAYER_SORT_COLUMNS: tuple[PlayerSortBy, ...] = ("name", "created")
-DAY = datetime_utc.fromisoformat("2026-01-01T00:00:00Z")
+DAY = datetime.fromisoformat("2026-01-01T00:00:00Z")
 
 
 @dataclass
@@ -84,7 +83,6 @@ async def leaf_data() -> AsyncIterator[LeafData]:
             email="leaf-organizer@example.org",
             name="Organizer",
             password_hash="hash",
-            account_type=UserAccountType.REGULAR,
         )
         tournaments = {
             name: orm.Tournament(

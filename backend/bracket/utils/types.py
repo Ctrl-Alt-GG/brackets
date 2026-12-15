@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from enum import Enum
-from typing import TYPE_CHECKING, Any, NewType
+from datetime import UTC, datetime
+from typing import Annotated, Any, NewType
 
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from pydantic import AfterValidator, AwareDatetime
 
 JsonDict = dict[str, Any]
 JsonList = list[Any]
@@ -13,18 +12,19 @@ JsonObject = JsonDict | JsonList
 ELO = NewType("ELO", int)
 
 
-class EnumValues(Enum):
-    @classmethod
-    def values(cls) -> list[str]:
-        return [x.value for x in cls]
+def utc_now() -> datetime:
+    """Current UTC timestamp."""
+    return datetime.now(UTC)
 
 
-class EnumAutoStr(EnumValues):
-    @staticmethod
-    def _generate_next_value_(  # pylint: disable=arguments-differ # pyrefly: ignore [bad-override]
-        name: str, start: int, count: int, last_values: Sequence[str]
-    ) -> str:
-        return name
+def ensure_utc(value: datetime) -> datetime:
+    """Normalize a timezone-aware datetime to UTC."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
+UtcDatetime = Annotated[AwareDatetime, AfterValidator(ensure_utc)]
 
 
 def assert_some[T](result: T | None) -> T:

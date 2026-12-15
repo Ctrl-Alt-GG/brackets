@@ -5,8 +5,8 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 // Self-hosted, so pages load no third-party resources (see the Content-Security-Policy).
-import '@fontsource-variable/outfit';
-import '@fontsource-variable/sora';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
 
 import { router } from './app';
 import { configureApiClient } from './app/api';

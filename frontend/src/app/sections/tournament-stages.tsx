@@ -35,7 +35,7 @@ import {
   stageName,
   stageTypeName,
 } from '../matches';
-import { toBracketViewerData } from '../bracket-adapter';
+import { toBracketViewModel } from '../bracket-adapter';
 import { BracketViewer } from '../components/bracket-viewer';
 import { TeamLink } from '../components/team-link';
 import { organizerT, useOrganizerTranslation } from '../organizer-locales';
@@ -185,10 +185,13 @@ function nearestBracketSize(teamCount: number) {
 }
 
 function NewStageItemForm({
+  matchzyEnabled,
   rankings,
   stageId,
   tournamentId,
 }: {
+  /** When MatchZy is enabled, default new stage items to PER_GAME scoring. */
+  matchzyEnabled: boolean;
   rankings: OpenApi.Ranking[];
   stageId: number;
   tournamentId: number;
@@ -200,7 +203,7 @@ function NewStageItemForm({
       best_of: 1,
       name: '',
       ranking_id: rankings[0]?.id ?? null,
-      scoring_mode: 'DIRECT' as OpenApi.ScoringMode,
+      scoring_mode: (matchzyEnabled ? 'PER_GAME' : 'DIRECT') as OpenApi.ScoringMode,
       stage_id: stageId,
       team_count: 8,
       type: 'ROUND_ROBIN' as OpenApi.StageType,
@@ -336,8 +339,6 @@ function StageItemForm({
 }) {
   const { t } = useOrganizerTranslation();
   const { t: shared } = useTranslation();
-  // A stage item named after its format, as those created without a name are, is shown with
-  // the format's name in the page's language. It keeps its stored name unless another is typed.
   const shownName = stageItemName(stageItem, shared);
   const form = useSavedForm({
     resolver: zodResolver(stageItemSchema),
@@ -379,7 +380,7 @@ function StageItemForm({
           type={stageItem.type}
         />
       </div>
-      <p className="text-xs text-base-content/70">
+      <p className="text-xs text-base-content/75">
         {t('stages.seriesHelp')}
         {scoringIsKept(stageItem) ? ` ${t('stages.scoringLocked')}` : null}
       </p>
@@ -422,25 +423,23 @@ function StageItemOutcome({
   stageItemsById,
   standings,
   teamMap,
-  tournamentId,
 }: {
   stageItem: OpenApi.StageItemWithRounds;
   stageItemsById: Map<number, OpenApi.StageItemWithRounds>;
   standings: OpenApi.TournamentDetails['standings'];
   teamMap: Map<number, OpenApi.TournamentTeamWithPlayers>;
-  tournamentId: number;
 }) {
   const { t } = useTranslation();
 
   if (isBracket(stageItem)) {
-    const bracketData = toBracketViewerData(stageItem, stageItemsById, tournamentId, t);
+    const bracketData = toBracketViewModel(stageItem, stageItemsById, t);
     return (
-      <section className="space-y-4 rounded-box border border-base-300 bg-base-200/60 p-4">
+      <section className="space-y-3 border-t border-base-300 pt-4">
         <h5 className="font-semibold">{t('tournament.bracket')}</h5>
         {bracketData ? (
           <BracketViewer data={bracketData} />
         ) : (
-          <p className="text-sm text-base-content/70">{t('overview.bracketPending')}</p>
+          <p className="text-sm text-base-content/75">{t('overview.bracketPending')}</p>
         )}
       </section>
     );
@@ -448,24 +447,24 @@ function StageItemOutcome({
 
   const entries = stageItemStandings(stageItem, standings);
   return (
-    <section className="space-y-4 rounded-box border border-base-300 bg-base-200/60 p-4">
+    <section className="space-y-3 border-t border-base-300 pt-4">
       <h5 className="font-semibold">{t('overview.table')}</h5>
       {entries.length === 0 ? (
-        <p className="text-sm text-base-content/70">{t('overview.noTeams')}</p>
+        <p className="text-sm text-base-content/75">{t('overview.noTeams')}</p>
       ) : (
-        <ol className="space-y-2">
+        <ol className="divide-y divide-base-300 rounded-field border border-base-300 bg-base-100">
           {entries.map(({ input, standing }, index) => (
             <li
-              className="flex items-center justify-between gap-3 rounded-field border border-base-300 bg-base-100/60 px-3 py-2 text-sm"
+              className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
               key={input.id}
             >
               <span className="flex items-center gap-3">
-                <span className="w-5 text-base-content/70">{index + 1}</span>
+                <span className="w-5 font-mono text-base-content/75 tabular-nums">{index + 1}</span>
                 <TeamLink className="font-medium" teamId={input.team_id}>
                   {teamMap.get(input.team_id)?.name ?? inputLabel(input, stageItemsById, t)}
                 </TeamLink>
               </span>
-              <span className="text-base-content/70">
+              <span className="font-mono text-xs text-base-content/75 tabular-nums">
                 {t('common.record', {
                   draws: standing.draws,
                   losses: standing.losses,
@@ -478,6 +477,83 @@ function StageItemOutcome({
         </ol>
       )}
     </section>
+  );
+}
+
+/** Visual horizontal stepper summarizing every stage, draft rounds, and tie-break warnings. */
+function StageStepper({
+  activeIndex,
+  seedingDecidesCount,
+  stages,
+}: {
+  activeIndex: number;
+  seedingDecidesCount: number;
+  stages: OpenApi.StageWithStageItems[];
+}) {
+  const { t } = useOrganizerTranslation();
+  const { t: shared } = useTranslation();
+
+  if (stages.length === 0) return null;
+
+  return (
+    <ol aria-label={t('stages.pipeline')} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      {stages.map((stage, index) => {
+        const matches = stage.stage_items.flatMap((item) =>
+          item.rounds.filter((round) => !round.is_draft).flatMap((round) => round.matches),
+        );
+        const played = matches.filter(isScored).length;
+        const hasDraft = stage.stage_items.some((item) =>
+          item.rounds.some((round) => round.is_draft),
+        );
+        const isCompleted = activeIndex > index;
+        const isCurrent = stage.is_active;
+
+        return (
+          <li
+            className={cx(
+              'rounded-field border px-3 py-2.5 text-sm',
+              isCurrent
+                ? 'border-accent bg-accent/10'
+                : isCompleted
+                  ? 'border-success/40 bg-base-100'
+                  : 'border-base-300 bg-base-100',
+            )}
+            key={stage.id}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-xs text-base-content/75">#{index + 1}</span>
+              <span
+                className={cx(
+                  'badge badge-soft badge-xs',
+                  isCurrent ? 'badge-accent' : isCompleted ? 'badge-success' : null,
+                )}
+              >
+                {isCurrent
+                  ? t('stages.active')
+                  : isCompleted
+                    ? t('stages.completed')
+                    : t('stages.upcoming')}
+              </span>
+            </div>
+            <p className="mt-1 truncate font-semibold">{stageName(stage, shared)}</p>
+            <p className="mt-0.5 font-mono text-xs text-base-content/75 tabular-nums">
+              {t('stages.itemCount', { count: stage.stage_items.length })}
+              {matches.length > 0 ? ` · ${played}/${matches.length}` : ''}
+            </p>
+            {hasDraft ? (
+              <span className="badge badge-soft badge-info badge-xs mt-1.5">
+                {t('stages.draftRoundBadge')}
+              </span>
+            ) : null}
+            {isCurrent && seedingDecidesCount > 0 ? (
+              <p className="mt-1.5 text-xs text-warning">
+                {t('stages.tieBreakWarning', { count: seedingDecidesCount })}
+              </p>
+            ) : null}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -612,11 +688,16 @@ export function StagesSection({ bundle }: { bundle: OpenApi.TournamentWorkspace 
           }
           title={shared('workspace.stages')}
         />
-        <p className="text-sm text-base-content/70">{t('stages.editorHelp')}</p>
+        <p className="text-sm text-base-content/75">{t('stages.editorHelp')}</p>
+        <StageStepper
+          activeIndex={activeIndex}
+          seedingDecidesCount={seedingDecides.length}
+          stages={bundle.stages}
+        />
       </Surface>
       {bundle.stages.map((stage) => (
         <Disclosure
-          className="collapse collapse-arrow border border-base-300 bg-base-200/60"
+          className="collapse collapse-arrow border border-base-300 bg-base-200"
           key={stage.id}
           open={stage.is_active || stage.stage_items.some((item) => item.id === focusId)}
           summary={
@@ -630,11 +711,11 @@ export function StagesSection({ bundle }: { bundle: OpenApi.TournamentWorkspace 
                 >
                   {stage.is_active ? t('stages.active') : t('stages.inactive')}
                 </span>
-                <span className="text-sm text-base-content/70">
+                <span className="text-sm text-base-content/75">
                   {t('stages.itemCount', { count: stage.stage_items.length })}
                 </span>
               </span>
-              <span className="mt-2 block font-display text-2xl font-semibold">
+              <span className="mt-1.5 block font-display text-xl font-semibold">
                 {stageName(stage, shared)}
               </span>
             </>
@@ -644,23 +725,23 @@ export function StagesSection({ bundle }: { bundle: OpenApi.TournamentWorkspace 
             <StageForm stage={stage} tournament={bundle.tournament} />
             {stage.stage_items.map((stageItem) => (
               <details
-                className="collapse collapse-arrow scroll-mt-6 border border-base-300 bg-base-100/50"
+                className="collapse collapse-arrow scroll-mt-6 border-t border-base-300 pt-2"
                 id={`stage-item-${stageItem.id}`}
                 key={stageItem.id}
                 open
               >
-                <summary className="collapse-title">
+                <summary className="collapse-title px-1">
                   <span className="badge badge-soft badge-sm">
                     {stageTypeName(stageItem, shared)}
                   </span>
-                  <span className="mt-2 block text-xl font-semibold">
+                  <span className="mt-1.5 block text-lg font-semibold">
                     {stageItemName(stageItem, shared)}
                   </span>
-                  <span className="mt-1 block text-sm text-base-content/70">
+                  <span className="mt-0.5 block text-sm text-base-content/75">
                     {stageItemStatus(stageItem, t, shared)}
                   </span>
                 </summary>
-                <div className="collapse-content space-y-5">
+                <div className="collapse-content space-y-5 px-1">
                   <StageItemForm
                     fedStageItems={[...stageItemsById.values()].filter((other) =>
                       other.inputs.some(
@@ -678,7 +759,7 @@ export function StagesSection({ bundle }: { bundle: OpenApi.TournamentWorkspace 
                     teamLookup={teamLookup}
                     tournamentId={bundle.tournament.id}
                   />
-                  <section className="space-y-4 rounded-box border border-base-300 bg-base-200/60 p-4">
+                  <section className="space-y-3 border-t border-base-300 pt-4">
                     <h5 className="font-semibold">{t('stages.rounds')}</h5>
                     <StageItemRounds
                       stageItem={stageItem}
@@ -691,18 +772,18 @@ export function StagesSection({ bundle }: { bundle: OpenApi.TournamentWorkspace 
                     stageItemsById={stageItemsById}
                     standings={bundle.standings}
                     teamMap={teamLookup}
-                    tournamentId={bundle.tournament.id}
                   />
                 </div>
               </details>
             ))}
             {/* Open while the stage has nothing else: adding a stage item is the next step. */}
             <Disclosure
-              className="collapse collapse-arrow border border-base-300 bg-base-100/40"
+              className="collapse collapse-arrow border-t border-base-300"
               open={stage.stage_items.length === 0}
               summary={<span className="font-semibold">{t('stages.newItem')}</span>}
             >
               <NewStageItemForm
+                matchzyEnabled={bundle.matchzy.enabled}
                 rankings={rankings}
                 stageId={stage.id}
                 tournamentId={bundle.tournament.id}

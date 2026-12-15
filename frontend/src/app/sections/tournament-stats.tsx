@@ -1,16 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import {
-  createColumnHelper,
-  createSortedRowModel,
-  FlexRender,
-  metaHelper,
-  rowSortingFeature,
-  tableFeatures,
-  useTable,
-  type SortFn,
-} from '@tanstack/react-table';
 import type { ParseKeys } from 'i18next';
-import { useMemo } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import * as OpenApi from '../../openapi';
@@ -23,136 +13,177 @@ import { cx } from '../utils';
 
 type Player = OpenApi.LeaderboardPlayer;
 
-/** A column's heading, its full name where the heading abbreviates it, and whether it counts. */
-type ColumnHeading = { label: ParseKeys; numeric?: boolean; title?: ParseKeys };
-
-const features = tableFeatures({
-  columnMeta: metaHelper<ColumnHeading>(),
-  rowSortingFeature,
-  sortedRowModel: createSortedRowModel(),
-});
-const helper = createColumnHelper<typeof features, Player>();
-
-const names = new Intl.Collator(undefined, { sensitivity: 'base' });
-/** Names in alphabetical order, whatever their case. */
-const byName: SortFn<typeof features, Player> = (rowA, rowB, id) =>
-  names.compare(String(rowA.getValue(id)), String(rowB.getValue(id)));
-
-type Total =
-  | 'clutch_wins'
+type ColumnId =
+  | 'name'
+  | 'team_name'
+  | 'games'
+  | 'rounds'
+  | 'kills'
   | 'deaths'
+  | 'kd'
+  | 'adr'
+  | 'headshot_percentage'
   | 'enemy4ks'
   | 'enemy5ks'
-  | 'entry_wins'
-  | 'games'
-  | 'kills'
-  | 'rounds';
+  | 'clutch_wins'
+  | 'entry_wins';
 
-/** A total, highest first when it is first sorted by. */
-function total(key: Total, heading: ColumnHeading) {
-  return helper.accessor(key, { meta: { ...heading, numeric: true }, sortDescFirst: true });
-}
+type ColumnDef = {
+  id: ColumnId;
+  label: ParseKeys;
+  title?: ParseKeys;
+  numeric?: boolean;
+  sortDescFirst?: boolean;
+  value: (player: Player) => string | number | null;
+  render: (player: Player) => ReactNode;
+};
 
-/**
- * An average, which has no value without what it is taken over, such as K/D without deaths.
- * Those come last, whichever way the column is sorted.
- */
-function average(key: 'adr' | 'headshot_percentage' | 'kd', heading: ColumnHeading, unit = '') {
-  return helper.accessor((player) => player[key] ?? undefined, {
-    cell: (info) => formatStatistic(info.getValue() ?? null, unit),
-    id: key,
-    meta: { ...heading, numeric: true },
+const names = new Intl.Collator(undefined, { sensitivity: 'base' });
+
+function totalColumn(
+  id:
+    | 'clutch_wins'
+    | 'deaths'
+    | 'enemy4ks'
+    | 'enemy5ks'
+    | 'entry_wins'
+    | 'games'
+    | 'kills'
+    | 'rounds',
+  label: ParseKeys,
+  title?: ParseKeys,
+): ColumnDef {
+  return {
+    id,
+    label,
+    numeric: true,
+    render: (player) => player[id],
     sortDescFirst: true,
-    sortUndefined: 'last',
-  });
+    title,
+    value: (player) => player[id],
+  };
 }
 
-const columns = helper.columns([
-  helper.accessor('name', { meta: { label: 'series.player' }, sortFn: byName }),
-  helper.accessor((player) => player.team_name ?? undefined, {
-    cell: ({ row: { original } }) =>
-      original.team_id == null ? (
-        '—'
-      ) : (
-        <TeamLink teamId={original.team_id}>{original.team_name}</TeamLink>
-      ),
+function averageColumn(
+  id: 'adr' | 'headshot_percentage' | 'kd',
+  label: ParseKeys,
+  title: ParseKeys,
+  unit = '',
+): ColumnDef {
+  return {
+    id,
+    label,
+    numeric: true,
+    render: (player) => formatStatistic(player[id], unit),
+    sortDescFirst: true,
+    title,
+    value: (player) => player[id],
+  };
+}
+
+const COLUMNS: ColumnDef[] = [
+  {
+    id: 'name',
+    label: 'series.player',
+    render: (player) => player.name,
+    value: (player) => player.name,
+  },
+  {
     id: 'team_name',
-    meta: { label: 'stats.team' },
-    sortFn: byName,
-    sortUndefined: 'last',
-  }),
-  total('games', { label: 'stats.maps' }),
-  total('rounds', { label: 'stats.rounds' }),
-  total('kills', { label: 'series.kills', title: 'series.killsLong' }),
-  total('deaths', { label: 'series.deaths', title: 'series.deathsLong' }),
-  average('kd', { label: 'stats.kd', title: 'stats.kdLong' }),
-  average('adr', { label: 'series.adr', title: 'series.adrLong' }),
-  average('headshot_percentage', { label: 'series.headshots', title: 'series.headshotsLong' }, '%'),
-  total('enemy4ks', { label: 'stats.fourKills' }),
-  total('enemy5ks', { label: 'stats.fiveKills' }),
-  total('clutch_wins', { label: 'stats.clutchWins', title: 'stats.clutchWinsLong' }),
-  total('entry_wins', { label: 'series.entries', title: 'series.entriesLong' }),
-]);
+    label: 'stats.team',
+    render: (player) =>
+      player.team_id == null ? (
+        '-'
+      ) : (
+        <TeamLink teamId={player.team_id}>{player.team_name}</TeamLink>
+      ),
+    value: (player) => player.team_name,
+  },
+  totalColumn('games', 'stats.maps'),
+  totalColumn('rounds', 'stats.rounds'),
+  totalColumn('kills', 'series.kills', 'series.killsLong'),
+  totalColumn('deaths', 'series.deaths', 'series.deathsLong'),
+  averageColumn('kd', 'stats.kd', 'stats.kdLong'),
+  averageColumn('adr', 'series.adr', 'series.adrLong'),
+  averageColumn('headshot_percentage', 'series.headshots', 'series.headshotsLong', '%'),
+  totalColumn('enemy4ks', 'stats.fourKills'),
+  totalColumn('enemy5ks', 'stats.fiveKills'),
+  totalColumn('clutch_wins', 'stats.clutchWins', 'stats.clutchWinsLong'),
+  totalColumn('entry_wins', 'series.entries', 'series.entriesLong'),
+];
+
+const COLUMNS_BY_ID = new Map(COLUMNS.map((column) => [column.id, column] as const));
 
 /** Best average damage first. A column's heading sorts by it; equal values keep name order. */
 function Leaderboard({ players }: { players: Player[] }) {
   const { t } = useTranslation();
-  const data = useMemo(
-    () => players.toSorted((left, right) => names.compare(left.name, right.name)),
-    [players],
-  );
-  const table = useTable({
-    columns,
-    data,
-    enableSortingRemoval: false,
-    features,
-    initialState: { sorting: [{ desc: true, id: 'adr' }] },
-  });
+  const [sort, setSort] = useState<{ desc: boolean; id: ColumnId }>({ desc: true, id: 'adr' });
+
+  const sortedPlayers = useMemo(() => {
+    const column = COLUMNS_BY_ID.get(sort.id) ?? COLUMNS[0];
+    const dir = sort.desc ? -1 : 1;
+    return players.toSorted((left, right) => {
+      const a = column.value(left);
+      const b = column.value(right);
+      // Missing averages / teams always stay at the bottom regardless of sort direction.
+      if (a == null && b == null) return names.compare(left.name, right.name);
+      if (a == null) return 1;
+      if (b == null) return -1;
+      const diff =
+        typeof a === 'string' && typeof b === 'string'
+          ? names.compare(a, b) * dir
+          : ((a as number) - (b as number)) * dir;
+      return diff !== 0 ? diff : names.compare(left.name, right.name);
+    });
+  }, [players, sort]);
+
+  const toggleSort = (column: ColumnDef) => {
+    setSort((current) =>
+      current.id === column.id
+        ? { desc: !current.desc, id: column.id }
+        : { desc: Boolean(column.sortDescFirst), id: column.id },
+    );
+  };
 
   return (
     <div className="overflow-x-auto">
       <table className="table table-sm [&_td]:px-2 [&_th]:px-2">
         <thead>
-          {table.getHeaderGroups().map((group) => (
-            <tr key={group.id}>
-              {group.headers.map((header) => {
-                const { label, numeric, title } = header.column.columnDef.meta ?? {};
-                const sorted = header.column.getIsSorted();
-                return (
-                  <th
-                    aria-sort={
-                      sorted === 'desc' ? 'descending' : sorted === 'asc' ? 'ascending' : undefined
-                    }
-                    className={cx(numeric && 'text-right')}
-                    key={header.id}
+          <tr>
+            {COLUMNS.map((column) => {
+              const isSorted = sort.id === column.id;
+              return (
+                <th
+                  aria-sort={isSorted ? (sort.desc ? 'descending' : 'ascending') : undefined}
+                  className={cx(column.numeric && 'text-right')}
+                  key={column.id}
+                >
+                  <button
+                    className={cx('link link-hover', isSorted && 'font-semibold text-primary')}
+                    onClick={() => toggleSort(column)}
+                    title={t('stats.sortBy', { column: t(column.title ?? column.label) })}
+                    type="button"
                   >
-                    <button
-                      className={cx('link link-hover', sorted && 'font-semibold')}
-                      onClick={header.column.getToggleSortingHandler()}
-                      title={label && t('stats.sortBy', { column: t(title ?? label) })}
-                      type="button"
-                    >
-                      {label && t(label)}
-                      {sorted === 'desc' ? ' ↓' : sorted === 'asc' ? ' ↑' : null}
-                    </button>
-                  </th>
-                );
-              })}
-            </tr>
-          ))}
+                    {t(column.label)}
+                    {isSorted ? (sort.desc ? ' ↓' : ' ↑') : null}
+                  </button>
+                </th>
+              );
+            })}
+          </tr>
         </thead>
         <tbody>
-          {table.getRowModel().rows.map((row) => (
-            <tr key={row.original.player_id}>
-              {row.getAllCells().map((cell) => (
+          {sortedPlayers.map((player) => (
+            <tr key={player.player_id}>
+              {COLUMNS.map((column) => (
                 <td
                   className={cx(
-                    cell.column.columnDef.meta?.numeric && 'text-right tabular-nums',
-                    cell.column.id === 'name' && 'font-semibold',
+                    column.numeric && 'text-right font-mono tabular-nums',
+                    column.id === 'name' && 'font-semibold',
                   )}
-                  key={cell.id}
+                  key={column.id}
                 >
-                  <FlexRender cell={cell} />
+                  {column.render(player)}
                 </td>
               ))}
             </tr>
@@ -178,18 +209,18 @@ export function StatsSection({ tournamentId }: { tournamentId: number }) {
     <Surface>
       <SurfaceHeading title={t('stats.title')} />
       {leaderboard.isPending ? (
-        <p className="text-sm text-base-content/70">{t('stats.loading')}</p>
+        <p className="text-sm text-base-content/75">{t('stats.loading')}</p>
       ) : leaderboard.isError ? (
         <p className="text-sm text-error" role="alert">
           {t('stats.loadFailed')} {getErrorMessage(leaderboard.error)}
         </p>
       ) : leaderboard.data.data.players.length === 0 ? (
-        <p className="text-sm text-base-content/70">{t('stats.none')}</p>
+        <p className="text-sm text-base-content/75">{t('stats.none')}</p>
       ) : (
         <>
-          <p className="text-sm text-base-content/70">{t('stats.help')}</p>
+          <p className="text-sm text-base-content/75">{t('stats.help')}</p>
           <Leaderboard players={leaderboard.data.data.players} />
-          <p className="text-xs text-base-content/70">{t('series.adrNote')}</p>
+          <p className="text-xs text-base-content/75">{t('series.adrNote')}</p>
         </>
       )}
     </Surface>

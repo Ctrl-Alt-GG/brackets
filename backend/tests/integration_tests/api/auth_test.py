@@ -1,10 +1,10 @@
+from datetime import timedelta
 from http import HTTPMethod
 from uuid import uuid4
 
 import aiohttp
 import jwt
 import pytest
-from heliclockter import datetime_utc, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bracket.config import config
@@ -16,7 +16,6 @@ from bracket.logic.authentication import (
     create_access_token,
     get_auth_hash,
 )
-from bracket.models.enums import UserAccountType
 from bracket.sql.players import sql_delete_player
 from bracket.utils.rate_limit import (
     ACCOUNT_LOCKOUT_LIMIT,
@@ -25,7 +24,7 @@ from bracket.utils.rate_limit import (
     record_account_failure,
     reset_account_failures,
 )
-from bracket.utils.types import JsonDict
+from bracket.utils.types import JsonDict, utc_now
 from tests.dummy_records import DUMMY_TOURNAMENT
 from tests.integration_tests.api.shared import (
     get_root_uvicorn_url,
@@ -57,7 +56,7 @@ async def test_get_token_success(startup_and_shutdown_uvicorn_server: None) -> N
 
     decoded = jwt.decode(
         response["access_token"],
-        config.jwt_secret,
+        config.jwt_secret.get_secret_value(),
         algorithms=["HS256"],
         audience=config.jwt_audience,
         issuer=config.jwt_issuer,
@@ -96,7 +95,6 @@ async def test_auth_on_protected_endpoint(startup_and_shutdown_uvicorn_server: N
                 "email": user_inserted.email,
                 "name": user_inserted.name,
                 "created": "2000-01-01T00:00:00Z",
-                "account_type": UserAccountType.REGULAR.value,
             }
         }
 
@@ -119,7 +117,7 @@ async def test_invalid_token(startup_and_shutdown_uvicorn_server: None) -> None:
         {"iss": "https://another-issuer.example.org"},
         {"type": "refresh"},
         {"sub": "someone@example.org"},
-        {"nbf": datetime_utc.now() + timedelta(hours=1)},
+        {"nbf": utc_now() + timedelta(hours=1)},
         # Issued before the password changed.
         {"auth_hash": get_auth_hash("$argon2id$an-old-password-hash")},
         # Signed, but not the shapes this application issues.
@@ -136,7 +134,7 @@ async def test_signed_token_with_wrong_claims(
     startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext, claims: JsonDict
 ) -> None:
     """Every token that fails validation is rejected the same way, instead of crashing."""
-    now = datetime_utc.now()
+    now = utc_now()
     token = jwt.encode(
         {
             "sub": str(auth_context.user.id),
@@ -150,7 +148,7 @@ async def test_signed_token_with_wrong_claims(
             "sid": uuid4().hex,
             **claims,
         },
-        config.jwt_secret,
+        config.jwt_secret.get_secret_value(),
         algorithm="HS256",
     )
     headers = {"Authorization": f"Bearer {token}"}
@@ -199,6 +197,11 @@ async def test_session_cookie(startup_and_shutdown_uvicorn_server: None) -> None
         set_cookie = login.headers["Set-Cookie"]
         me = await (await session.get(f"{url}users/me")).json()
         without_csrf_header = await session.post(f"{url}players", json={"name": "Without"})
+        non_bearer_auth = await session.post(
+            f"{url}players",
+            json={"name": "Bypass"},
+            headers={"Authorization": "Basic dXNlcjpwYXNz"},
+        )
         with_csrf_header = await session.post(
             f"{url}players", json={"name": "With"}, headers=csrf_headers
         )
@@ -213,6 +216,7 @@ async def test_session_cookie(startup_and_shutdown_uvicorn_server: None) -> None
     assert "SameSite=strict" in set_cookie
     assert me["data"]["email"] == mock_user.email
     assert without_csrf_header.status == 403
+    assert non_bearer_auth.status == 401
     assert with_csrf_header.status == 200
     assert logout.status == 204
     assert after_logout.status == 401

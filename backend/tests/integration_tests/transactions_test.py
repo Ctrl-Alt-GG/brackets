@@ -5,6 +5,7 @@ from uuid import uuid4
 import aiohttp
 import pytest
 from fastapi import FastAPI, HTTPException, Response
+from pydantic import SecretStr
 from sqlalchemy import Connection, delete, event, func, inspect, select, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import (
@@ -25,6 +26,7 @@ from bracket.models.db.user import UserPublic
 from bracket.models.enums import TournamentRole
 from bracket.routes import access, tournaments
 from bracket.sql.organizers import get_organizers, sql_add_organizer
+from bracket.utils.cache import invalidate_tournament_cache
 from tests.dummy_records import DUMMY_USER
 from tests.integration_tests.api.shared import UvicornTestServer, find_free_port
 from tests.integration_tests.mocks import get_mock_token
@@ -202,7 +204,7 @@ async def test_cached_details_release_authorization_connection(
                 async with aiohttp.ClientSession() as client:
                     await asyncio.gather(*(load(client) for _ in range(3)))
             finally:
-                tournaments.get_tournament_details_json.cache_invalidate(context.tournament.id)
+                await invalidate_tournament_cache(context.tournament.id)
     finally:
         await server.down()
         await small_engine.dispose()
@@ -327,7 +329,9 @@ async def test_development_seed_preserves_one_configured_owner(
     monkeypatch: pytest.MonkeyPatch, admin_email: str
 ) -> None:
     monkeypatch.setattr(config, "admin_email", admin_email)
-    monkeypatch.setattr(config, "admin_password", "A configured administrator passphrase 42!")
+    monkeypatch.setattr(
+        config, "admin_password", SecretStr("A configured administrator passphrase 42!")
+    )
     async with isolated_schema() as isolated:
         factory = async_sessionmaker(isolated, expire_on_commit=False)
         async with factory() as session, session.begin():

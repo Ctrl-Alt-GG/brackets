@@ -5,7 +5,7 @@ from bracket.logic.tournament_graph import TournamentGraph
 from bracket.models.db.match import Match, MatchWithSlots, with_slots
 from bracket.models.db.stage_item_inputs import StageItemInput
 from bracket.models.db.stage_tree import StageItemWithRounds
-from bracket.sql.matches import sql_set_input_ids_for_match
+from bracket.sql.matches import sql_set_input_ids_for_matches
 from bracket.utils.id_types import MatchId, RoundId, TournamentId
 
 
@@ -93,13 +93,13 @@ async def update_inputs_in_subsequent_elimination_rounds(
     await discard_match_evidence(
         session, tournament_id, graph, [graph.match(match_id) for match_id in updates]
     )
-    for match in updates.values():
-        await sql_set_input_ids_for_match(
-            session,
-            match.round_id,
-            match.id,
-            [match.stage_item_input1_id, match.stage_item_input2_id],
-        )
+    await sql_set_input_ids_for_matches(
+        session,
+        [
+            (match.id, match.stage_item_input1_id, match.stage_item_input2_id)
+            for match in updates.values()
+        ],
+    )
     # The discarded matches carry their new revisions.
     graph.replace_matches(
         {

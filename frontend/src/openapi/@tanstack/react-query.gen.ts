@@ -7,7 +7,6 @@ import {
   queryOptions,
   type UseMutationOptions,
 } from '@tanstack/react-query';
-import type { AxiosError } from 'axios';
 
 import { client } from '../client.gen';
 import {
@@ -40,6 +39,7 @@ import {
   getAllPlayersApiPlayersGet,
   getAuthFeaturesApiAuthFeaturesGet,
   getAvailableInputsApiTournamentsTournamentIdAvailableInputsGet,
+  getMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGet,
   getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGet,
   getMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGet,
   getMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGet,
@@ -82,6 +82,7 @@ import {
   saveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPut,
   saveMatchzySettingsApiTournamentsTournamentIdMatchzyPut,
   scheduleMatchesApiTournamentsTournamentIdScheduleMatchesPost,
+  swapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPost,
   transferTournamentOwnershipApiTournamentsTournamentIdOwnerPut,
   updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPut,
   updateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPut,
@@ -183,6 +184,9 @@ import type {
   GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetData,
   GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetError,
   GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetResponse,
+  GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetData,
+  GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetError,
+  GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetResponse,
   GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetData,
   GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetError,
   GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponse,
@@ -299,6 +303,9 @@ import type {
   ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostData,
   ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostError,
   ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostResponse,
+  SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostData,
+  SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostError,
+  SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostResponse,
   TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutData,
   TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutError,
   TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutResponse,
@@ -347,7 +354,7 @@ import type {
 } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
-  Pick<TOptions, 'baseURL' | 'body' | 'headers' | 'path' | 'query'> & {
+  Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
     _id: string;
     _infinite?: boolean;
     tags?: ReadonlyArray<string>;
@@ -362,7 +369,7 @@ const createQueryKey = <TOptions extends Options>(
 ): [QueryKey<TOptions>[0]] => {
   const params: QueryKey<TOptions>[0] = {
     _id: id,
-    baseURL: options?.baseURL || (options?.client ?? client).getConfig().baseURL,
+    baseUrl: options?.baseUrl || (options?.client ?? client).getConfig().baseUrl,
   } as QueryKey<TOptions>[0];
   if (infinite) {
     params._infinite = infinite;
@@ -397,7 +404,7 @@ export const getAuthFeaturesApiAuthFeaturesGetOptions = (
 ) =>
   queryOptions<
     GetAuthFeaturesApiAuthFeaturesGetResponse,
-    AxiosError<DefaultError>,
+    DefaultError,
     GetAuthFeaturesApiAuthFeaturesGetResponse,
     ReturnType<typeof getAuthFeaturesApiAuthFeaturesGetQueryKey>
   >({
@@ -423,12 +430,12 @@ export const logoutApiLogoutPostMutation = (
   options?: Partial<Options<LogoutApiLogoutPostData>>,
 ): UseMutationOptions<
   LogoutApiLogoutPostResponse,
-  AxiosError<DefaultError>,
+  DefaultError,
   Options<LogoutApiLogoutPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     LogoutApiLogoutPostResponse,
-    AxiosError<DefaultError>,
+    DefaultError,
     Options<LogoutApiLogoutPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -460,7 +467,7 @@ export const loadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGe
 ) =>
   queryOptions<
     unknown,
-    AxiosError<LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetError>,
+    LoadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetError,
     unknown,
     ReturnType<typeof loadMatchzyConfigApiMatchzyTournamentsTournamentIdRunsRunIdConfigGetQueryKey>
   >({
@@ -485,7 +492,7 @@ export const pingApiPingGetQueryKey = (options?: Options<PingApiPingGetData>) =>
 export const pingApiPingGetOptions = (options?: Options<PingApiPingGetData>) =>
   queryOptions<
     PingApiPingGetResponse,
-    AxiosError<DefaultError>,
+    DefaultError,
     PingApiPingGetResponse,
     ReturnType<typeof pingApiPingGetQueryKey>
   >({
@@ -517,7 +524,7 @@ export const getAllPlayersApiPlayersGetOptions = (
 ) =>
   queryOptions<
     GetAllPlayersApiPlayersGetResponse,
-    AxiosError<DefaultError>,
+    DefaultError,
     GetAllPlayersApiPlayersGetResponse,
     ReturnType<typeof getAllPlayersApiPlayersGetQueryKey>
   >({
@@ -540,12 +547,12 @@ export const createPlayerApiPlayersPostMutation = (
   options?: Partial<Options<CreatePlayerApiPlayersPostData>>,
 ): UseMutationOptions<
   CreatePlayerApiPlayersPostResponse,
-  AxiosError<CreatePlayerApiPlayersPostError>,
+  CreatePlayerApiPlayersPostError,
   Options<CreatePlayerApiPlayersPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     CreatePlayerApiPlayersPostResponse,
-    AxiosError<CreatePlayerApiPlayersPostError>,
+    CreatePlayerApiPlayersPostError,
     Options<CreatePlayerApiPlayersPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -563,18 +570,18 @@ export const createPlayerApiPlayersPostMutation = (
 /**
  * Delete Player
  *
- * Delete the player, who leaves their teams and the lineups of every tournament.
+ * Delete a player who is not in any tournament's lineup (open or archived).
  */
 export const deletePlayerApiPlayersPlayerIdDeleteMutation = (
   options?: Partial<Options<DeletePlayerApiPlayersPlayerIdDeleteData>>,
 ): UseMutationOptions<
   DeletePlayerApiPlayersPlayerIdDeleteResponse,
-  AxiosError<DeletePlayerApiPlayersPlayerIdDeleteError>,
+  DeletePlayerApiPlayersPlayerIdDeleteError,
   Options<DeletePlayerApiPlayersPlayerIdDeleteData>
 > => {
   const mutationOptions: UseMutationOptions<
     DeletePlayerApiPlayersPlayerIdDeleteResponse,
-    AxiosError<DeletePlayerApiPlayersPlayerIdDeleteError>,
+    DeletePlayerApiPlayersPlayerIdDeleteError,
     Options<DeletePlayerApiPlayersPlayerIdDeleteData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -592,19 +599,19 @@ export const deletePlayerApiPlayersPlayerIdDeleteMutation = (
 /**
  * Update Player
  *
- * Rename the player, or change their SteamID. Left out, the SteamID stays: an organizer who
- * doesn't see it can still replace it.
+ * Rename the player, or change their SteamID. Requires organizing all open tournaments the player
+ * plays in. Left out, the SteamID stays as it is.
  */
 export const updatePlayerApiPlayersPlayerIdPutMutation = (
   options?: Partial<Options<UpdatePlayerApiPlayersPlayerIdPutData>>,
 ): UseMutationOptions<
   UpdatePlayerApiPlayersPlayerIdPutResponse,
-  AxiosError<UpdatePlayerApiPlayersPlayerIdPutError>,
+  UpdatePlayerApiPlayersPlayerIdPutError,
   Options<UpdatePlayerApiPlayersPlayerIdPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     UpdatePlayerApiPlayersPlayerIdPutResponse,
-    AxiosError<UpdatePlayerApiPlayersPlayerIdPutError>,
+    UpdatePlayerApiPlayersPlayerIdPutError,
     Options<UpdatePlayerApiPlayersPlayerIdPutData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -628,12 +635,12 @@ export const createPlayersApiPlayersMultiPostMutation = (
   options?: Partial<Options<CreatePlayersApiPlayersMultiPostData>>,
 ): UseMutationOptions<
   CreatePlayersApiPlayersMultiPostResponse,
-  AxiosError<CreatePlayersApiPlayersMultiPostError>,
+  CreatePlayersApiPlayersMultiPostError,
   Options<CreatePlayersApiPlayersMultiPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     CreatePlayersApiPlayersMultiPostResponse,
-    AxiosError<CreatePlayersApiPlayersMultiPostError>,
+    CreatePlayersApiPlayersMultiPostError,
     Options<CreatePlayersApiPlayersMultiPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -659,7 +666,7 @@ export const getTeamsApiTeamsGetQueryKey = (options?: Options<GetTeamsApiTeamsGe
 export const getTeamsApiTeamsGetOptions = (options?: Options<GetTeamsApiTeamsGetData>) =>
   queryOptions<
     GetTeamsApiTeamsGetResponse,
-    AxiosError<DefaultError>,
+    DefaultError,
     GetTeamsApiTeamsGetResponse,
     ReturnType<typeof getTeamsApiTeamsGetQueryKey>
   >({
@@ -682,12 +689,12 @@ export const createTeamApiTeamsPostMutation = (
   options?: Partial<Options<CreateTeamApiTeamsPostData>>,
 ): UseMutationOptions<
   CreateTeamApiTeamsPostResponse,
-  AxiosError<CreateTeamApiTeamsPostError>,
+  CreateTeamApiTeamsPostError,
   Options<CreateTeamApiTeamsPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     CreateTeamApiTeamsPostResponse,
-    AxiosError<CreateTeamApiTeamsPostError>,
+    CreateTeamApiTeamsPostError,
     Options<CreateTeamApiTeamsPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -711,12 +718,12 @@ export const deleteTeamApiTeamsTeamIdDeleteMutation = (
   options?: Partial<Options<DeleteTeamApiTeamsTeamIdDeleteData>>,
 ): UseMutationOptions<
   DeleteTeamApiTeamsTeamIdDeleteResponse,
-  AxiosError<DeleteTeamApiTeamsTeamIdDeleteError>,
+  DeleteTeamApiTeamsTeamIdDeleteError,
   Options<DeleteTeamApiTeamsTeamIdDeleteData>
 > => {
   const mutationOptions: UseMutationOptions<
     DeleteTeamApiTeamsTeamIdDeleteResponse,
-    AxiosError<DeleteTeamApiTeamsTeamIdDeleteError>,
+    DeleteTeamApiTeamsTeamIdDeleteError,
     Options<DeleteTeamApiTeamsTeamIdDeleteData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -734,19 +741,20 @@ export const deleteTeamApiTeamsTeamIdDeleteMutation = (
 /**
  * Update Team
  *
- * Rename the team and replace its roster. The lineups of its open tournaments follow the roster,
- * and their schedules make room for what the new players play elsewhere.
+ * Rename the team and replace its roster. Requires organizing all open tournaments the team plays
+ * in. The lineups of its open tournaments follow the roster, and their schedules make room for
+ * what the new players play elsewhere.
  */
 export const updateTeamApiTeamsTeamIdPutMutation = (
   options?: Partial<Options<UpdateTeamApiTeamsTeamIdPutData>>,
 ): UseMutationOptions<
   UpdateTeamApiTeamsTeamIdPutResponse,
-  AxiosError<UpdateTeamApiTeamsTeamIdPutError>,
+  UpdateTeamApiTeamsTeamIdPutError,
   Options<UpdateTeamApiTeamsTeamIdPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     UpdateTeamApiTeamsTeamIdPutResponse,
-    AxiosError<UpdateTeamApiTeamsTeamIdPutError>,
+    UpdateTeamApiTeamsTeamIdPutError,
     Options<UpdateTeamApiTeamsTeamIdPutData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -775,7 +783,7 @@ export const getTeamLogoApiTeamsTeamIdLogoGetOptions = (
 ) =>
   queryOptions<
     unknown,
-    AxiosError<GetTeamLogoApiTeamsTeamIdLogoGetError>,
+    GetTeamLogoApiTeamsTeamIdLogoGetError,
     unknown,
     ReturnType<typeof getTeamLogoApiTeamsTeamIdLogoGetQueryKey>
   >({
@@ -798,12 +806,12 @@ export const updateTeamLogoApiTeamsTeamIdLogoPostMutation = (
   options?: Partial<Options<UpdateTeamLogoApiTeamsTeamIdLogoPostData>>,
 ): UseMutationOptions<
   UpdateTeamLogoApiTeamsTeamIdLogoPostResponse,
-  AxiosError<UpdateTeamLogoApiTeamsTeamIdLogoPostError>,
+  UpdateTeamLogoApiTeamsTeamIdLogoPostError,
   Options<UpdateTeamLogoApiTeamsTeamIdLogoPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     UpdateTeamLogoApiTeamsTeamIdLogoPostResponse,
-    AxiosError<UpdateTeamLogoApiTeamsTeamIdLogoPostError>,
+    UpdateTeamLogoApiTeamsTeamIdLogoPostError,
     Options<UpdateTeamLogoApiTeamsTeamIdLogoPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -825,12 +833,12 @@ export const loginForAccessTokenApiTokenPostMutation = (
   options?: Partial<Options<LoginForAccessTokenApiTokenPostData>>,
 ): UseMutationOptions<
   LoginForAccessTokenApiTokenPostResponse,
-  AxiosError<LoginForAccessTokenApiTokenPostError>,
+  LoginForAccessTokenApiTokenPostError,
   Options<LoginForAccessTokenApiTokenPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     LoginForAccessTokenApiTokenPostResponse,
-    AxiosError<LoginForAccessTokenApiTokenPostError>,
+    LoginForAccessTokenApiTokenPostError,
     Options<LoginForAccessTokenApiTokenPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -862,7 +870,7 @@ export const getTournamentsApiTournamentsGetOptions = (
 ) =>
   queryOptions<
     GetTournamentsApiTournamentsGetResponse,
-    AxiosError<GetTournamentsApiTournamentsGetError>,
+    GetTournamentsApiTournamentsGetError,
     GetTournamentsApiTournamentsGetResponse,
     ReturnType<typeof getTournamentsApiTournamentsGetQueryKey>
   >({
@@ -885,12 +893,12 @@ export const createTournamentApiTournamentsPostMutation = (
   options?: Partial<Options<CreateTournamentApiTournamentsPostData>>,
 ): UseMutationOptions<
   CreateTournamentApiTournamentsPostResponse,
-  AxiosError<CreateTournamentApiTournamentsPostError>,
+  CreateTournamentApiTournamentsPostError,
   Options<CreateTournamentApiTournamentsPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     CreateTournamentApiTournamentsPostResponse,
-    AxiosError<CreateTournamentApiTournamentsPostError>,
+    CreateTournamentApiTournamentsPostError,
     Options<CreateTournamentApiTournamentsPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -919,7 +927,7 @@ export const getTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetOpt
 ) =>
   queryOptions<
     GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetResponse,
-    AxiosError<GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetError>,
+    GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetError,
     GetTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetResponse,
     ReturnType<typeof getTournamentDetailsByLinkApiTournamentsByLinkEndpointDetailsGetQueryKey>
   >({
@@ -944,12 +952,12 @@ export const deleteTournamentApiTournamentsTournamentIdDeleteMutation = (
   options?: Partial<Options<DeleteTournamentApiTournamentsTournamentIdDeleteData>>,
 ): UseMutationOptions<
   DeleteTournamentApiTournamentsTournamentIdDeleteResponse,
-  AxiosError<DeleteTournamentApiTournamentsTournamentIdDeleteError>,
+  DeleteTournamentApiTournamentsTournamentIdDeleteError,
   Options<DeleteTournamentApiTournamentsTournamentIdDeleteData>
 > => {
   const mutationOptions: UseMutationOptions<
     DeleteTournamentApiTournamentsTournamentIdDeleteResponse,
-    AxiosError<DeleteTournamentApiTournamentsTournamentIdDeleteError>,
+    DeleteTournamentApiTournamentsTournamentIdDeleteError,
     Options<DeleteTournamentApiTournamentsTournamentIdDeleteData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -976,7 +984,7 @@ export const getTournamentApiTournamentsTournamentIdGetOptions = (
 ) =>
   queryOptions<
     GetTournamentApiTournamentsTournamentIdGetResponse,
-    AxiosError<GetTournamentApiTournamentsTournamentIdGetError>,
+    GetTournamentApiTournamentsTournamentIdGetError,
     GetTournamentApiTournamentsTournamentIdGetResponse,
     ReturnType<typeof getTournamentApiTournamentsTournamentIdGetQueryKey>
   >({
@@ -999,12 +1007,12 @@ export const updateTournamentByIdApiTournamentsTournamentIdPutMutation = (
   options?: Partial<Options<UpdateTournamentByIdApiTournamentsTournamentIdPutData>>,
 ): UseMutationOptions<
   UpdateTournamentByIdApiTournamentsTournamentIdPutResponse,
-  AxiosError<UpdateTournamentByIdApiTournamentsTournamentIdPutError>,
+  UpdateTournamentByIdApiTournamentsTournamentIdPutError,
   Options<UpdateTournamentByIdApiTournamentsTournamentIdPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     UpdateTournamentByIdApiTournamentsTournamentIdPutResponse,
-    AxiosError<UpdateTournamentByIdApiTournamentsTournamentIdPutError>,
+    UpdateTournamentByIdApiTournamentsTournamentIdPutError,
     Options<UpdateTournamentByIdApiTournamentsTournamentIdPutData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1033,7 +1041,7 @@ export const getTournamentAccessApiTournamentsTournamentIdAccessGetOptions = (
 ) =>
   queryOptions<
     GetTournamentAccessApiTournamentsTournamentIdAccessGetResponse,
-    AxiosError<GetTournamentAccessApiTournamentsTournamentIdAccessGetError>,
+    GetTournamentAccessApiTournamentsTournamentIdAccessGetError,
     GetTournamentAccessApiTournamentsTournamentIdAccessGetResponse,
     ReturnType<typeof getTournamentAccessApiTournamentsTournamentIdAccessGetQueryKey>
   >({
@@ -1061,7 +1069,7 @@ export const getAvailableInputsApiTournamentsTournamentIdAvailableInputsGetOptio
 ) =>
   queryOptions<
     GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetResponse,
-    AxiosError<GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetError>,
+    GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetError,
     GetAvailableInputsApiTournamentsTournamentIdAvailableInputsGetResponse,
     ReturnType<typeof getAvailableInputsApiTournamentsTournamentIdAvailableInputsGetQueryKey>
   >({
@@ -1087,12 +1095,12 @@ export const changeStatusApiTournamentsTournamentIdChangeStatusPostMutation = (
   options?: Partial<Options<ChangeStatusApiTournamentsTournamentIdChangeStatusPostData>>,
 ): UseMutationOptions<
   ChangeStatusApiTournamentsTournamentIdChangeStatusPostResponse,
-  AxiosError<ChangeStatusApiTournamentsTournamentIdChangeStatusPostError>,
+  ChangeStatusApiTournamentsTournamentIdChangeStatusPostError,
   Options<ChangeStatusApiTournamentsTournamentIdChangeStatusPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     ChangeStatusApiTournamentsTournamentIdChangeStatusPostResponse,
-    AxiosError<ChangeStatusApiTournamentsTournamentIdChangeStatusPostError>,
+    ChangeStatusApiTournamentsTournamentIdChangeStatusPostError,
     Options<ChangeStatusApiTournamentsTournamentIdChangeStatusPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1117,12 +1125,12 @@ export const delayScheduleApiTournamentsTournamentIdDelaySchedulePostMutation = 
   options?: Partial<Options<DelayScheduleApiTournamentsTournamentIdDelaySchedulePostData>>,
 ): UseMutationOptions<
   DelayScheduleApiTournamentsTournamentIdDelaySchedulePostResponse,
-  AxiosError<DelayScheduleApiTournamentsTournamentIdDelaySchedulePostError>,
+  DelayScheduleApiTournamentsTournamentIdDelaySchedulePostError,
   Options<DelayScheduleApiTournamentsTournamentIdDelaySchedulePostData>
 > => {
   const mutationOptions: UseMutationOptions<
     DelayScheduleApiTournamentsTournamentIdDelaySchedulePostResponse,
-    AxiosError<DelayScheduleApiTournamentsTournamentIdDelaySchedulePostError>,
+    DelayScheduleApiTournamentsTournamentIdDelaySchedulePostError,
     Options<DelayScheduleApiTournamentsTournamentIdDelaySchedulePostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1154,7 +1162,7 @@ export const getTournamentDetailsByIdApiTournamentsTournamentIdDetailsGetOptions
 ) =>
   queryOptions<
     GetTournamentDetailsByIdApiTournamentsTournamentIdDetailsGetResponse,
-    AxiosError<GetTournamentDetailsByIdApiTournamentsTournamentIdDetailsGetError>,
+    GetTournamentDetailsByIdApiTournamentsTournamentIdDetailsGetError,
     GetTournamentDetailsByIdApiTournamentsTournamentIdDetailsGetResponse,
     ReturnType<typeof getTournamentDetailsByIdApiTournamentsTournamentIdDetailsGetQueryKey>
   >({
@@ -1182,7 +1190,7 @@ export const getTournamentLogoApiTournamentsTournamentIdLogoGetOptions = (
 ) =>
   queryOptions<
     unknown,
-    AxiosError<GetTournamentLogoApiTournamentsTournamentIdLogoGetError>,
+    GetTournamentLogoApiTournamentsTournamentIdLogoGetError,
     unknown,
     ReturnType<typeof getTournamentLogoApiTournamentsTournamentIdLogoGetQueryKey>
   >({
@@ -1205,12 +1213,12 @@ export const uploadLogoApiTournamentsTournamentIdLogoPostMutation = (
   options?: Partial<Options<UploadLogoApiTournamentsTournamentIdLogoPostData>>,
 ): UseMutationOptions<
   UploadLogoApiTournamentsTournamentIdLogoPostResponse,
-  AxiosError<UploadLogoApiTournamentsTournamentIdLogoPostError>,
+  UploadLogoApiTournamentsTournamentIdLogoPostError,
   Options<UploadLogoApiTournamentsTournamentIdLogoPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     UploadLogoApiTournamentsTournamentIdLogoPostResponse,
-    AxiosError<UploadLogoApiTournamentsTournamentIdLogoPostError>,
+    UploadLogoApiTournamentsTournamentIdLogoPostError,
     Options<UploadLogoApiTournamentsTournamentIdLogoPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1232,12 +1240,12 @@ export const createMatchApiTournamentsTournamentIdMatchesPostMutation = (
   options?: Partial<Options<CreateMatchApiTournamentsTournamentIdMatchesPostData>>,
 ): UseMutationOptions<
   CreateMatchApiTournamentsTournamentIdMatchesPostResponse,
-  AxiosError<CreateMatchApiTournamentsTournamentIdMatchesPostError>,
+  CreateMatchApiTournamentsTournamentIdMatchesPostError,
   Options<CreateMatchApiTournamentsTournamentIdMatchesPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     CreateMatchApiTournamentsTournamentIdMatchesPostResponse,
-    AxiosError<CreateMatchApiTournamentsTournamentIdMatchesPostError>,
+    CreateMatchApiTournamentsTournamentIdMatchesPostError,
     Options<CreateMatchApiTournamentsTournamentIdMatchesPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1259,12 +1267,12 @@ export const deleteMatchApiTournamentsTournamentIdMatchesMatchIdDeleteMutation =
   options?: Partial<Options<DeleteMatchApiTournamentsTournamentIdMatchesMatchIdDeleteData>>,
 ): UseMutationOptions<
   DeleteMatchApiTournamentsTournamentIdMatchesMatchIdDeleteResponse,
-  AxiosError<DeleteMatchApiTournamentsTournamentIdMatchesMatchIdDeleteError>,
+  DeleteMatchApiTournamentsTournamentIdMatchesMatchIdDeleteError,
   Options<DeleteMatchApiTournamentsTournamentIdMatchesMatchIdDeleteData>
 > => {
   const mutationOptions: UseMutationOptions<
     DeleteMatchApiTournamentsTournamentIdMatchesMatchIdDeleteResponse,
-    AxiosError<DeleteMatchApiTournamentsTournamentIdMatchesMatchIdDeleteError>,
+    DeleteMatchApiTournamentsTournamentIdMatchesMatchIdDeleteError,
     Options<DeleteMatchApiTournamentsTournamentIdMatchesMatchIdDeleteData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1290,12 +1298,12 @@ export const updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutMutation 
   options?: Partial<Options<UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutData>>,
 ): UseMutationOptions<
   UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutResponse,
-  AxiosError<UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutError>,
+  UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutError,
   Options<UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutResponse,
-    AxiosError<UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutError>,
+    UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutError,
     Options<UpdateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1310,6 +1318,36 @@ export const updateMatchByIdApiTournamentsTournamentIdMatchesMatchIdPutMutation 
   return mutationOptions;
 };
 
+export const getMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetQueryKey = (
+  options: Options<GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetData>,
+) => createQueryKey('getMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGet', options);
+
+/**
+ * Get Match Changes
+ *
+ * The correction history recorded for this match, newest entry first.
+ */
+export const getMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetOptions = (
+  options: Options<GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetData>,
+) =>
+  queryOptions<
+    GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetResponse,
+    GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetError,
+    GetMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetResponse,
+    ReturnType<typeof getMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getMatchChangesApiTournamentsTournamentIdMatchesMatchIdChangesGetQueryKey(options),
+  });
+
 /**
  * Retract Match Game
  *
@@ -1322,12 +1360,12 @@ export const retractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNu
     >,
   ): UseMutationOptions<
     RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteResponse,
-    AxiosError<RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteError>,
+    RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteError,
     Options<RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteData>
   > => {
     const mutationOptions: UseMutationOptions<
       RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteResponse,
-      AxiosError<RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteError>,
+      RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteError,
       Options<RetractMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberDeleteData>
     > = {
       mutationFn: async (fnOptions) => {
@@ -1355,12 +1393,12 @@ export const saveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumbe
   >,
 ): UseMutationOptions<
   SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutResponse,
-  AxiosError<SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutError>,
+  SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutError,
   Options<SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutResponse,
-    AxiosError<SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutError>,
+    SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutError,
     Options<SaveMatchGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberPutData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1390,12 +1428,12 @@ export const confirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGame
     >,
   ): UseMutationOptions<
     ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostResponse,
-    AxiosError<ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostError>,
+    ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostError,
     Options<ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostData>
   > => {
     const mutationOptions: UseMutationOptions<
       ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostResponse,
-      AxiosError<ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostError>,
+      ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostError,
       Options<ConfirmMatchzyGameApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberMatchzyConfirmPostData>
     > = {
       mutationFn: async (fnOptions) => {
@@ -1425,12 +1463,12 @@ export const removeMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGame
     >,
   ): UseMutationOptions<
     RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteResponse,
-    AxiosError<RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteError>,
+    RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteError,
     Options<RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteData>
   > => {
     const mutationOptions: UseMutationOptions<
       RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteResponse,
-      AxiosError<RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteError>,
+      RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteError,
       Options<RemoveMatchzyStatsApiTournamentsTournamentIdMatchesMatchIdGamesGameNumberStatsDeleteData>
     > = {
       mutationFn: async (fnOptions) => {
@@ -1463,7 +1501,7 @@ export const getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetOp
 ) =>
   queryOptions<
     GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponse,
-    AxiosError<GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetError>,
+    GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetError,
     GetMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetResponse,
     ReturnType<typeof getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetQueryKey>
   >({
@@ -1491,12 +1529,12 @@ export const issueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsP
   >,
 ): UseMutationOptions<
   IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostResponse,
-  AxiosError<IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostError>,
+  IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostError,
   Options<IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostResponse,
-    AxiosError<IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostError>,
+    IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostError,
     Options<IssueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1533,7 +1571,7 @@ export const getMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRun
   ) =>
     queryOptions<
       GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetResponse,
-      AxiosError<GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetError>,
+      GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetError,
       GetMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetResponse,
       ReturnType<
         typeof getMatchzyCommandApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdCommandGetQueryKey
@@ -1577,7 +1615,7 @@ export const downloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchz
   ) =>
     queryOptions<
       unknown,
-      AxiosError<DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetError>,
+      DownloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetError,
       unknown,
       ReturnType<
         typeof downloadMatchzyConfigApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsRunIdConfigGetQueryKey
@@ -1613,14 +1651,14 @@ export const getMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboar
  * Get Match Scoreboard
  *
  * The players' statistics of every confirmed game of a published match. Many visitors share one
- * computation of it, until a score, statistics or a round's publication changes.
+ * computation across workers, invalidated immediately when scores, stats, or names change.
  */
 export const getMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetOptions = (
   options: Options<GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetData>,
 ) =>
   queryOptions<
     GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetResponse,
-    AxiosError<GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetError>,
+    GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetError,
     GetMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetResponse,
     ReturnType<
       typeof getMatchScoreboardApiTournamentsTournamentIdMatchesMatchIdScoreboardGetQueryKey
@@ -1652,12 +1690,12 @@ export const updateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutM
   >,
 ): UseMutationOptions<
   UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutResponse,
-  AxiosError<UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutError>,
+  UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutError,
   Options<UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutResponse,
-    AxiosError<UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutError>,
+    UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutError,
     Options<UpdateMatchSeriesApiTournamentsTournamentIdMatchesMatchIdSeriesPutData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1682,12 +1720,12 @@ export const disableMatchzyApiTournamentsTournamentIdMatchzyDeleteMutation = (
   options?: Partial<Options<DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteData>>,
 ): UseMutationOptions<
   DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteResponse,
-  AxiosError<DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteError>,
+  DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteError,
   Options<DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteData>
 > => {
   const mutationOptions: UseMutationOptions<
     DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteResponse,
-    AxiosError<DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteError>,
+    DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteError,
     Options<DisableMatchzyApiTournamentsTournamentIdMatchzyDeleteData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1714,7 +1752,7 @@ export const getMatchzySettingsApiTournamentsTournamentIdMatchzyGetOptions = (
 ) =>
   queryOptions<
     GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetResponse,
-    AxiosError<GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetError>,
+    GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetError,
     GetMatchzySettingsApiTournamentsTournamentIdMatchzyGetResponse,
     ReturnType<typeof getMatchzySettingsApiTournamentsTournamentIdMatchzyGetQueryKey>
   >({
@@ -1740,12 +1778,12 @@ export const saveMatchzySettingsApiTournamentsTournamentIdMatchzyPutMutation = (
   options?: Partial<Options<SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutData>>,
 ): UseMutationOptions<
   SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutResponse,
-  AxiosError<SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutError>,
+  SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutError,
   Options<SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutResponse,
-    AxiosError<SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutError>,
+    SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutError,
     Options<SaveMatchzySettingsApiTournamentsTournamentIdMatchzyPutData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1774,7 +1812,7 @@ export const getMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetOpt
 ) =>
   queryOptions<
     GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetResponse,
-    AxiosError<GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetError>,
+    GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetError,
     GetMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetResponse,
     ReturnType<typeof getMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyGetQueryKey>
   >({
@@ -1802,12 +1840,12 @@ export const rotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPos
   >,
 ): UseMutationOptions<
   RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostResponse,
-  AxiosError<RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostError>,
+  RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostError,
   Options<RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostResponse,
-    AxiosError<RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostError>,
+    RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostError,
     Options<RotateMatchzyServerKeyApiTournamentsTournamentIdMatchzyServerKeyPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1835,12 +1873,12 @@ export const receiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostMutati
   options?: Partial<Options<ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostData>>,
 ): UseMutationOptions<
   ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostResponse,
-  AxiosError<ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostError>,
+  ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostError,
   Options<ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostResponse,
-    AxiosError<ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostError>,
+    ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostError,
     Options<ReceiveMatchzyStatsApiTournamentsTournamentIdMatchzyStatsPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1873,7 +1911,7 @@ export const getNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetO
 ) =>
   queryOptions<
     GetNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetResponse,
-    AxiosError<GetNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetError>,
+    GetNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetError,
     GetNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetResponse,
     ReturnType<typeof getNextStageRankingsApiTournamentsTournamentIdNextStageRankingsGetQueryKey>
   >({
@@ -1903,7 +1941,7 @@ export const getTournamentOrganizersApiTournamentsTournamentIdOrganizersGetOptio
 ) =>
   queryOptions<
     GetTournamentOrganizersApiTournamentsTournamentIdOrganizersGetResponse,
-    AxiosError<GetTournamentOrganizersApiTournamentsTournamentIdOrganizersGetError>,
+    GetTournamentOrganizersApiTournamentsTournamentIdOrganizersGetError,
     GetTournamentOrganizersApiTournamentsTournamentIdOrganizersGetResponse,
     ReturnType<typeof getTournamentOrganizersApiTournamentsTournamentIdOrganizersGetQueryKey>
   >({
@@ -1928,12 +1966,12 @@ export const addTournamentOrganizerApiTournamentsTournamentIdOrganizersPostMutat
   options?: Partial<Options<AddTournamentOrganizerApiTournamentsTournamentIdOrganizersPostData>>,
 ): UseMutationOptions<
   AddTournamentOrganizerApiTournamentsTournamentIdOrganizersPostResponse,
-  AxiosError<AddTournamentOrganizerApiTournamentsTournamentIdOrganizersPostError>,
+  AddTournamentOrganizerApiTournamentsTournamentIdOrganizersPostError,
   Options<AddTournamentOrganizerApiTournamentsTournamentIdOrganizersPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     AddTournamentOrganizerApiTournamentsTournamentIdOrganizersPostResponse,
-    AxiosError<AddTournamentOrganizerApiTournamentsTournamentIdOrganizersPostError>,
+    AddTournamentOrganizerApiTournamentsTournamentIdOrganizersPostError,
     Options<AddTournamentOrganizerApiTournamentsTournamentIdOrganizersPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1959,12 +1997,12 @@ export const removeTournamentOrganizerApiTournamentsTournamentIdOrganizersUserId
   >,
 ): UseMutationOptions<
   RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteResponse,
-  AxiosError<RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteError>,
+  RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteError,
   Options<RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteData>
 > => {
   const mutationOptions: UseMutationOptions<
     RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteResponse,
-    AxiosError<RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteError>,
+    RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteError,
     Options<RemoveTournamentOrganizerApiTournamentsTournamentIdOrganizersUserIdDeleteData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -1990,12 +2028,12 @@ export const transferTournamentOwnershipApiTournamentsTournamentIdOwnerPutMutati
   options?: Partial<Options<TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutData>>,
 ): UseMutationOptions<
   TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutResponse,
-  AxiosError<TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutError>,
+  TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutError,
   Options<TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutResponse,
-    AxiosError<TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutError>,
+    TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutError,
     Options<TransferTournamentOwnershipApiTournamentsTournamentIdOwnerPutData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2017,15 +2055,15 @@ export const getPlayerStatsApiTournamentsTournamentIdPlayerStatsGetQueryKey = (
 /**
  * Get Player Stats
  *
- * Every player's totals over the tournament's published games with statistics. Shared by many
- * visitors like the scoreboards.
+ * Every player's totals over the tournament's published games with statistics. Shared across
+ * workers like the scoreboards.
  */
 export const getPlayerStatsApiTournamentsTournamentIdPlayerStatsGetOptions = (
   options: Options<GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetData>,
 ) =>
   queryOptions<
     GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetResponse,
-    AxiosError<GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetError>,
+    GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetError,
     GetPlayerStatsApiTournamentsTournamentIdPlayerStatsGetResponse,
     ReturnType<typeof getPlayerStatsApiTournamentsTournamentIdPlayerStatsGetQueryKey>
   >({
@@ -2055,7 +2093,7 @@ export const getTournamentPlayersApiTournamentsTournamentIdPlayersGetOptions = (
 ) =>
   queryOptions<
     GetTournamentPlayersApiTournamentsTournamentIdPlayersGetResponse,
-    AxiosError<GetTournamentPlayersApiTournamentsTournamentIdPlayersGetError>,
+    GetTournamentPlayersApiTournamentsTournamentIdPlayersGetError,
     GetTournamentPlayersApiTournamentsTournamentIdPlayersGetResponse,
     ReturnType<typeof getTournamentPlayersApiTournamentsTournamentIdPlayersGetQueryKey>
   >({
@@ -2120,7 +2158,7 @@ export const getTournamentPlayersApiTournamentsTournamentIdPlayersGetInfiniteOpt
 ) => {
   const opts = infiniteQueryOptions<
     GetTournamentPlayersApiTournamentsTournamentIdPlayersGetResponse,
-    AxiosError<GetTournamentPlayersApiTournamentsTournamentIdPlayersGetError>,
+    GetTournamentPlayersApiTournamentsTournamentIdPlayersGetError,
     InfiniteData<GetTournamentPlayersApiTournamentsTournamentIdPlayersGetResponse>,
     QueryKey<Options<GetTournamentPlayersApiTournamentsTournamentIdPlayersGetData>>,
     | number
@@ -2171,7 +2209,7 @@ export const getRankingsApiTournamentsTournamentIdRankingsGetOptions = (
 ) =>
   queryOptions<
     GetRankingsApiTournamentsTournamentIdRankingsGetResponse,
-    AxiosError<GetRankingsApiTournamentsTournamentIdRankingsGetError>,
+    GetRankingsApiTournamentsTournamentIdRankingsGetError,
     GetRankingsApiTournamentsTournamentIdRankingsGetResponse,
     ReturnType<typeof getRankingsApiTournamentsTournamentIdRankingsGetQueryKey>
   >({
@@ -2194,12 +2232,12 @@ export const createRankingApiTournamentsTournamentIdRankingsPostMutation = (
   options?: Partial<Options<CreateRankingApiTournamentsTournamentIdRankingsPostData>>,
 ): UseMutationOptions<
   CreateRankingApiTournamentsTournamentIdRankingsPostResponse,
-  AxiosError<CreateRankingApiTournamentsTournamentIdRankingsPostError>,
+  CreateRankingApiTournamentsTournamentIdRankingsPostError,
   Options<CreateRankingApiTournamentsTournamentIdRankingsPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     CreateRankingApiTournamentsTournamentIdRankingsPostResponse,
-    AxiosError<CreateRankingApiTournamentsTournamentIdRankingsPostError>,
+    CreateRankingApiTournamentsTournamentIdRankingsPostError,
     Options<CreateRankingApiTournamentsTournamentIdRankingsPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2221,12 +2259,12 @@ export const deleteRankingApiTournamentsTournamentIdRankingsRankingIdDeleteMutat
   options?: Partial<Options<DeleteRankingApiTournamentsTournamentIdRankingsRankingIdDeleteData>>,
 ): UseMutationOptions<
   DeleteRankingApiTournamentsTournamentIdRankingsRankingIdDeleteResponse,
-  AxiosError<DeleteRankingApiTournamentsTournamentIdRankingsRankingIdDeleteError>,
+  DeleteRankingApiTournamentsTournamentIdRankingsRankingIdDeleteError,
   Options<DeleteRankingApiTournamentsTournamentIdRankingsRankingIdDeleteData>
 > => {
   const mutationOptions: UseMutationOptions<
     DeleteRankingApiTournamentsTournamentIdRankingsRankingIdDeleteResponse,
-    AxiosError<DeleteRankingApiTournamentsTournamentIdRankingsRankingIdDeleteError>,
+    DeleteRankingApiTournamentsTournamentIdRankingsRankingIdDeleteError,
     Options<DeleteRankingApiTournamentsTournamentIdRankingsRankingIdDeleteData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2248,12 +2286,12 @@ export const updateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutMuta
   options?: Partial<Options<UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutData>>,
 ): UseMutationOptions<
   UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutResponse,
-  AxiosError<UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutError>,
+  UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutError,
   Options<UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutResponse,
-    AxiosError<UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutError>,
+    UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutError,
     Options<UpdateRankingByIdApiTournamentsTournamentIdRankingsRankingIdPutData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2280,12 +2318,12 @@ export const createRoundApiTournamentsTournamentIdRoundsPostMutation = (
   options?: Partial<Options<CreateRoundApiTournamentsTournamentIdRoundsPostData>>,
 ): UseMutationOptions<
   CreateRoundApiTournamentsTournamentIdRoundsPostResponse,
-  AxiosError<CreateRoundApiTournamentsTournamentIdRoundsPostError>,
+  CreateRoundApiTournamentsTournamentIdRoundsPostError,
   Options<CreateRoundApiTournamentsTournamentIdRoundsPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     CreateRoundApiTournamentsTournamentIdRoundsPostResponse,
-    AxiosError<CreateRoundApiTournamentsTournamentIdRoundsPostError>,
+    CreateRoundApiTournamentsTournamentIdRoundsPostError,
     Options<CreateRoundApiTournamentsTournamentIdRoundsPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2307,12 +2345,12 @@ export const deleteRoundApiTournamentsTournamentIdRoundsRoundIdDeleteMutation = 
   options?: Partial<Options<DeleteRoundApiTournamentsTournamentIdRoundsRoundIdDeleteData>>,
 ): UseMutationOptions<
   DeleteRoundApiTournamentsTournamentIdRoundsRoundIdDeleteResponse,
-  AxiosError<DeleteRoundApiTournamentsTournamentIdRoundsRoundIdDeleteError>,
+  DeleteRoundApiTournamentsTournamentIdRoundsRoundIdDeleteError,
   Options<DeleteRoundApiTournamentsTournamentIdRoundsRoundIdDeleteData>
 > => {
   const mutationOptions: UseMutationOptions<
     DeleteRoundApiTournamentsTournamentIdRoundsRoundIdDeleteResponse,
-    AxiosError<DeleteRoundApiTournamentsTournamentIdRoundsRoundIdDeleteError>,
+    DeleteRoundApiTournamentsTournamentIdRoundsRoundIdDeleteError,
     Options<DeleteRoundApiTournamentsTournamentIdRoundsRoundIdDeleteData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2338,12 +2376,12 @@ export const updateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPutMutation =
   options?: Partial<Options<UpdateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPutData>>,
 ): UseMutationOptions<
   UpdateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPutResponse,
-  AxiosError<UpdateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPutError>,
+  UpdateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPutError,
   Options<UpdateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     UpdateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPutResponse,
-    AxiosError<UpdateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPutError>,
+    UpdateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPutError,
     Options<UpdateRoundByIdApiTournamentsTournamentIdRoundsRoundIdPutData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2369,16 +2407,45 @@ export const regenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePos
   >,
 ): UseMutationOptions<
   RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostResponse,
-  AxiosError<RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostError>,
+  RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostError,
   Options<RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostData>
 > => {
   const mutationOptions: UseMutationOptions<
     RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostResponse,
-    AxiosError<RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostError>,
+    RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostError,
     Options<RegenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePostData>
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await regenerateRoundApiTournamentsTournamentIdRoundsRoundIdRegeneratePost({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Swap Round Teams
+ *
+ * Swap two teams between matches in a draft Swiss round in one transaction.
+ */
+export const swapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostMutation = (
+  options?: Partial<Options<SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostData>>,
+): UseMutationOptions<
+  SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostResponse,
+  SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostError,
+  Options<SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostResponse,
+    SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostError,
+    Options<SwapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPostData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await swapRoundTeamsApiTournamentsTournamentIdRoundsRoundIdSwapPost({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -2399,12 +2466,12 @@ export const scheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostMutatio
   options?: Partial<Options<ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostData>>,
 ): UseMutationOptions<
   ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostResponse,
-  AxiosError<ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostError>,
+  ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostError,
   Options<ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostResponse,
-    AxiosError<ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostError>,
+    ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostError,
     Options<ScheduleMatchesApiTournamentsTournamentIdScheduleMatchesPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2426,12 +2493,12 @@ export const createStageItemApiTournamentsTournamentIdStageItemsPostMutation = (
   options?: Partial<Options<CreateStageItemApiTournamentsTournamentIdStageItemsPostData>>,
 ): UseMutationOptions<
   CreateStageItemApiTournamentsTournamentIdStageItemsPostResponse,
-  AxiosError<CreateStageItemApiTournamentsTournamentIdStageItemsPostError>,
+  CreateStageItemApiTournamentsTournamentIdStageItemsPostError,
   Options<CreateStageItemApiTournamentsTournamentIdStageItemsPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     CreateStageItemApiTournamentsTournamentIdStageItemsPostResponse,
-    AxiosError<CreateStageItemApiTournamentsTournamentIdStageItemsPostError>,
+    CreateStageItemApiTournamentsTournamentIdStageItemsPostError,
     Options<CreateStageItemApiTournamentsTournamentIdStageItemsPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2460,12 +2527,12 @@ export const deleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDelet
   >,
 ): UseMutationOptions<
   DeleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDeleteResponse,
-  AxiosError<DeleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDeleteError>,
+  DeleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDeleteError,
   Options<DeleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDeleteData>
 > => {
   const mutationOptions: UseMutationOptions<
     DeleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDeleteResponse,
-    AxiosError<DeleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDeleteError>,
+    DeleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDeleteError,
     Options<DeleteStageItemApiTournamentsTournamentIdStageItemsStageItemIdDeleteData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2490,12 +2557,12 @@ export const updateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPutMu
   options?: Partial<Options<UpdateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPutData>>,
 ): UseMutationOptions<
   UpdateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPutResponse,
-  AxiosError<UpdateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPutError>,
+  UpdateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPutError,
   Options<UpdateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     UpdateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPutResponse,
-    AxiosError<UpdateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPutError>,
+    UpdateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPutError,
     Options<UpdateStageItemApiTournamentsTournamentIdStageItemsStageItemIdPutData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2520,12 +2587,12 @@ export const updateStageItemInputApiTournamentsTournamentIdStageItemsStageItemId
     >,
   ): UseMutationOptions<
     UpdateStageItemInputApiTournamentsTournamentIdStageItemsStageItemIdInputsStageItemInputIdPutResponse,
-    AxiosError<UpdateStageItemInputApiTournamentsTournamentIdStageItemsStageItemIdInputsStageItemInputIdPutError>,
+    UpdateStageItemInputApiTournamentsTournamentIdStageItemsStageItemIdInputsStageItemInputIdPutError,
     Options<UpdateStageItemInputApiTournamentsTournamentIdStageItemsStageItemIdInputsStageItemInputIdPutData>
   > => {
     const mutationOptions: UseMutationOptions<
       UpdateStageItemInputApiTournamentsTournamentIdStageItemsStageItemIdInputsStageItemInputIdPutResponse,
-      AxiosError<UpdateStageItemInputApiTournamentsTournamentIdStageItemsStageItemIdInputsStageItemInputIdPutError>,
+      UpdateStageItemInputApiTournamentsTournamentIdStageItemsStageItemIdInputsStageItemInputIdPutError,
       Options<UpdateStageItemInputApiTournamentsTournamentIdStageItemsStageItemIdInputsStageItemInputIdPutData>
     > = {
       mutationFn: async (fnOptions) => {
@@ -2555,7 +2622,7 @@ export const getStagesApiTournamentsTournamentIdStagesGetOptions = (
 ) =>
   queryOptions<
     GetStagesApiTournamentsTournamentIdStagesGetResponse,
-    AxiosError<GetStagesApiTournamentsTournamentIdStagesGetError>,
+    GetStagesApiTournamentsTournamentIdStagesGetError,
     GetStagesApiTournamentsTournamentIdStagesGetResponse,
     ReturnType<typeof getStagesApiTournamentsTournamentIdStagesGetQueryKey>
   >({
@@ -2578,12 +2645,12 @@ export const createStageApiTournamentsTournamentIdStagesPostMutation = (
   options?: Partial<Options<CreateStageApiTournamentsTournamentIdStagesPostData>>,
 ): UseMutationOptions<
   CreateStageApiTournamentsTournamentIdStagesPostResponse,
-  AxiosError<CreateStageApiTournamentsTournamentIdStagesPostError>,
+  CreateStageApiTournamentsTournamentIdStagesPostError,
   Options<CreateStageApiTournamentsTournamentIdStagesPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     CreateStageApiTournamentsTournamentIdStagesPostResponse,
-    AxiosError<CreateStageApiTournamentsTournamentIdStagesPostError>,
+    CreateStageApiTournamentsTournamentIdStagesPostError,
     Options<CreateStageApiTournamentsTournamentIdStagesPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2605,12 +2672,12 @@ export const activateNextStageApiTournamentsTournamentIdStagesActivatePostMutati
   options?: Partial<Options<ActivateNextStageApiTournamentsTournamentIdStagesActivatePostData>>,
 ): UseMutationOptions<
   ActivateNextStageApiTournamentsTournamentIdStagesActivatePostResponse,
-  AxiosError<ActivateNextStageApiTournamentsTournamentIdStagesActivatePostError>,
+  ActivateNextStageApiTournamentsTournamentIdStagesActivatePostError,
   Options<ActivateNextStageApiTournamentsTournamentIdStagesActivatePostData>
 > => {
   const mutationOptions: UseMutationOptions<
     ActivateNextStageApiTournamentsTournamentIdStagesActivatePostResponse,
-    AxiosError<ActivateNextStageApiTournamentsTournamentIdStagesActivatePostError>,
+    ActivateNextStageApiTournamentsTournamentIdStagesActivatePostError,
     Options<ActivateNextStageApiTournamentsTournamentIdStagesActivatePostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2632,12 +2699,12 @@ export const deleteStageApiTournamentsTournamentIdStagesStageIdDeleteMutation = 
   options?: Partial<Options<DeleteStageApiTournamentsTournamentIdStagesStageIdDeleteData>>,
 ): UseMutationOptions<
   DeleteStageApiTournamentsTournamentIdStagesStageIdDeleteResponse,
-  AxiosError<DeleteStageApiTournamentsTournamentIdStagesStageIdDeleteError>,
+  DeleteStageApiTournamentsTournamentIdStagesStageIdDeleteError,
   Options<DeleteStageApiTournamentsTournamentIdStagesStageIdDeleteData>
 > => {
   const mutationOptions: UseMutationOptions<
     DeleteStageApiTournamentsTournamentIdStagesStageIdDeleteResponse,
-    AxiosError<DeleteStageApiTournamentsTournamentIdStagesStageIdDeleteError>,
+    DeleteStageApiTournamentsTournamentIdStagesStageIdDeleteError,
     Options<DeleteStageApiTournamentsTournamentIdStagesStageIdDeleteData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2659,12 +2726,12 @@ export const updateStageApiTournamentsTournamentIdStagesStageIdPutMutation = (
   options?: Partial<Options<UpdateStageApiTournamentsTournamentIdStagesStageIdPutData>>,
 ): UseMutationOptions<
   UpdateStageApiTournamentsTournamentIdStagesStageIdPutResponse,
-  AxiosError<UpdateStageApiTournamentsTournamentIdStagesStageIdPutError>,
+  UpdateStageApiTournamentsTournamentIdStagesStageIdPutError,
   Options<UpdateStageApiTournamentsTournamentIdStagesStageIdPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     UpdateStageApiTournamentsTournamentIdStagesStageIdPutResponse,
-    AxiosError<UpdateStageApiTournamentsTournamentIdStagesStageIdPutError>,
+    UpdateStageApiTournamentsTournamentIdStagesStageIdPutError,
     Options<UpdateStageApiTournamentsTournamentIdStagesStageIdPutData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2693,7 +2760,7 @@ export const getStandingsApiTournamentsTournamentIdStandingsGetOptions = (
 ) =>
   queryOptions<
     GetStandingsApiTournamentsTournamentIdStandingsGetResponse,
-    AxiosError<GetStandingsApiTournamentsTournamentIdStandingsGetError>,
+    GetStandingsApiTournamentsTournamentIdStandingsGetError,
     GetStandingsApiTournamentsTournamentIdStandingsGetResponse,
     ReturnType<typeof getStandingsApiTournamentsTournamentIdStandingsGetQueryKey>
   >({
@@ -2723,7 +2790,7 @@ export const getTournamentTeamsApiTournamentsTournamentIdTeamsGetOptions = (
 ) =>
   queryOptions<
     GetTournamentTeamsApiTournamentsTournamentIdTeamsGetResponse,
-    AxiosError<GetTournamentTeamsApiTournamentsTournamentIdTeamsGetError>,
+    GetTournamentTeamsApiTournamentsTournamentIdTeamsGetError,
     GetTournamentTeamsApiTournamentsTournamentIdTeamsGetResponse,
     ReturnType<typeof getTournamentTeamsApiTournamentsTournamentIdTeamsGetQueryKey>
   >({
@@ -2754,7 +2821,7 @@ export const getTournamentTeamsApiTournamentsTournamentIdTeamsGetInfiniteOptions
 ) => {
   const opts = infiniteQueryOptions<
     GetTournamentTeamsApiTournamentsTournamentIdTeamsGetResponse,
-    AxiosError<GetTournamentTeamsApiTournamentsTournamentIdTeamsGetError>,
+    GetTournamentTeamsApiTournamentsTournamentIdTeamsGetError,
     InfiniteData<GetTournamentTeamsApiTournamentsTournamentIdTeamsGetResponse>,
     QueryKey<Options<GetTournamentTeamsApiTournamentsTournamentIdTeamsGetData>>,
     | number
@@ -2803,12 +2870,12 @@ export const addTournamentTeamsApiTournamentsTournamentIdTeamsPostMutation = (
   options?: Partial<Options<AddTournamentTeamsApiTournamentsTournamentIdTeamsPostData>>,
 ): UseMutationOptions<
   AddTournamentTeamsApiTournamentsTournamentIdTeamsPostResponse,
-  AxiosError<AddTournamentTeamsApiTournamentsTournamentIdTeamsPostError>,
+  AddTournamentTeamsApiTournamentsTournamentIdTeamsPostError,
   Options<AddTournamentTeamsApiTournamentsTournamentIdTeamsPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     AddTournamentTeamsApiTournamentsTournamentIdTeamsPostResponse,
-    AxiosError<AddTournamentTeamsApiTournamentsTournamentIdTeamsPostError>,
+    AddTournamentTeamsApiTournamentsTournamentIdTeamsPostError,
     Options<AddTournamentTeamsApiTournamentsTournamentIdTeamsPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2832,12 +2899,12 @@ export const removeTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteMuta
   options?: Partial<Options<RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteData>>,
 ): UseMutationOptions<
   RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteResponse,
-  AxiosError<RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteError>,
+  RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteError,
   Options<RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteData>
 > => {
   const mutationOptions: UseMutationOptions<
     RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteResponse,
-    AxiosError<RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteError>,
+    RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteError,
     Options<RemoveTournamentTeamApiTournamentsTournamentIdTeamsTeamIdDeleteData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2859,12 +2926,12 @@ export const updateTournamentTeamApiTournamentsTournamentIdTeamsTeamIdPutMutatio
   options?: Partial<Options<UpdateTournamentTeamApiTournamentsTournamentIdTeamsTeamIdPutData>>,
 ): UseMutationOptions<
   UpdateTournamentTeamApiTournamentsTournamentIdTeamsTeamIdPutResponse,
-  AxiosError<UpdateTournamentTeamApiTournamentsTournamentIdTeamsTeamIdPutError>,
+  UpdateTournamentTeamApiTournamentsTournamentIdTeamsTeamIdPutError,
   Options<UpdateTournamentTeamApiTournamentsTournamentIdTeamsTeamIdPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     UpdateTournamentTeamApiTournamentsTournamentIdTeamsTeamIdPutResponse,
-    AxiosError<UpdateTournamentTeamApiTournamentsTournamentIdTeamsTeamIdPutError>,
+    UpdateTournamentTeamApiTournamentsTournamentIdTeamsTeamIdPutError,
     Options<UpdateTournamentTeamApiTournamentsTournamentIdTeamsTeamIdPutData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2889,12 +2956,12 @@ export const createTournamentTeamsApiTournamentsTournamentIdTeamsMultiPostMutati
   options?: Partial<Options<CreateTournamentTeamsApiTournamentsTournamentIdTeamsMultiPostData>>,
 ): UseMutationOptions<
   CreateTournamentTeamsApiTournamentsTournamentIdTeamsMultiPostResponse,
-  AxiosError<CreateTournamentTeamsApiTournamentsTournamentIdTeamsMultiPostError>,
+  CreateTournamentTeamsApiTournamentsTournamentIdTeamsMultiPostError,
   Options<CreateTournamentTeamsApiTournamentsTournamentIdTeamsMultiPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     CreateTournamentTeamsApiTournamentsTournamentIdTeamsMultiPostResponse,
-    AxiosError<CreateTournamentTeamsApiTournamentsTournamentIdTeamsMultiPostError>,
+    CreateTournamentTeamsApiTournamentsTournamentIdTeamsMultiPostError,
     Options<CreateTournamentTeamsApiTournamentsTournamentIdTeamsMultiPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -2925,7 +2992,7 @@ export const getTournamentWorkspaceApiTournamentsTournamentIdWorkspaceGetOptions
 ) =>
   queryOptions<
     GetTournamentWorkspaceApiTournamentsTournamentIdWorkspaceGetResponse,
-    AxiosError<GetTournamentWorkspaceApiTournamentsTournamentIdWorkspaceGetError>,
+    GetTournamentWorkspaceApiTournamentsTournamentIdWorkspaceGetError,
     GetTournamentWorkspaceApiTournamentsTournamentIdWorkspaceGetResponse,
     ReturnType<typeof getTournamentWorkspaceApiTournamentsTournamentIdWorkspaceGetQueryKey>
   >({
@@ -2950,7 +3017,7 @@ export const getUserApiUsersMeGetQueryKey = (options?: Options<GetUserApiUsersMe
 export const getUserApiUsersMeGetOptions = (options?: Options<GetUserApiUsersMeGetData>) =>
   queryOptions<
     GetUserApiUsersMeGetResponse,
-    AxiosError<DefaultError>,
+    DefaultError,
     GetUserApiUsersMeGetResponse,
     ReturnType<typeof getUserApiUsersMeGetQueryKey>
   >({
@@ -2973,12 +3040,12 @@ export const registerUserApiUsersRegisterPostMutation = (
   options?: Partial<Options<RegisterUserApiUsersRegisterPostData>>,
 ): UseMutationOptions<
   RegisterUserApiUsersRegisterPostResponse,
-  AxiosError<RegisterUserApiUsersRegisterPostError>,
+  RegisterUserApiUsersRegisterPostError,
   Options<RegisterUserApiUsersRegisterPostData>
 > => {
   const mutationOptions: UseMutationOptions<
     RegisterUserApiUsersRegisterPostResponse,
-    AxiosError<RegisterUserApiUsersRegisterPostError>,
+    RegisterUserApiUsersRegisterPostError,
     Options<RegisterUserApiUsersRegisterPostData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -3002,7 +3069,7 @@ export const getMeApiUsersUserIdGetQueryKey = (options: Options<GetMeApiUsersUse
 export const getMeApiUsersUserIdGetOptions = (options: Options<GetMeApiUsersUserIdGetData>) =>
   queryOptions<
     GetMeApiUsersUserIdGetResponse,
-    AxiosError<GetMeApiUsersUserIdGetError>,
+    GetMeApiUsersUserIdGetError,
     GetMeApiUsersUserIdGetResponse,
     ReturnType<typeof getMeApiUsersUserIdGetQueryKey>
   >({
@@ -3025,12 +3092,12 @@ export const updateUserDetailsApiUsersUserIdPutMutation = (
   options?: Partial<Options<UpdateUserDetailsApiUsersUserIdPutData>>,
 ): UseMutationOptions<
   UpdateUserDetailsApiUsersUserIdPutResponse,
-  AxiosError<UpdateUserDetailsApiUsersUserIdPutError>,
+  UpdateUserDetailsApiUsersUserIdPutError,
   Options<UpdateUserDetailsApiUsersUserIdPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     UpdateUserDetailsApiUsersUserIdPutResponse,
-    AxiosError<UpdateUserDetailsApiUsersUserIdPutError>,
+    UpdateUserDetailsApiUsersUserIdPutError,
     Options<UpdateUserDetailsApiUsersUserIdPutData>
   > = {
     mutationFn: async (fnOptions) => {
@@ -3056,12 +3123,12 @@ export const putUserPasswordApiUsersUserIdPasswordPutMutation = (
   options?: Partial<Options<PutUserPasswordApiUsersUserIdPasswordPutData>>,
 ): UseMutationOptions<
   PutUserPasswordApiUsersUserIdPasswordPutResponse,
-  AxiosError<PutUserPasswordApiUsersUserIdPasswordPutError>,
+  PutUserPasswordApiUsersUserIdPasswordPutError,
   Options<PutUserPasswordApiUsersUserIdPasswordPutData>
 > => {
   const mutationOptions: UseMutationOptions<
     PutUserPasswordApiUsersUserIdPasswordPutResponse,
-    AxiosError<PutUserPasswordApiUsersUserIdPasswordPutError>,
+    PutUserPasswordApiUsersUserIdPasswordPutError,
     Options<PutUserPasswordApiUsersUserIdPasswordPutData>
   > = {
     mutationFn: async (fnOptions) => {

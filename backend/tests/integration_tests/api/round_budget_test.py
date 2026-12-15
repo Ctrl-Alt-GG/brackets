@@ -5,8 +5,7 @@ from sqlalchemy import func, select
 
 from bracket import orm
 from bracket.database import session_scope
-from bracket.logic.subscriptions import LIMITS, Limit
-from bracket.models.enums import UserAccountType
+from bracket.logic.limits import LIMITS, Limit
 from tests.integration_tests.api.flows import api_tournament
 from tests.integration_tests.models import AuthContext
 
@@ -29,7 +28,7 @@ async def test_generated_rounds_count_towards_the_limit(
     auth_context: AuthContext,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setitem(LIMITS[UserAccountType.REGULAR], Limit.ROUNDS, 8)
+    monkeypatch.setitem(LIMITS, Limit.ROUNDS, 8)
     async with api_tournament(auth_context) as flow:
         stage = await flow.add_stage()
         # Five teams play five rounds, four teams three: the limit exactly.

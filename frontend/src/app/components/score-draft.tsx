@@ -1,8 +1,8 @@
-import { dequal as equal } from 'dequal';
 import { useEffect, useRef, useState } from 'react';
 import { type DefaultValues, type FieldValues, type Resolver, useForm } from 'react-hook-form';
 
 import { useOrganizerTranslation } from '../organizer-locales';
+import { deepEqual as equal } from '../utils';
 
 /**
  * Both scores, map and result intent are one edit of the same revision. A refresh may

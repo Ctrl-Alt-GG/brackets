@@ -2,16 +2,14 @@ from __future__ import annotations
 
 import mimetypes
 import warnings
-from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
 from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
 
-import aiofiles
-import aiofiles.os
 from anyio import CapacityLimiter, to_thread
+from anyio import Path as AsyncPath
 from fastapi import HTTPException, UploadFile, status
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,6 +40,7 @@ IMAGE_TOO_LARGE_MESSAGE = gettext_noop(
 # worker threads, so the server keeps answering everyone else, and only a few at a time.
 IMAGE_PROCESSING = CapacityLimiter(2)
 NEW_UPLOADS = "new_uploads"
+LOGO_CACHE_CONTROL = "public, max-age=31536000, immutable"
 
 
 class UploadFolder(StrEnum):
@@ -86,7 +85,7 @@ async def get_existing_upload_path(folder: UploadFolder, filename: str | None) -
         return None
 
     path = build_upload_path(folder, filename)
-    return path if await aiofiles.os.path.exists(str(path)) else None
+    return path if await AsyncPath(path).exists() else None
 
 
 async def get_logo_response(folder: UploadFolder, filename: str | None) -> FileResponse:
@@ -94,14 +93,17 @@ async def get_logo_response(folder: UploadFolder, filename: str | None) -> FileR
     if filename is None or path is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, gettext("Logo not found"))
 
-    return FileResponse(path, media_type=get_image_media_type(filename))
+    return FileResponse(
+        path,
+        media_type=get_image_media_type(filename),
+        headers={"Cache-Control": LOGO_CACHE_CONTROL},
+    )
 
 
 async def remove_existing_upload(folder: UploadFolder, filename: str | None) -> None:
     """Remove the file, if it is still there."""
     if filename:
-        with suppress(FileNotFoundError):
-            await aiofiles.os.remove(str(build_upload_path(folder, filename)))
+        await AsyncPath(build_upload_path(folder, filename)).unlink(missing_ok=True)
 
 
 async def remove_existing_uploads(folder: UploadFolder, filenames: list[str | None]) -> None:
@@ -119,7 +121,7 @@ async def store_validated_image_upload(
     content = await file.read(config.upload_max_bytes + 1)
     if len(content) > config.upload_max_bytes:
         raise HTTPException(
-            status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status.HTTP_413_CONTENT_TOO_LARGE,
             gettext("Uploaded file exceeds the {limit}-byte limit", limit=config.upload_max_bytes),
         )
 
@@ -138,27 +140,31 @@ async def store_validated_image_upload(
     # Registered before the file exists, so that a write that fails or is cancelled halfway is
     # removed with the transaction too.
     new_uploads(session).append(upload)
-    await aiofiles.os.makedirs(str(upload.path.parent), exist_ok=True)
-    async with aiofiles.open(upload.path, "wb") as file_handle:
-        await file_handle.write(image_content)
+    target = AsyncPath(upload.path)
+    await target.parent.mkdir(parents=True, exist_ok=True)
+    await target.write_bytes(image_content)
     return upload
 
 
-def sniff_image_format(content: bytes) -> str | None:
-    normalized = normalize_image(content)
-    return normalized[0] if normalized is not None else None
+def _strip_metadata(image: Image.Image, target_mode: str) -> Image.Image:
+    """Copy raw pixel data into a fresh image with empty metadata."""
+    converted = image.convert(target_mode)
+    clean = Image.new(target_mode, converted.size)
+    clean.paste(converted)
+    return clean
 
 
 def normalize_image(content: bytes) -> tuple[str, bytes] | None:
     """
-    The image as it is stored: decoded, turned upright, scaled down to logo size and encoded
-    again. `None` for anything that isn't a PNG or JPEG image.
+    The image as it is stored: decoded, turned upright, scaled down to logo size and re-encoded
+    into a metadata-free PNG or JPEG. Returns `None` for any other format.
 
-    Encoding it again drops what a camera or editor put in the file besides the picture, such
-    as where a photo was taken, and guarantees that the stored bytes are only an image.
+    Restricting `Image.open` to PNG and JPEG avoids exposing unrelated Pillow decoders to untrusted
+    uploads, and copying pixels into a fresh image guarantees EXIF (including GPS), ICC profiles,
+    and PNG text chunks are stripped completely.
     """
     try:
-        with Image.open(BytesIO(content)) as image:
+        with Image.open(BytesIO(content), formats=list(UPLOADABLE_IMAGE_FORMATS)) as image:
             image_format = image.format
             if image_format not in UPLOADABLE_IMAGE_FORMATS:
                 return None
@@ -175,9 +181,13 @@ def normalize_image(content: bytes) -> tuple[str, bytes] | None:
 
             output = BytesIO()
             if image_format == "JPEG":
-                upright.convert("RGB").save(output, format="JPEG", quality=88, optimize=True)
+                _strip_metadata(upright, "RGB").save(
+                    output, format="JPEG", quality=88, optimize=True
+                )
             else:
-                upright.save(output, format="PNG", optimize=True)
+                has_alpha = upright.mode in ("RGBA", "LA", "PA") or "transparency" in upright.info
+                target_mode = "RGBA" if has_alpha else "RGB"
+                _strip_metadata(upright, target_mode).save(output, format="PNG", optimize=True)
     except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, gettext(IMAGE_TOO_LARGE_MESSAGE)) from exc
     except (UnidentifiedImageError, OSError, ValueError):

@@ -19,6 +19,9 @@ import { zTeamMultiBody } from '../../openapi/zod.gen';
 import {
   ActiveBadge,
   FilterBox,
+  NewPlayerForm,
+  NewTeamForm,
+  PlayerForm,
   TeamForm,
   useFilter,
   usePool,
@@ -32,74 +35,121 @@ import { Disclosure, ErrorState, Field, LoadingState, Surface, SurfaceHeading } 
 import { teamLogoUrl } from '../urls';
 import { cx } from '../utils';
 
-/** Who plays in the tournament, for which team, and how they have done so far. */
+/** Who plays in the tournament, for which team, with inline SteamID and name editing. */
 export function PlayersSection({
   bundle,
 }: {
   bundle: Pick<OpenApi.TournamentDetails, 'players' | 'teams'>;
 }) {
   const { t } = useOrganizerTranslation();
+  const { pool } = usePool();
   const filter = useFilter(bundle.players, ['name']);
   const teamNames = new Map(bundle.teams.map((team) => [team.id, team.name]));
+  const sharedPlayersById = new Map((pool?.players ?? []).map((player) => [player.id, player]));
 
   return (
-    <Surface>
-      <SurfaceHeading
-        actions={
-          <span className="text-sm text-base-content/70">
-            {t('roster.playerCount', { count: bundle.players.length })}
-          </span>
-        }
-        title={t('roster.players')}
-      />
-      <p className="text-sm text-base-content/70">
-        {t('lineup.help')}{' '}
-        <Link className="link" to="/roster">
-          {t('lineup.manage')}
-        </Link>
-      </p>
-      {bundle.players.length === 0 ? (
-        <p className="text-sm text-base-content/70">{t('lineup.empty')}</p>
-      ) : (
-        <FilterBox
-          label={t('roster.searchPlayers')}
-          onChange={filter.setQuery}
-          value={filter.query}
+    <div className="space-y-6">
+      <Surface>
+        <SurfaceHeading
+          actions={
+            <span className="text-sm text-base-content/75">
+              {t('roster.playerCount', { count: bundle.players.length })}
+            </span>
+          }
+          title={t('roster.players')}
         />
-      )}
-      {filter.nothingMatches ? (
-        <p className="text-sm text-base-content/70">
-          {t('roster.noPlayerMatches', { query: filter.term })}
+        <p className="text-sm text-base-content/75">
+          {t('lineup.help')}{' '}
+          <Link className="link" to="/roster">
+            {t('lineup.manage')}
+          </Link>
         </p>
-      ) : null}
-      <ul className="divide-y divide-base-300 rounded-box border border-base-300">
-        {bundle.players.map((player) => (
-          <li
-            className={cx(
-              'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3',
-              !filter.isShown(player) && 'hidden',
-            )}
-            key={player.id}
-          >
-            <span>
-              <span className="font-medium">{player.name}</span>
-              <span className="text-sm text-base-content/70">
-                {' '}
-                · {teamNames.get(player.team_id)}
-              </span>
-            </span>
-            <span className="text-sm text-base-content/70">
-              {t('roster.playerRecord', {
-                draws: player.draws,
-                elo: player.elo_score,
-                losses: player.losses,
-                wins: player.wins,
-              })}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Surface>
+        {bundle.players.length === 0 ? (
+          <p className="text-sm text-base-content/75">{t('lineup.empty')}</p>
+        ) : (
+          <FilterBox
+            label={t('roster.searchPlayers')}
+            onChange={filter.setQuery}
+            value={filter.query}
+          />
+        )}
+        {filter.nothingMatches ? (
+          <p className="text-sm text-base-content/75">
+            {t('roster.noPlayerMatches', { query: filter.term })}
+          </p>
+        ) : null}
+        <div className="space-y-2">
+          {bundle.players.map((player) => {
+            const shared = sharedPlayersById.get(player.id);
+            const steamStatus = shared
+              ? (shared.steam_id64 ??
+                (shared.has_steam_id ? t('roster.steamIdSaved') : t('roster.noSteamId')))
+              : null;
+            const summary = (
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <span>
+                  <span className="font-semibold">{player.name}</span>
+                  <span className="text-sm text-base-content/75">
+                    {' '}
+                    · {teamNames.get(player.team_id)}
+                  </span>
+                  {steamStatus ? (
+                    <span
+                      className={cx(
+                        'ml-2 font-mono text-xs',
+                        shared?.has_steam_id ? 'text-base-content/75' : 'text-warning',
+                      )}
+                    >
+                      {steamStatus}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="font-mono text-xs text-base-content/75 tabular-nums">
+                  {t('roster.playerRecord', {
+                    draws: player.draws,
+                    elo: player.elo_score,
+                    losses: player.losses,
+                    wins: player.wins,
+                  })}
+                </span>
+              </div>
+            );
+
+            return shared ? (
+              <Disclosure
+                className={cx(
+                  'collapse collapse-arrow border border-base-300 bg-base-100',
+                  !filter.isShown(player) && 'hidden',
+                )}
+                key={player.id}
+                summary={summary}
+              >
+                <PlayerForm player={shared} />
+              </Disclosure>
+            ) : (
+              <div
+                className={cx(
+                  'rounded-box border border-base-300 bg-base-100 px-4 py-3',
+                  !filter.isShown(player) && 'hidden',
+                )}
+                key={player.id}
+              >
+                {summary}
+              </div>
+            );
+          })}
+        </div>
+      </Surface>
+
+      <Disclosure
+        className="collapse collapse-arrow border border-base-300 bg-base-200"
+        summary={<span className="font-semibold">{t('participation.createNewPlayer')}</span>}
+      >
+        <div className="collapse-content">
+          <NewPlayerForm />
+        </div>
+      </Disclosure>
+    </div>
   );
 }
 
@@ -125,7 +175,7 @@ function AddTeamsForm({ pool, tournament }: { pool: Pool; tournament: OpenApi.To
 
   if (candidates.length === 0) {
     return (
-      <p className="text-sm text-base-content/70">
+      <p className="text-sm text-base-content/75">
         {pool.teams.length === 0 ? t('participation.noTeamsYet') : t('participation.allTakePart')}{' '}
         <Link className="link" to="/roster">
           {t('lineup.manage')}
@@ -147,7 +197,7 @@ function AddTeamsForm({ pool, tournament }: { pool: Pool; tournament: OpenApi.To
           onChange={filter.setQuery}
           value={filter.query}
         />
-        <div className="mt-3 grid max-h-72 gap-2 overflow-y-auto rounded-box border border-base-300 bg-base-100/40 p-3 sm:grid-cols-2">
+        <div className="mt-3 grid max-h-72 gap-2 overflow-y-auto rounded-box border border-base-300 bg-base-100 p-3 sm:grid-cols-2">
           {candidates.map((team) => (
             <label
               className={cx(
@@ -164,7 +214,7 @@ function AddTeamsForm({ pool, tournament }: { pool: Pool; tournament: OpenApi.To
               />
               <span>
                 {team.name}
-                <span className="block text-xs text-base-content/70">
+                <span className="block text-xs text-base-content/75">
                   {team.members
                     .filter((member) => member.active)
                     .map((member) => member.player.name)
@@ -243,7 +293,7 @@ function Participation({
 
   return (
     <div className="collapse-content space-y-3 border-t border-base-300 pt-4">
-      <p className="text-sm text-base-content/70">
+      <p className="text-sm text-base-content/75">
         {team.active ? t('participation.activeHelp') : t('participation.inactiveHelp')}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -304,7 +354,7 @@ function TournamentTeamEditor({
   return (
     <Disclosure
       className={cx(
-        'collapse collapse-arrow border border-base-300 bg-base-100/50',
+        'collapse collapse-arrow border border-base-300 bg-base-100',
         hidden && 'hidden',
       )}
       summary={
@@ -316,7 +366,7 @@ function TournamentTeamEditor({
             {team.name}
             <ActiveBadge active={team.active} />
           </span>
-          <span className="block text-sm text-base-content/70">
+          <span className="block text-sm text-base-content/75">
             {team.players.map((player) => player.name).join(', ') || t('roster.noTeamPlayers')}
           </span>
         </>
@@ -325,7 +375,7 @@ function TournamentTeamEditor({
       {shared && pool ? (
         <TeamForm pool={pool} team={shared} />
       ) : (
-        <p className="collapse-content text-sm text-base-content/70" role="status">
+        <p className="collapse-content text-sm text-base-content/75" role="status">
           {poolFailed ? t('rosterPage.loadFailed') : t('rosterPage.loading')}
         </p>
       )}
@@ -368,20 +418,46 @@ export function TeamsSection({
         <Surface>
           <SurfaceHeading title={t('roster.batchTeams')} />
           <BulkTeamsForm tournamentId={tournamentId} />
+          {pool ? (
+            <div className="grid gap-3 border-t border-base-300 pt-4 sm:grid-cols-2">
+              <Disclosure
+                className="collapse collapse-arrow border border-base-300 bg-base-100"
+                summary={
+                  <span className="text-sm font-semibold">{t('participation.createNewTeam')}</span>
+                }
+              >
+                <div className="collapse-content">
+                  <NewTeamForm pool={pool} />
+                </div>
+              </Disclosure>
+              <Disclosure
+                className="collapse collapse-arrow border border-base-300 bg-base-100"
+                summary={
+                  <span className="text-sm font-semibold">
+                    {t('participation.createNewPlayer')}
+                  </span>
+                }
+              >
+                <div className="collapse-content">
+                  <NewPlayerForm />
+                </div>
+              </Disclosure>
+            </div>
+          ) : null}
         </Surface>
       </div>
 
       <Surface>
         <SurfaceHeading
           actions={
-            <span className="text-sm text-base-content/70">
+            <span className="text-sm text-base-content/75">
               {t('roster.teamCount', { count: bundle.teams.length })}
             </span>
           }
           title={t('participation.listTitle')}
         />
         {bundle.teams.length === 0 ? (
-          <p className="text-sm text-base-content/70">{t('participation.none')}</p>
+          <p className="text-sm text-base-content/75">{t('participation.none')}</p>
         ) : (
           <FilterBox
             label={t('roster.searchTeams')}
@@ -390,7 +466,7 @@ export function TeamsSection({
           />
         )}
         {filter.nothingMatches ? (
-          <p className="text-sm text-base-content/70">
+          <p className="text-sm text-base-content/75">
             {t('roster.noTeamMatches', { query: filter.term })}
           </p>
         ) : null}

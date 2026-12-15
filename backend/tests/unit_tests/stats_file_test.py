@@ -86,10 +86,14 @@ def test_values_are_checked_with_their_row_and_column() -> None:
         stats_file(7, 0, [good, player_row(NATIVE_STEAM_IDS["A2"], "A", "A2", kills=-1)])
     )
     text = wrong(stats_file(7, 0, [good | {"deaths": "many"}]))
+    double_minus = wrong(stats_file(7, 0, [good | {"kills": "--1"}]))
+    only_minus = wrong(stats_file(7, 0, [good | {"kills": "-"}]))
     huge = wrong(stats_file(7, 0, [good | {"damage": "2147483648"}]))
 
     assert (negative.row, negative.column) == (3, "kills")
     assert (text.row, text.column) == (2, "deaths")
+    assert (double_minus.row, double_minus.column) == (2, "kills")
+    assert (only_minus.row, only_minus.column) == (2, "kills")
     assert (huge.row, huge.column) == (2, "damage")
 
 

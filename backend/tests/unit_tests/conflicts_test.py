@@ -1,8 +1,7 @@
 import random
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
-from heliclockter import datetime_utc
 
 from bracket.logic.planning.calendar import Booking, Calendar, Competitors, Lineups
 from bracket.logic.planning.conflicts import find_conflicts
@@ -31,7 +30,7 @@ OTHER_TOURNAMENT = TournamentId(-2)
 ALEX, BEA = PlayerId(-10), PlayerId(-11)
 
 
-def at(minutes: int) -> datetime_utc:
+def at(minutes: int) -> datetime:
     return DUMMY_MOCK_TIME + timedelta(minutes=minutes)
 
 
@@ -41,7 +40,7 @@ def booking(match_id: int, start: int, end: int) -> Booking:
 
 
 def stage_with_two_matches(
-    match1_start: datetime_utc = DUMMY_MOCK_TIME, *, distinct_slots: bool = False
+    match1_start: datetime = DUMMY_MOCK_TIME, *, distinct_slots: bool = False
 ) -> StageWithStageItems:
     """
     Two matches that take 105 minutes with their break: team -1 against -2 from `match1_start`,

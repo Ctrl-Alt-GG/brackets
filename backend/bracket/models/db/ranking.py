@@ -1,11 +1,11 @@
 from decimal import Decimal
 from typing import Annotated
 
-from heliclockter import datetime_utc
 from pydantic import Field
 
 from bracket.models.db.shared import ApiModel, BaseModelORM
 from bracket.utils.id_types import RankingId, TournamentId
+from bracket.utils.types import UtcDatetime
 
 # Points rules have at most six decimal places and are stored exactly in PostgreSQL NUMERIC.
 MAX_RANKING_POINTS = 1000
@@ -25,7 +25,7 @@ class RankingInsertable(BaseModelORM):
 
 class Ranking(RankingInsertable):
     id: RankingId
-    created: datetime_utc
+    created: UtcDatetime
 
 
 class RankingBody(ApiModel):

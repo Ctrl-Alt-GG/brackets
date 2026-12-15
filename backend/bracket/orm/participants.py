@@ -128,7 +128,9 @@ class TournamentPlayer(Base):
 
     tournament_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     player_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("players.id", ondelete="CASCADE"), primary_key=True
+        BigInteger,
+        ForeignKey("players.id", name="tournament_players_player_id_fkey", ondelete="RESTRICT"),
+        primary_key=True,
     )
     team_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
 

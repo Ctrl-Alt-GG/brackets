@@ -2,6 +2,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
+from bracket.logic.limits import Limit, check_limit
 from bracket.logic.participation import follow_rosters, get_tournament_teams_with_totals
 from bracket.logic.planning.conflicts import get_schedule_conflicts
 from bracket.logic.planning.matches import schedule_all_matches
@@ -13,7 +14,6 @@ from bracket.logic.scheduling.advancement import (
     get_updates_to_inputs_in_activated_stage,
 )
 from bracket.logic.scheduling.builder import determine_available_inputs
-from bracket.logic.subscriptions import Limit, check_requirement
 from bracket.logic.tournament_graph import TournamentGraph
 from bracket.models.db.ranking import RankingCreateBody
 from bracket.models.db.tournament import Tournament, TournamentBody
@@ -55,7 +55,7 @@ async def create_tournament(
     last place the limit allows.
     """
     await lock_user(session, user.id)
-    check_requirement(Limit.TOURNAMENTS, await count_owned_tournaments(session, user.id), user)
+    check_limit(Limit.TOURNAMENTS, await count_owned_tournaments(session, user.id))
 
     with check_unique_constraint_violation({UniqueIndex.ix_tournaments_dashboard_endpoint_lower}):
         tournament_id = await sql_create_tournament(session, body)

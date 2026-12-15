@@ -21,9 +21,9 @@ from bracket.sql.results import (
     ResultChangeEntry,
     advance_results_revision,
     sql_advance_match_revisions,
-    sql_delete_games,
+    sql_delete_games_for_matches,
     sql_record_result_changes,
-    sql_set_match_result,
+    sql_reset_match_results,
 )
 from bracket.utils.id_types import TournamentId
 
@@ -71,10 +71,10 @@ async def discard_match_evidence(
     await sql_record_result_changes(
         session, tournament_id, [entry for match in matches for entry in voided_entries(match)]
     )
-    for match in matches:
-        await sql_delete_games(session, match.id, [game.game_number for game in match.games])
-        if is_played(match):
-            await sql_set_match_result(session, match.id, 0, 0, scoreless_result=False)
+    matches_with_games = [match.id for match in matches if match.games]
+    played_matches = [match.id for match in matches if is_played(match)]
+    await sql_delete_games_for_matches(session, matches_with_games)
+    await sql_reset_match_results(session, played_matches)
     await retire_current_runs(session, [match.id for match in matches], RunRetirement.INVALIDATED)
     revisions = await sql_advance_match_revisions(session, [match.id for match in matches])
     await advance_results_revision(session, tournament_id)

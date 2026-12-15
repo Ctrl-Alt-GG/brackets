@@ -11,17 +11,15 @@ This module only computes. The commands that store games are in `bracket.logic.r
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from enum import auto
+from enum import StrEnum
 from typing import Protocol
 
-from bracket.utils.types import EnumAutoStr
 
-
-class SeriesOutcome(EnumAutoStr):
-    CONTINUE = auto()
-    TEAM1 = auto()
-    TEAM2 = auto()
-    DRAW = auto()
+class SeriesOutcome(StrEnum):
+    CONTINUE = "CONTINUE"
+    TEAM1 = "TEAM1"
+    TEAM2 = "TEAM2"
+    DRAW = "DRAW"
 
 
 class Scored(Protocol):

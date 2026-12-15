@@ -147,6 +147,12 @@ async def inserted_participation(
     finally:
         async with AsyncSession(engine) as session, session.begin():
             await session.execute(
+                delete(orm.TournamentPlayer).where(
+                    orm.TournamentPlayer.tournament_id == tournament_id,
+                    orm.TournamentPlayer.team_id == team_id,
+                )
+            )
+            await session.execute(
                 delete(orm.TournamentTeam).where(
                     orm.TournamentTeam.tournament_id == tournament_id,
                     orm.TournamentTeam.team_id == team_id,
@@ -179,8 +185,13 @@ async def inserted_player_in_team(
             session.add(orm.TeamMember(team_id=team_id, player_id=model.id, active=active))
             await session.flush()
             await sync_lineups(session, LineupScope.of_teams({team_id}))
-        # Deleting the player at the end removes the membership and the lineup rows with it.
-        yield model
+        try:
+            yield model
+        finally:
+            async with AsyncSession(engine) as session, session.begin():
+                await session.execute(
+                    delete(orm.TournamentPlayer).where(orm.TournamentPlayer.player_id == model.id)
+                )
 
 
 @asynccontextmanager

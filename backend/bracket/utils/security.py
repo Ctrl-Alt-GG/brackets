@@ -5,7 +5,7 @@ from email_validator import EmailNotValidError, validate_email
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
 from pwdlib.hashers.bcrypt import BcryptHasher
-from zxcvbn import zxcvbn
+from zxcvbn_rs_py import zxcvbn
 
 from bracket.utils.i18n import gettext
 
@@ -75,12 +75,16 @@ def validate_password_strength(password: str, disallowed_values: Iterable[str] =
         )
 
     # zxcvbn estimates how guessable the password is, also when it contains the user's details.
-    strength = zxcvbn(password, user_inputs=[value for value in disallowed_values if value.strip()])
-    if strength["score"] < 3:
-        # zxcvbn's advice is in English, and the catalog translates it.
-        feedback = [strength["feedback"]["warning"], *strength["feedback"]["suggestions"]]
+    user_inputs = [value for value in disallowed_values if value.strip()]
+    strength = zxcvbn(password, user_inputs=user_inputs)
+    if int(strength.score) < 3:
+        feedback_items: list[str] = []
+        if strength.feedback is not None:
+            if strength.feedback.warning is not None:
+                feedback_items.append(str(strength.feedback.warning))
+            feedback_items.extend(str(item) for item in strength.feedback.suggestions)
         raise ValueError(
-            " ".join(gettext(advice) for advice in feedback if advice)
+            " ".join(gettext(advice) for advice in feedback_items if advice)
             or gettext("Password is too easy to guess")
         )
 

@@ -1,14 +1,17 @@
 /*
- * Preparing a match for a MatchZy server: what its config lists, and issuing the config.
+ * Preparing a match for a MatchZy server: what its config lists, inline SteamID completion for
+ * missing players, and issuing/copying server configs.
  */
 
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 import * as OpenApi from '../../openapi';
 import {
   getMatchMatchzyApiTournamentsTournamentIdMatchesMatchIdMatchzyGetOptions,
   issueMatchzyRunApiTournamentsTournamentIdMatchesMatchIdMatchzyRunsPostMutation,
+  updatePlayerApiPlayersPlayerIdPutMutation,
 } from '../../openapi/@tanstack/react-query.gen';
 import { confirm } from '../confirm';
 import { getErrorMessage } from '../errors';
@@ -18,24 +21,65 @@ import { copyText, saveFile } from '../share';
 import { Disclosure } from '../ui';
 import type { SeriesContext } from './series-editor';
 
+function InlineSteamIdRow({ player }: { player: OpenApi.MatchZyMissingPlayer }) {
+  const { t } = useOrganizerTranslation();
+  const [steamId, setSteamId] = useState('');
+  const save = useMutation({
+    ...updatePlayerApiPlayersPlayerIdPutMutation(),
+    meta: { successMessage: t('roster.playerSaved') },
+    onSuccess: () => setSteamId(''),
+  });
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 pt-1">
+      <span className="min-w-24 text-xs font-medium text-base-content">{player.name}</span>
+      <input
+        aria-label={`${player.name} ${t('roster.steamId')}`}
+        className="input input-xs flex-1 font-mono"
+        onChange={(event) => setSteamId(event.target.value)}
+        placeholder={t('matchzy.inlineSteamIdPlaceholder')}
+        value={steamId}
+      />
+      <button
+        className="btn btn-soft btn-xs"
+        disabled={save.isPending || steamId.trim() === ''}
+        onClick={() =>
+          save.mutate({
+            body: { name: player.name, steam_id64: steamId.trim() },
+            path: { player_id: player.player_id },
+          })
+        }
+        type="button"
+      >
+        {save.isPending ? t('common.saving') : t('matchzy.saveSteamId')}
+      </button>
+    </div>
+  );
+}
+
 function TeamPreview({ team }: { team: OpenApi.MatchZyTeam }) {
   const { t } = useOrganizerTranslation();
   const names = (players: string[]) => (players.length ? players.join(', ') : t('matchzy.nobody'));
 
   return (
-    <div className="space-y-1 text-sm">
+    <div className="space-y-1.5 text-sm">
       <p className="font-semibold">{t('matchzy.team', { name: team.name, slot: team.slot })}</p>
       {team.label !== team.name ? (
-        <p className="text-base-content/70">{t('matchzy.onServer', { label: team.label })}</p>
+        <p className="text-base-content/75">{t('matchzy.onServer', { label: team.label })}</p>
       ) : null}
       <p>{t('matchzy.listed', { players: names(team.players.map((player) => player.name)) })}</p>
       {team.missing_steam_ids.length > 0 ? (
-        <p className="text-warning">
-          {t('matchzy.missingSteamIds', { players: names(team.missing_steam_ids) })}
-        </p>
+        <div className="space-y-1 rounded-field border border-warning/40 bg-warning/10 p-2">
+          <p className="text-xs font-medium text-warning">
+            {t('matchzy.missingSteamIds', { players: names(team.missing_steam_ids) })}
+          </p>
+          {team.missing_steam_id_players.map((player) => (
+            <InlineSteamIdRow key={player.player_id} player={player} />
+          ))}
+        </div>
       ) : null}
       {team.reserves.length > 0 ? (
-        <p className="text-base-content/70">
+        <p className="text-base-content/75">
           {t('matchzy.reserves', { players: names(team.reserves) })}
         </p>
       ) : null}
@@ -90,11 +134,11 @@ function CurrentRun({
   };
 
   return (
-    <div className="space-y-2 rounded-field border border-base-300 p-3 text-sm">
+    <div className="space-y-2 rounded-field border border-base-300 bg-base-100 p-3 text-sm">
       <p className="font-semibold">
         {t('matchzy.config', { run: run.run_id, time: formatDateTime(run.created) })}
       </p>
-      <p className="text-base-content/70">
+      <p className="text-base-content/75">
         {run.loadable ? t('matchzy.loadable') : t('matchzy.closed')}
       </p>
       {run.roster_changes.length > 0 ? (
@@ -161,7 +205,7 @@ function PanelContent({ context }: { context: SeriesContext }) {
   });
 
   if (preparation.isPending) {
-    return <p className="text-sm text-base-content/70">{t('matchzy.loading')}</p>;
+    return <p className="text-sm text-base-content/75">{t('matchzy.loading')}</p>;
   }
   if (preparation.isError) {
     return (
@@ -190,7 +234,7 @@ function PanelContent({ context }: { context: SeriesContext }) {
       {prepared.notices
         .filter((notice) => notice.code !== 'missing_steam_ids')
         .map((notice) => (
-          <p className="text-sm text-base-content/70" key={notice.code}>
+          <p className="text-sm text-base-content/75" key={notice.code}>
             {notice.message}
           </p>
         ))}
@@ -221,7 +265,7 @@ export function MatchZyPanel({ context }: { context: SeriesContext }) {
 
   return (
     <Disclosure
-      className="collapse collapse-arrow border border-base-300 bg-base-100/40"
+      className="collapse collapse-arrow border border-base-300 bg-base-100"
       summary={<span className="text-sm font-semibold">{t('matchzy.panel')}</span>}
     >
       <div className="collapse-content">

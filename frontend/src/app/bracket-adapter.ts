@@ -1,194 +1,221 @@
 import type { TFunction } from 'i18next';
 
 import * as OpenApi from '../openapi';
-import { inputLabel, isEmptySlot, isScored, stageItemName } from './matches';
+import {
+  hasTeam,
+  inputLabel,
+  isBracket,
+  isScored,
+  isSeriesUnderway,
+  stageItemName,
+} from './matches';
 
-// Subset of brackets-model that brackets-viewer's render() consumes.
-type ParticipantResult = {
-  id: number | null;
-  position?: number;
-  result?: 'draw' | 'loss' | 'win';
-  score?: number;
+type Match = OpenApi.MatchWithDetails | OpenApi.MatchWithDetailsDefinitive;
+type StageItemInput =
+  | OpenApi.StageItemInputTentative
+  | OpenApi.StageItemInputFinal
+  | OpenApi.StageItemInputEmpty;
+
+export type BracketOpponent = {
+  inputId: number | null;
+  teamId: number | null;
+  name: string;
+  score: number | null;
+  result: 'win' | 'loss' | 'draw' | null;
 };
 
-type ViewerMatch = {
-  child_count: number;
-  group_id: number;
+export type BracketGameSummary = {
+  gameNumber: number;
+  mapName: string | null;
+  score1: number;
+  score2: number;
+};
+
+export type BracketMatchNode = {
   id: number;
-  number: number;
-  opponent1: ParticipantResult | null;
-  opponent2: ParticipantResult | null;
-  round_id: number;
-  stage_id: number;
-  status: number;
+  matchNumber: number;
+  status: 'waiting' | 'ready' | 'running' | 'finished';
+  opponent1: BracketOpponent;
+  opponent2: BracketOpponent;
+  games: BracketGameSummary[];
 };
 
-export type BracketViewerData = {
-  matchGames: [];
-  matches: ViewerMatch[];
-  participants: Array<{ id: number; name: string; tournament_id: number }>;
-  stages: Array<{
-    id: number;
-    name: string;
-    number: number;
-    settings: { size: number };
-    tournament_id: number;
-    type: 'round_robin' | 'single_elimination';
-  }>;
+export type BracketRoundColumn = {
+  id: number;
+  index: number;
+  label: string;
+  shortLabel: string;
+  matches: BracketMatchNode[];
 };
 
-/** What brackets-viewer tells `customRoundName` about the round it names. */
-export type RoundNameInfo = {
-  groupType: 'final-group' | 'loser-bracket' | 'round-robin' | 'single-bracket' | 'winner-bracket';
-  roundCount: number;
-  roundNumber: number;
+export type BracketViewModel = {
+  stageItemId: number;
+  title: string;
+  kind: 'single_elimination' | 'swiss';
+  rounds: BracketRoundColumn[];
 };
-
-// brackets-model Status enum.
-const STATUS_LOCKED = 0;
-const STATUS_WAITING = 1;
-const STATUS_READY = 2;
-const STATUS_COMPLETED = 4;
-
-const STAGE_ID = 1;
-const GROUP_ID = 1;
-
-type AnyMatch = OpenApi.MatchWithDetails | OpenApi.MatchWithDetailsDefinitive;
 
 /**
- * brackets-viewer infers the connectors from the position of a match inside its round, so the
- * matches of every round are ordered by the round-1 slot their competitors come from.
+ * The heading of one round column, in the language of the page. Knockout rounds are named by how
+ * far they are from the final (Final, Semi-finals, Quarter-finals, Round of 16...). Swiss rounds
+ * are numbered.
  */
-function orderRounds(rounds: OpenApi.RoundWithMatches[]) {
-  const positionByMatchId = new Map<number, number>();
-
-  return rounds.map((round) => {
-    const ordered = round.matches.toSorted((left, right) => {
-      const leftOrigin = originPosition(left, positionByMatchId);
-      const rightOrigin = originPosition(right, positionByMatchId);
-      if (leftOrigin !== rightOrigin) return leftOrigin - rightOrigin;
-      return left.id - right.id;
-    });
-
-    ordered.forEach((match, index) => positionByMatchId.set(match.id, index));
-    return { matches: ordered, round };
-  });
+export function roundLabel(
+  kind: 'single_elimination' | 'swiss',
+  roundNumber: number,
+  roundCount: number,
+  t: TFunction,
+) {
+  if (kind === 'swiss') return t('round.number', { number: roundNumber });
+  const roundsLeft = roundCount - roundNumber;
+  if (roundsLeft === 0) return t('round.final');
+  if (roundsLeft === 1) return t('round.semiFinals');
+  if (roundsLeft === 2) return t('round.quarterFinals');
+  if (roundsLeft === 3) return t('round.roundOf16');
+  if (roundsLeft === 4) return t('round.roundOf32');
+  return t('round.roundOf', { count: 2 ** (roundsLeft + 1) });
 }
 
-function originPosition(match: AnyMatch, positionByMatchId: Map<number, number>) {
-  const origins = [
-    match.stage_item_input1_winner_from_match_id,
-    match.stage_item_input2_winner_from_match_id,
-  ]
-    .map((id) => (id == null ? undefined : positionByMatchId.get(id)))
-    .filter((position): position is number => position != null);
-
-  return origins.length > 0 ? Math.min(...origins) : Number.MAX_SAFE_INTEGER;
+/** Short label for compact mobile round-switcher pills. */
+export function shortRoundLabel(
+  kind: 'single_elimination' | 'swiss',
+  roundNumber: number,
+  roundCount: number,
+  t: TFunction,
+) {
+  if (kind === 'swiss') return `R${roundNumber}`;
+  const roundsLeft = roundCount - roundNumber;
+  if (roundsLeft === 0) return t('round.final');
+  if (roundsLeft === 1) return 'SF';
+  if (roundsLeft === 2) return 'QF';
+  return `R${2 ** (roundsLeft + 1)}`;
 }
 
-function toOpponent(
-  inputId: number | null,
-  score: number,
-  known: Set<number>,
-  showScore: boolean,
-  result: ParticipantResult['result'],
-): ParticipantResult {
-  return {
-    id: inputId != null && known.has(inputId) ? inputId : null,
-    ...(showScore ? { score } : {}),
-    ...(result ? { result } : {}),
+/**
+ * Orders each knockout round by the earlier round's match positions that feed into it, so SVG
+ * connectors align cleanly without crossing lines regardless of database row order.
+ */
+function orderRound(matches: Match[], previousOrder: Map<number, number>) {
+  const position = (match: Match) => {
+    const parents = [
+      match.stage_item_input1_winner_from_match_id,
+      match.stage_item_input2_winner_from_match_id,
+    ]
+      .map((id) => (id == null ? undefined : previousOrder.get(id)))
+      .filter((value): value is number => value != null);
+
+    return parents.length > 0 ? Math.min(...parents) : Number.MAX_SAFE_INTEGER;
   };
+
+  return matches.toSorted((left, right) => position(left) - position(right) || left.id - right.id);
 }
 
-export function toBracketViewerData(
+function buildOpponent(
+  inputId: number | null,
+  input: StageItemInput | null,
+  score: number,
+  opponentScore: number,
+  played: boolean,
+  stageItemsById: Map<number, OpenApi.StageItemWithRounds>,
+  t: TFunction,
+): BracketOpponent {
+  const name = input != null ? inputLabel(input, stageItemsById, t) : t('common.undecided');
+  const teamId = hasTeam(input) ? input.team_id : null;
+  if (!played) {
+    return { inputId, name, result: null, score: null, teamId };
+  }
+  const result = score > opponentScore ? 'win' : score < opponentScore ? 'loss' : 'draw';
+  return { inputId, name, result, score, teamId };
+}
+
+function matchNodeStatus(match: Match): BracketMatchNode['status'] {
+  if (isScored(match)) return 'finished';
+  if (isSeriesUnderway(match)) return 'running';
+  if (match.stage_item_input1_id != null && match.stage_item_input2_id != null) return 'ready';
+  return 'waiting';
+}
+
+export function toBracketViewModel(
   stageItem: OpenApi.StageItemWithRounds,
   stageItemsById: Map<number, OpenApi.StageItemWithRounds>,
-  tournamentId: number,
   t: TFunction,
-): BracketViewerData | null {
-  const participants = stageItem.inputs
-    .filter((input) => !isEmptySlot(input))
-    .map((input) => ({
-      id: input.id,
-      name: inputLabel(input, stageItemsById, t),
-      tournament_id: tournamentId,
-    }));
-  const known = new Set(participants.map((participant) => participant.id));
+): BracketViewModel | null {
+  const rounds = stageItem.rounds
+    .filter((round) => !round.is_draft)
+    .toSorted((left, right) => left.id - right.id);
+  if (rounds.length === 0) return null;
 
-  const matches: ViewerMatch[] = [];
+  const inputById = new Map(stageItem.inputs.map((input) => [input.id, input] as const));
+  const kind: BracketViewModel['kind'] = isBracket(stageItem) ? 'single_elimination' : 'swiss';
+  let previousOrder = new Map<number, number>();
+  let totalMatches = 0;
 
-  // Drafts are only shown in the stage editor, until they are published.
-  const publishedRounds = stageItem.rounds.filter((round) => !round.is_draft);
-  orderRounds(publishedRounds).forEach(({ matches: roundMatches }, roundIndex) => {
-    roundMatches.forEach((match, matchIndex) => {
-      const scored = isScored(match);
-      const first = match.stage_item_input1_score;
-      const second = match.stage_item_input2_score;
-      const hasBoth = match.stage_item_input1_id != null && match.stage_item_input2_id != null;
-      const hasNone = match.stage_item_input1_id == null && match.stage_item_input2_id == null;
+  const columns: BracketRoundColumn[] = rounds.map((round, roundIndex) => {
+    const ordered =
+      roundIndex === 0 || kind === 'swiss'
+        ? round.matches.toSorted((left, right) => left.id - right.id)
+        : orderRound(round.matches, previousOrder);
+    previousOrder = new Map(ordered.map((match, index) => [match.id, index]));
 
-      matches.push({
-        child_count: 0,
-        group_id: GROUP_ID,
+    const matches: BracketMatchNode[] = ordered.map((match, matchIndex) => {
+      totalMatches += 1;
+      const played = isScored(match);
+      const input1 =
+        match.stage_item_input1_id != null
+          ? (inputById.get(match.stage_item_input1_id) ?? match.stage_item_input1 ?? null)
+          : (match.stage_item_input1 ?? null);
+      const input2 =
+        match.stage_item_input2_id != null
+          ? (inputById.get(match.stage_item_input2_id) ?? match.stage_item_input2 ?? null)
+          : (match.stage_item_input2 ?? null);
+
+      return {
+        games: (match.games ?? []).map((game) => ({
+          gameNumber: game.game_number,
+          mapName: game.map_name ?? null,
+          score1: game.score1,
+          score2: game.score2,
+        })),
         id: match.id,
-        number: matchIndex + 1,
-        opponent1: toOpponent(
+        matchNumber: matchIndex + 1,
+        opponent1: buildOpponent(
           match.stage_item_input1_id,
-          first,
-          known,
-          scored,
-          scored ? (first === second ? 'draw' : first > second ? 'win' : 'loss') : undefined,
+          input1,
+          match.stage_item_input1_score,
+          match.stage_item_input2_score,
+          played,
+          stageItemsById,
+          t,
         ),
-        opponent2: toOpponent(
+        opponent2: buildOpponent(
           match.stage_item_input2_id,
-          second,
-          known,
-          scored,
-          scored ? (first === second ? 'draw' : second > first ? 'win' : 'loss') : undefined,
+          input2,
+          match.stage_item_input2_score,
+          match.stage_item_input1_score,
+          played,
+          stageItemsById,
+          t,
         ),
-        round_id: roundIndex + 1,
-        stage_id: STAGE_ID,
-        status: scored
-          ? STATUS_COMPLETED
-          : hasBoth
-            ? STATUS_READY
-            : hasNone
-              ? STATUS_LOCKED
-              : STATUS_WAITING,
-      });
+        status: matchNodeStatus(match),
+      };
     });
+
+    const roundNumber = roundIndex + 1;
+    return {
+      id: round.id,
+      index: roundIndex,
+      label: roundLabel(kind, roundNumber, rounds.length, t),
+      matches,
+      shortLabel: shortRoundLabel(kind, roundNumber, rounds.length, t),
+    };
   });
 
-  if (matches.length === 0) return null;
+  if (totalMatches === 0) return null;
 
   return {
-    matchGames: [],
-    matches,
-    participants,
-    stages: [
-      {
-        id: STAGE_ID,
-        name: stageItemName(stageItem, t),
-        number: 1,
-        settings: { size: stageItem.team_count },
-        tournament_id: tournamentId,
-        // brackets-viewer has no Swiss layout. A round-robin group shows the same thing: a column
-        // of pairings for each round, without the connectors of a knockout bracket.
-        type: stageItem.type === 'SWISS' ? 'round_robin' : 'single_elimination',
-      },
-    ],
+    kind,
+    rounds: columns,
+    stageItemId: stageItem.id,
+    title: stageItemName(stageItem, t),
   };
-}
-
-export function roundLabel({ groupType, roundCount, roundNumber }: RoundNameInfo, t: TFunction) {
-  // A Swiss stage item, drawn as a round-robin group.
-  if (groupType === 'round-robin') return t('round.number', { number: roundNumber });
-
-  const fromFinal = roundCount - roundNumber;
-  if (fromFinal === 0) return t('round.final');
-  if (fromFinal === 1) return t('round.semiFinals');
-  if (fromFinal === 2) return t('round.quarterFinals');
-  if (fromFinal === 3) return t('round.roundOf16');
-  if (fromFinal === 4) return t('round.roundOf32');
-  return t('round.roundOf', { count: 2 ** (fromFinal + 1) });
 }
