@@ -204,7 +204,14 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install browser
-        run: pnpm exec playwright install --with-deps chromium
+        run: |
+          for attempt in 1 2 3; do
+            pnpm exec playwright install --with-deps chromium && break
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep 10
+          done
 
       - name: Build the image
         run: docker build --tag bracket-frontend:checks .
