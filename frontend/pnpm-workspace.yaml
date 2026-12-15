@@ -10,5 +10,8 @@ overrides:
   # @hey-api/json-schema-ref-parser pins js-yaml@4.2.0 (GHSA-2883-xcg3-v3hh). A range, so later
   # 4.x fixes can be picked up without editing this.
   js-yaml: ^4.3.2
+  # @hey-api/openapi-ts pins cross-spawn@7.0.6 (GHSA-ghv9-86vm-4v8m and two related advisories,
+  # fixed in 7.1.1). Stays on the 7.x line; 8.0.0 is a major.
+  cross-spawn: ^7.1.2
   # brackets-manager pins uuid@9 (GHSA-w5hq-g745-h8pq).
   uuid: 11.1.1

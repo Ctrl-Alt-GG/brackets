@@ -21,3 +21,5 @@ backend/uploads
 .tools
 .ruff_cache
 .venv
+
+*.mo

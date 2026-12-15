@@ -31,7 +31,7 @@ def _load(language: str) -> GNUTranslations:
     if not mo_path.exists():
         raise FileNotFoundError(
             f"Compiled translation catalog missing: {mo_path}. "
-            "Run `uv run python cli.py compile-messages`."
+            "Run `uv run pybabel compile -d bracket/locale -D messages`."
         )
     with mo_path.open("rb") as handle:
         return GNUTranslations(handle)
