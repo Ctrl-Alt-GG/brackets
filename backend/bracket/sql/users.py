@@ -103,9 +103,13 @@ async def get_user_in_db_with_session(
 
 async def revoke_session(session: AsyncSession, session_id: str, expires: datetime) -> None:
     """End a session. This is forgotten at `expires`, once the last of its tokens has expired."""
-    await session.execute(delete(orm.RevokedSession).where(orm.RevokedSession.expires < func.now()))
-    await session.execute(
+    inserted = await session.scalar(
         insert(orm.RevokedSession)
         .values(session_id=session_id, expires=expires)
         .on_conflict_do_nothing()
+        .returning(orm.RevokedSession.session_id)
     )
+    if inserted is not None:
+        await session.execute(
+            delete(orm.RevokedSession).where(orm.RevokedSession.expires < func.now())
+        )

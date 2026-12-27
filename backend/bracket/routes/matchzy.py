@@ -9,7 +9,17 @@ files. Every refusal of a server's request for want of a fitting key answers the
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Form, Header, Path, Query, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    Form,
+    Header,
+    HTTPException,
+    Path,
+    Query,
+    Request,
+    UploadFile,
+)
 from starlette.responses import JSONResponse, Response
 
 from bracket.config import config
@@ -49,7 +59,8 @@ from bracket.sql.tournaments import lock_tournament
 from bracket.utils.cache import cache
 from bracket.utils.i18n import gettext_noop
 from bracket.utils.id_types import MatchId, TournamentId
-from bracket.utils.rate_limit import rate_limit
+from bracket.utils.logging import logger
+from bracket.utils.rate_limit import get_remote_address, rate_limit
 
 router = APIRouter(prefix=config.api_prefix)
 
@@ -128,13 +139,22 @@ async def get_matchzy_server_key(
     dependencies=[Private],
 )
 async def rotate_matchzy_server_key(
-    session: DbSession, tournament_id: TournamentId, _: TournamentOrganizer, __: OpenTournament
+    session: DbSession,
+    tournament_id: TournamentId,
+    user: TournamentOrganizer,
+    __: OpenTournament,
 ) -> MatchZyServerKeyResponse:
     """
     Replace every credential of the tournament's servers: the upload key, and the read tokens of
     the copied load commands.
     """
-    return MatchZyServerKeyResponse(data=await settings.rotate_server_key(session, tournament_id))
+    rotated = await settings.rotate_server_key(session, tournament_id)
+    logger.info(
+        "Security event: user %s rotated MatchZy server keys for tournament %s",
+        user.id,
+        tournament_id,
+    )
+    return MatchZyServerKeyResponse(data=rotated)
 
 
 @router.get(
@@ -217,21 +237,34 @@ async def get_matchzy_command(
     dependencies=[SERVER_RATE_LIMIT],
 )
 async def load_matchzy_config(
-    session: DbSession, tournament_id: TournamentId, run_id: RunId, key: ServerKey = None
+    request: Request,
+    session: DbSession,
+    tournament_id: TournamentId,
+    run_id: RunId,
+    key: ServerKey = None,
 ) -> JSONResponse:
     """
     The issued config, for a game server that sends the config's read token. It can be loaded
     until a game of the match is confirmed or its result recorded, and while it is the match's
     current config.
     """
-    loaded: dict[str, Any] = await configs.load_config_for_server(
-        session, tournament_id, run_id, key
-    )
+    try:
+        loaded: dict[str, Any] = await configs.load_config_for_server(
+            session, tournament_id, run_id, key
+        )
+    except HTTPException:
+        logger.info(
+            "Security event: refused MatchZy config load for tournament %s run %s from %s",
+            tournament_id,
+            run_id,
+            get_remote_address(request),
+        )
+        raise
     return JSONResponse(loaded, headers=PRIVATE)
 
 
 async def stats_server(
-    tournament_id: TournamentId, session: DbSession, key: ServerKey = None
+    request: Request, tournament_id: TournamentId, session: DbSession, key: ServerKey = None
 ) -> None:
     """A game server, or a script on it, with the tournament's upload key."""
     # Commands lock the tournament before they check who asks.
@@ -240,6 +273,11 @@ async def stats_server(
         or not await lock_tournament(session, tournament_id)
         or not await configs.accepts_upload_key(session, tournament_id, key)
     ):
+        logger.info(
+            "Security event: refused MatchZy stats upload for tournament %s from %s",
+            tournament_id,
+            get_remote_address(request),
+        )
         raise configs.refused_to_server()
 
 

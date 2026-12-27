@@ -17,7 +17,12 @@ from bracket.sql.tournaments import (
     with_progress,
 )
 from bracket.utils.types import assert_some
-from bracket.utils.uploads import LOGO_CACHE_CONTROL, UploadFolder, build_upload_path
+from bracket.utils.uploads import (
+    LOGO_CACHE_CONTROL,
+    PRIVATE_LOGO_CACHE_CONTROL,
+    UploadFolder,
+    build_upload_path,
+)
 from tests.dummy_records import DUMMY_MOCK_TIME, DUMMY_TOURNAMENT
 from tests.integration_tests.api.shared import (
     SUCCESS_RESPONSE,
@@ -300,6 +305,26 @@ async def test_tournament_upload_and_remove_logo(
         ) as logo:
             assert logo.status == 200
             assert logo.headers["Cache-Control"] == LOGO_CACHE_CONTROL
+
+    # Private archived tournament logos must not be marked publicly immutable for shared caches.
+    async with inserted_tournament(
+        DUMMY_TOURNAMENT.model_copy(
+            update={
+                "dashboard_public": False,
+                "dashboard_endpoint": None,
+                "logo_path": response["data"]["logo_path"],
+                "status": TournamentStatus.ARCHIVED,
+            }
+        ),
+        auth_context.user.id,
+    ) as private_tournament:
+        async with aiohttp.ClientSession() as client:
+            async with client.get(
+                f"{get_root_uvicorn_url()}tournaments/{private_tournament.id}/logo",
+                headers=auth_context.headers,
+            ) as private_logo:
+                assert private_logo.status == 200
+                assert private_logo.headers["Cache-Control"] == PRIVATE_LOGO_CACHE_CONTROL
 
     oversized = aiohttp.FormData()
     oversized.add_field("file", BytesIO(b"x" * (3 * 1024 * 1024)), filename="huge.png")

@@ -2,12 +2,13 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from pydantic import EmailStr, StringConstraints, field_validator, model_validator
+from pydantic import EmailStr, Field, StringConstraints, field_validator, model_validator
 
-from bracket.models.db.shared import ApiModel, BaseModelORM
+from bracket.models.db.shared import ApiModel, BaseModelORM, RequestModel
 from bracket.utils.id_types import UserId
 from bracket.utils.pydantic import Name
 from bracket.utils.security import (
+    PASSWORD_INPUT_MAX_LENGTH,
     PASSWORD_MAX_LENGTH,
     PASSWORD_MIN_LENGTH,
     normalize_email,
@@ -40,11 +41,11 @@ class UserPublic(UserBase):
     id: UserId
 
 
-class UserToUpdate(ApiModel):
+class UserToUpdate(RequestModel):
     email: EmailStr
     name: Name
     # Only needed to change the email, which is what the account signs in with.
-    current_password: str | None = None
+    current_password: str | None = Field(default=None, max_length=PASSWORD_INPUT_MAX_LENGTH)
 
     @field_validator("email")
     @classmethod
@@ -52,15 +53,15 @@ class UserToUpdate(ApiModel):
         return normalize_email(value)
 
 
-class UserPasswordToUpdate(ApiModel):
-    current_password: str
+class UserPasswordToUpdate(RequestModel):
+    current_password: Annotated[str, StringConstraints(max_length=PASSWORD_INPUT_MAX_LENGTH)]
     # The strength is checked by the route, which knows the user's details a password mustn't use.
     password: Annotated[
         str, StringConstraints(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
     ]
 
 
-class UserToRegister(BaseModelORM):
+class UserToRegister(RequestModel):
     email: EmailStr
     name: Name
     password: str

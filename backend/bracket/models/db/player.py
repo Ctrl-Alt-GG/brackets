@@ -1,9 +1,8 @@
-import re
 from typing import Annotated, Self
 
-from pydantic import BeforeValidator, Field, field_validator, model_validator
+from pydantic import BeforeValidator, Field, PrivateAttr, field_validator, model_validator
 
-from bracket.models.db.shared import BaseModelORM
+from bracket.models.db.shared import BaseModelORM, RequestModel
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import PlayerId
 from bracket.utils.pydantic import ParticipantName, check_participant_names
@@ -52,7 +51,7 @@ def normalize_steam_id(value: str | None) -> str | None:
     return str(parse_steam_id(value))
 
 
-class PlayerBody(BaseModelORM):
+class PlayerBody(RequestModel):
     name: ParticipantName
     # A SteamID64, a steamcommunity.com/profiles/ link, a Steam2 or a Steam3 id. When it is left
     # out, the player's stays as it is; `null` or an empty text removes it.
@@ -73,8 +72,18 @@ class PlayerEntry(BaseModelORM):
     steam_id64: str | None = None
 
 
-# A player's name and SteamID in a line of a list: separated by a tab, or by the line's last comma.
-_NAME_AND_STEAM_ID = re.compile(r"^(?P<name>.*?)\s*(?:\t|,(?=[^,]*$))\s*(?P<steam_id>[^\t]*)$")
+def _split_name_and_steam_id(line: str) -> tuple[str, str]:
+    """
+    Split a player line into `(name, steam_id)` in linear time, separated by the last tab or,
+    when there is no tab, by the last comma.
+    """
+    if "\t" in line:
+        name, _, steam_id = line.rpartition("\t")
+        return name.strip(), steam_id.strip()
+    if "," in line:
+        name, _, steam_id = line.rpartition(",")
+        return name.strip(), steam_id.strip()
+    return line, ""
 
 
 def parse_player_lines(names: str, *, with_steam_ids: bool) -> list[PlayerEntry]:
@@ -84,13 +93,13 @@ def parse_player_lines(names: str, *, with_steam_ids: bool) -> list[PlayerEntry]
     """
     entries: list[PlayerEntry] = []
     for number, line in enumerate(names.splitlines(), start=1):
-        if not line.strip():
+        stripped = line.strip()
+        if not stripped:
             continue
         if not with_steam_ids:
-            entries.append(PlayerEntry(name=line.strip()))
+            entries.append(PlayerEntry(name=stripped))
             continue
-        parts = _NAME_AND_STEAM_ID.match(line.strip())
-        name, steam_id = (parts["name"].strip(), parts["steam_id"]) if parts else (line.strip(), "")
+        name, steam_id = _split_name_and_steam_id(stripped)
         try:
             entries.append(PlayerEntry(name=name, steam_id64=normalize_steam_id(steam_id)))
         except ValueError as error:
@@ -100,22 +109,34 @@ def parse_player_lines(names: str, *, with_steam_ids: bool) -> list[PlayerEntry]
     return entries
 
 
-class PlayerMultiBody(BaseModelORM):
+MAX_BULK_PLAYERS = 256
+
+
+class PlayerMultiBody(RequestModel):
     names: str = Field(..., min_length=1)
     # Every line has the player's SteamID after their name, separated by a tab or a comma.
     with_steam_ids: bool = False
+    _parsed_players: list[PlayerEntry] = PrivateAttr(default_factory=list)
 
     @model_validator(mode="after")
     def validate_names(self) -> Self:
         entries = parse_player_lines(self.names, with_steam_ids=self.with_steam_ids)
         if not entries:
             raise ValueError(gettext("Enter at least one player"))
+        if len(entries) > MAX_BULK_PLAYERS:
+            raise ValueError(
+                gettext(
+                    "Import at most {maximum} players at once",
+                    maximum=MAX_BULK_PLAYERS,
+                )
+            )
         check_participant_names([entry.name for entry in entries])
         steam_ids = [entry.steam_id64 for entry in entries if entry.steam_id64 is not None]
         if len(set(steam_ids)) < len(steam_ids):
             raise ValueError(gettext("A SteamID is in the list more than once"))
+        self._parsed_players = entries
         return self
 
     @property
     def players(self) -> list[PlayerEntry]:
-        return parse_player_lines(self.names, with_steam_ids=self.with_steam_ids)
+        return self._parsed_players

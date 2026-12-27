@@ -40,8 +40,18 @@ from bracket.sql.participation import (
     sql_set_tournament_team_active,
     sync_lineups,
 )
-from bracket.sql.players import get_players_by_name, insert_players, lock_player_names
-from bracket.sql.teams import lock_teams_against_changes, sql_add_team_members, sql_create_team
+from bracket.sql.players import (
+    count_players,
+    get_players_by_name,
+    insert_players,
+    lock_player_names,
+)
+from bracket.sql.teams import (
+    count_teams,
+    lock_teams_against_changes,
+    sql_add_team_members,
+    sql_create_team,
+)
 from bracket.sql.validation import validate_team_ids
 from bracket.utils.errors import (
     ForeignKey,
@@ -160,6 +170,7 @@ async def create_teams_with_players(
         len(await get_participating_team_ids(session, tournament.id)),
         additions=len(teams),
     )
+    check_limit(Limit.DIRECTORY_TEAMS, await count_teams(session), additions=len(teams))
     for _, player_names in teams:
         check_limit(Limit.PLAYERS, 0, additions=len(player_names))
 
@@ -204,6 +215,8 @@ async def _players_named(session: AsyncSession, names: list[str]) -> dict[str, P
         )
 
     new_names = [name for name in names if name.lower() not in existing]
+    if new_names:
+        check_limit(Limit.DIRECTORY_PLAYERS, await count_players(session), additions=len(new_names))
     new_ids = await insert_players(session, [PlayerEntry(name=name) for name in new_names])
     return {name: players[0].id for name, players in existing.items()} | {
         name.lower(): player_id for name, player_id in zip(new_names, new_ids, strict=True)

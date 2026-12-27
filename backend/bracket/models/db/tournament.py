@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from bracket.models.db.match import MAX_MINUTES
-from bracket.models.db.shared import BaseModelORM
+from bracket.models.db.shared import BaseModelORM, RequestModel
 from bracket.models.enums import TournamentStatus
 from bracket.utils.id_types import TournamentId
 from bracket.utils.pydantic import DashboardEndpoint, Name
@@ -37,7 +37,7 @@ class TournamentWithAccess(Tournament):
     can_manage: bool
 
 
-class TournamentBody(BaseModelORM):
+class TournamentBody(RequestModel):
     """A tournament's settings, when it is created and when they change."""
 
     start_time: UtcDatetime
@@ -48,5 +48,5 @@ class TournamentBody(BaseModelORM):
     margin_minutes: int = Field(..., ge=0, le=MAX_MINUTES)
 
 
-class TournamentChangeStatusBody(BaseModelORM):
+class TournamentChangeStatusBody(RequestModel):
     status: TournamentStatus

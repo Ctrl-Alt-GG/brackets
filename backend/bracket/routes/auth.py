@@ -16,9 +16,11 @@ from bracket.models.db.user import Token
 from bracket.routes.access import CredentialsDependency, reject_cross_site_request
 from bracket.utils.errors import unauthorized
 from bracket.utils.i18n import gettext
+from bracket.utils.logging import logger
 from bracket.utils.rate_limit import (
     enforce_account_lockout,
     get_account_lockout_key,
+    get_remote_address,
     rate_limit,
     record_account_failure,
     reset_account_failures,
@@ -52,6 +54,11 @@ async def login_for_access_token(
     user = await authenticate_user(session, form_data.username, form_data.password)
     if not user:
         retry_after = await record_account_failure(lockout_key)
+        logger.info(
+            "Security event: failed login attempt for %s from %s",
+            normalized_email,
+            get_remote_address(request),
+        )
         if retry_after is not None:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -61,6 +68,7 @@ async def login_for_access_token(
         raise unauthorized(gettext("Incorrect email or password"))
 
     await reset_account_failures(lockout_key)
+    logger.info("Security event: user %s signed in from %s", user.id, get_remote_address(request))
     return issue_token(
         response,
         user.id,
@@ -70,7 +78,11 @@ async def login_for_access_token(
     )
 
 
-@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(rate_limit("60/minute"))],
+)
 async def logout(
     response: Response, session: DbSession, credentials: CredentialsDependency
 ) -> None:

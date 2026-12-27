@@ -3,7 +3,7 @@ from typing import Self
 from pydantic import Field, model_validator
 
 from bracket.models.db.match import SeriesLength
-from bracket.models.db.shared import BaseModelORM
+from bracket.models.db.shared import BaseModelORM, RequestModel
 from bracket.models.db.stage_item_inputs import StageItemInputCreateBody
 from bracket.models.enums import ScoringMode, StageType
 from bracket.utils.i18n import gettext
@@ -39,7 +39,7 @@ class StageItem(StageItemInsertable):
     id: StageItemId
 
 
-class StageItemUpdateBody(BaseModelORM):
+class StageItemUpdateBody(RequestModel):
     name: Name
     # Left out, they stay as they are.
     best_of: SeriesLength | None = None
@@ -56,7 +56,7 @@ def check_knockout_series_length(stage_type: StageType, best_of: int) -> None:
 SINGLE_ELIMINATION_TEAM_COUNTS = (2, 4, 8, 16, 32)
 
 
-class StageItemCreateBody(BaseModelORM):
+class StageItemCreateBody(RequestModel):
     stage_id: StageId
     name: Name | None = None
     type: StageType

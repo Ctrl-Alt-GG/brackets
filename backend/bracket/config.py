@@ -1,12 +1,33 @@
 import logging
 import os
+import re
 from enum import StrEnum
 from typing import Annotated, Any
+from urllib.parse import urlsplit
 
 from pydantic import Field, PostgresDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from bracket.utils.security import validate_password_strength
+
+_SAFE_HTTP_URL = re.compile(r"^https?://[A-Za-z0-9._:\[\]-]+(/[A-Za-z0-9/_.-]*)?$")
+_SAFE_API_PREFIX = re.compile(r"^(/[A-Za-z0-9_-]+)*$")
+
+
+def _validate_http_base_url(name: str, url: str) -> None:
+    parsed = urlsplit(url)
+    if (
+        parsed.scheme not in ("http", "https")
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+        or not _SAFE_HTTP_URL.fullmatch(url)
+    ):
+        raise ValueError(
+            f"{name} must be a clean http(s) URL without credentials, query, fragment, or quotes"
+        )
 
 
 class Environment(StrEnum):
@@ -98,6 +119,19 @@ class Config(BaseSettings):
     def validate_security_settings(self) -> "Config":
         if len(self.jwt_secret.get_secret_value()) < 32:
             raise ValueError("JWT_SECRET must be at least 32 characters long")
+
+        _validate_http_base_url("BASE_URL", self.base_url)
+        if self.matchzy_base_url is not None:
+            _validate_http_base_url("MATCHZY_BASE_URL", self.matchzy_base_url)
+
+        if not _SAFE_API_PREFIX.fullmatch(self.api_prefix):
+            raise ValueError("API_PREFIX must be empty or slash-prefixed URL path segments")
+
+        if self.cors_origin_regex:
+            try:
+                re.compile(self.cors_origin_regex)
+            except re.error as exc:
+                raise ValueError(f"CORS_ORIGIN_REGEX is not a valid regex: {exc}") from exc
 
         if self.admin_password is not None:
             validate_password_strength(self.admin_password.get_secret_value())

@@ -11,7 +11,7 @@ from uuid import uuid4
 from anyio import CapacityLimiter, to_thread
 from anyio import Path as AsyncPath
 from fastapi import HTTPException, UploadFile, status
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps, PngImagePlugin, UnidentifiedImageError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import FileResponse
 
@@ -30,9 +30,12 @@ UPLOADABLE_MEDIA_TYPES = frozenset(
 )
 # Logos are shown small. Larger uploads are scaled down to fit this box.
 MAX_LOGO_SIZE = (512, 512)
-# Bound memory before Pillow loads the full bitmap. Compressed byte size alone does not.
+# Bound memory before Pillow loads the full bitmap or decompresses oversized PNG text/ICC chunks.
 MAX_LOGO_INPUT_DIMENSION = 4096
 MAX_LOGO_INPUT_PIXELS = 4_000_000
+Image.MAX_IMAGE_PIXELS = MAX_LOGO_INPUT_PIXELS
+PngImagePlugin.MAX_TEXT_CHUNK = 1024 * 1024
+PngImagePlugin.MAX_TEXT_MEMORY = 2 * 1024 * 1024
 IMAGE_TOO_LARGE_MESSAGE = gettext_noop(
     "Image is too large. Use at most 4096 pixels per side and 4 megapixels."
 )
@@ -41,6 +44,7 @@ IMAGE_TOO_LARGE_MESSAGE = gettext_noop(
 IMAGE_PROCESSING = CapacityLimiter(2)
 NEW_UPLOADS = "new_uploads"
 LOGO_CACHE_CONTROL = "public, max-age=31536000, immutable"
+PRIVATE_LOGO_CACHE_CONTROL = "private, no-store"
 
 
 class UploadFolder(StrEnum):
@@ -88,7 +92,9 @@ async def get_existing_upload_path(folder: UploadFolder, filename: str | None) -
     return path if await AsyncPath(path).exists() else None
 
 
-async def get_logo_response(folder: UploadFolder, filename: str | None) -> FileResponse:
+async def get_logo_response(
+    folder: UploadFolder, filename: str | None, *, public: bool = True
+) -> FileResponse:
     path = await get_existing_upload_path(folder, filename)
     if filename is None or path is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, gettext("Logo not found"))
@@ -96,7 +102,7 @@ async def get_logo_response(folder: UploadFolder, filename: str | None) -> FileR
     return FileResponse(
         path,
         media_type=get_image_media_type(filename),
-        headers={"Cache-Control": LOGO_CACHE_CONTROL},
+        headers={"Cache-Control": LOGO_CACHE_CONTROL if public else PRIVATE_LOGO_CACHE_CONTROL},
     )
 
 

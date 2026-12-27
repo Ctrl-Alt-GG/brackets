@@ -900,3 +900,21 @@ msgstr ""
 
 msgid "{player} plays in {tournaments} and cannot be deleted."
 msgstr "{player} szerepel ezekben a versenyekben ({tournaments}), ezért nem törölhető."
+
+msgid "Every entry needs a name"
+msgstr "Minden sorhoz meg kell adni egy nevet"
+
+msgid "Import at most {maximum} players at once"
+msgstr "Egyszerre legfeljebb {maximum} játékost lehet felvinni"
+
+msgid "Import at most {maximum} teams at once"
+msgstr "Egyszerre legfeljebb {maximum} csapatot lehet felvinni"
+
+msgid "Text must not contain line breaks or control characters"
+msgstr "A szöveg nem tartalmazhat sortörést vagy vezérlőkaraktert"
+
+msgid "That would be more than the {maximum} shared players that are allowed."
+msgstr "Ez több lenne a megengedett {maximum} közös játékosnál."
+
+msgid "That would be more than the {maximum} shared teams that are allowed."
+msgstr "Ez több lenne a megengedett {maximum} közös csapatnál."

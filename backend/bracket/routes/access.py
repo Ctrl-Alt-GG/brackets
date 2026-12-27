@@ -28,9 +28,11 @@ from bracket.sql.tournaments import lock_tournament
 from bracket.utils.errors import forbidden, unauthorized
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import TournamentId
+from bracket.utils.logging import logger
 from bracket.utils.rate_limit import (
     enforce_cached_visitor_read_limit,
     enforce_visitor_read_limit,
+    get_remote_address,
 )
 
 # API clients send the token as a bearer token instead.
@@ -65,6 +67,13 @@ async def protect_session_from_csrf(request: Request) -> None:
         and "Authorization" not in request.headers
         and request.headers.get(CSRF_HEADER) != CSRF_HEADER_VALUE
     ):
+        logger.warning(
+            "Security event: rejected cookie-authenticated %s %s without %s header from %s",
+            request.method,
+            request.url.path,
+            CSRF_HEADER,
+            get_remote_address(request),
+        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=gettext(
@@ -81,6 +90,8 @@ def _origin(url: str) -> str:
 
 def is_own_origin(origin: str) -> bool:
     """Validate `Origin` against configured origins only, never the unvalidated `Host` header."""
+    if len(origin) > 256:
+        return False
     origin = origin.lower()
     return (
         origin == _origin(config.base_url)
@@ -101,6 +112,14 @@ async def reject_cross_site_request(request: Request) -> None:
     fetch_site = request.headers.get("Sec-Fetch-Site")
     origin = request.headers.get("Origin")
     if fetch_site == "cross-site" or (origin is not None and not is_own_origin(origin)):
+        logger.warning(
+            "Security event: rejected cross-site %s %s (Origin=%r, Sec-Fetch-Site=%r) from %s",
+            request.method,
+            request.url.path,
+            origin,
+            fetch_site,
+            get_remote_address(request),
+        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=gettext("This request can't be made from another site"),
@@ -243,3 +262,21 @@ async def user_authenticated_or_rate_limited_list_visitor(
     if user is None:
         await enforce_visitor_read_limit(request)
     return user
+
+
+async def rate_limit_anonymous_cached_read(request: Request, session: DbSession) -> None:
+    """
+    Rate-limit unauthenticated reads of public assets such as team logos without advertising
+    authentication requirements in OpenAPI.
+    """
+    auth_header = request.headers.get("authorization", "")
+    token = (
+        auth_header.removeprefix("Bearer ").strip()
+        if auth_header.lower().startswith("bearer ")
+        else request.cookies.get(SESSION_COOKIE)
+        if not auth_header
+        else None
+    )
+    credentials = Credentials(token=token, from_cookie=not auth_header) if token else None
+    if await get_session_user(session, credentials) is None:
+        await enforce_cached_visitor_read_limit(request)

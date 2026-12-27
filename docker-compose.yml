@@ -8,6 +8,13 @@ networks:
       config:
         - subnet: 172.31.240.0/24
           gateway: 172.31.240.1
+  # Internal-only network for PostgreSQL and Redis: neither has outbound internet access, and
+  # the static frontend container cannot reach them or the backend directly.
+  bracket_data:
+    driver: bridge
+    internal: true
+  bracket_frontend:
+    driver: bridge
 
 volumes:
   bracket_uploads:
@@ -53,10 +60,13 @@ services:
       retries: 10
     networks:
       - bracket_lan
+      - bracket_data
     ports:
       - 127.0.0.1:8400:8400
     restart: unless-stopped
     read_only: true
+    mem_limit: 1g
+    pids_limit: 256
     tmpfs:
       - /tmp:uid=10001,gid=10001,mode=1777,size=64m
     security_opt:
@@ -69,18 +79,18 @@ services:
   bracket-frontend:
     container_name: bracket-frontend
     image: ghcr.io/ctrl-alt-gg/bracket-frontend:${APP_IMAGE_TAG:?set APP_IMAGE_TAG}
-    depends_on:
-      - bracket-backend
     environment:
       # Leave empty on single-origin deployments where the reverse proxy serves /api on the same
       # origin as the frontend. Set to the API origin when deploying on separate origins.
       API_BASE_URL: ${API_BASE_URL:-}
     networks:
-      - bracket_lan
+      - bracket_frontend
     ports:
       - 127.0.0.1:3000:8080
     restart: unless-stopped
     read_only: true
+    mem_limit: 256m
+    pids_limit: 128
     tmpfs:
       # nginx keeps its pid file and buffers under /tmp, where the entrypoint also writes the
       # page's runtime configuration, and it renders the server configuration into conf.d.
@@ -103,32 +113,44 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - bracket_lan
+      - bracket_data
     restart: always
+    mem_limit: 1g
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - ./postgres:/var/lib/postgresql
 
   redis:
     image: redis:8
     environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
       REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
-    command:
-      - redis-server
-      - --appendonly
-      - "yes"
-      - --maxmemory
-      - 256mb
-      - --maxmemory-policy
-      - allkeys-lru
-      - --requirepass
-      - ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+    # Write `requirepass` into a root-created 0600 config on tmpfs instead of passing it in CLI
+    # arguments, so the password never appears in host `ps` listings (`/proc/<pid>/cmdline`).
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        install -m 0600 -o redis -g redis /dev/null /tmp/redis.conf
+        escaped=$$(printf '%s' "$${REDIS_PASSWORD}" | sed 's/\\/\\\\/g; s/"/\\"/g')
+        printf 'appendonly yes\nmaxmemory 256mb\nmaxmemory-policy allkeys-lru\nrequirepass "%s"\n' "$${escaped}" >/tmp/redis.conf
+        unset REDIS_PASSWORD
+        exec docker-entrypoint.sh redis-server /tmp/redis.conf
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
       timeout: 5s
       retries: 10
     networks:
-      - bracket_lan
+      - bracket_data
     restart: always
+    mem_limit: 384m
+    pids_limit: 128
+    tmpfs:
+      - /tmp:mode=1777,size=16m
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - bracket_redis:/data

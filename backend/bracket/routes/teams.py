@@ -12,7 +12,7 @@ from bracket.config import config
 from bracket.database import DbSession
 from bracket.logic import teams as team_logic
 from bracket.models.db.team import Team, TeamBody
-from bracket.routes.access import AuthenticatedUser
+from bracket.routes.access import AuthenticatedUser, rate_limit_anonymous_cached_read
 from bracket.routes.models import SingleTeamResponse, SuccessResponse, TeamsResponse
 from bracket.routes.resources import team_dependency
 from bracket.sql.teams import get_teams_with_members
@@ -21,7 +21,6 @@ from bracket.utils.uploads import (
     UploadFolder,
     get_logo_response,
     remove_existing_upload,
-    store_validated_image_upload,
 )
 
 router = APIRouter(prefix=config.api_prefix)
@@ -73,19 +72,14 @@ async def update_team_logo(
     user: AuthenticatedUser,
     file: UploadFile | None = None,
 ) -> SingleTeamResponse:
-    upload = (
-        await store_validated_image_upload(file, UploadFolder.TEAM_LOGOS, session) if file else None
-    )
-    updated, previous_logo = await team_logic.update_team_logo(
-        session, team_id, upload.filename if upload else None, user
-    )
+    updated, previous_logo = await team_logic.update_team_logo(session, team_id, file, user)
     # Background tasks run after the response, so the new logo is committed by then. When the
     # transaction fails, there is no response and the previous logo stays.
     background_tasks.add_task(remove_existing_upload, UploadFolder.TEAM_LOGOS, previous_logo)
     return SingleTeamResponse(data=updated)
 
 
-@router.get("/teams/{team_id}/logo")
+@router.get("/teams/{team_id}/logo", dependencies=[Depends(rate_limit_anonymous_cached_read)])
 async def get_team_logo(team: LoadedTeam) -> FileResponse:
     """Anyone can see a team's logo: the Details pages of its tournaments show it."""
     return await get_logo_response(UploadFolder.TEAM_LOGOS, team.logo_path)

@@ -31,15 +31,19 @@ def _cache_backend_uri() -> str:
 def setup_cache() -> None:
     """Configure the shared cache backend from application settings."""
     uri = _cache_backend_uri()
+    # Cached responses are pre-encoded UTF-8 JSON bytes (`bytes`), never arbitrary Python objects.
+    # `pickle_type="null"` disables `pickle.loads()` completely even if Redis is untrusted.
     if uri.startswith(("redis://", "rediss://")):
         cache.setup(
             uri,
             suppress=True,
             socket_connect_timeout=1.0,
             socket_timeout=1.0,
+            pickle_type="null",
+            check_repr=False,
         )
     else:
-        cache.setup(uri, size=512)
+        cache.setup(uri, size=512, pickle_type="null", check_repr=False)
 
 
 setup_cache()

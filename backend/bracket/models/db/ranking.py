@@ -3,7 +3,7 @@ from typing import Annotated
 
 from pydantic import Field
 
-from bracket.models.db.shared import ApiModel, BaseModelORM
+from bracket.models.db.shared import BaseModelORM, RequestModel
 from bracket.utils.id_types import RankingId, TournamentId
 from bracket.utils.types import UtcDatetime
 
@@ -28,7 +28,7 @@ class Ranking(RankingInsertable):
     created: UtcDatetime
 
 
-class RankingBody(ApiModel):
+class RankingBody(RequestModel):
     win_points: RankingPoints
     draw_points: RankingPoints
     loss_points: RankingPoints
@@ -38,7 +38,7 @@ class RankingBody(ApiModel):
     position: int = Field(ge=0)
 
 
-class RankingCreateBody(ApiModel):
+class RankingCreateBody(RequestModel):
     win_points: RankingPoints = Decimal("1.0")
     draw_points: RankingPoints = Decimal("0.5")
     loss_points: RankingPoints = Decimal("0.0")

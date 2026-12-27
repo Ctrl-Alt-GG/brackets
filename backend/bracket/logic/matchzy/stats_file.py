@@ -18,6 +18,7 @@ from dataclasses import dataclass
 
 from bracket.models.enums import MATCHZY_STAT_COUNTERS
 from bracket.utils.i18n import gettext
+from bracket.utils.pydantic import clean_single_line_text
 from bracket.utils.steam import is_player_account
 
 MAX_FILE_BYTES = 256 * 1024
@@ -199,8 +200,8 @@ def parse_stats_file(content: bytes) -> StatsFile:
         rows.append(
             StatsRow(
                 steam_id64=steam_id,
-                team=record[index["team"]].strip(),
-                name=record[index["name"]].strip(),
+                team=clean_single_line_text(record[index["team"]])[:64],
+                name=clean_single_line_text(record[index["name"]])[:64],
                 counters={
                     counter: _integer(
                         record[index[counter]],

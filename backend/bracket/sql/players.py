@@ -149,6 +149,10 @@ async def lock_player_names(session: AsyncSession, names: Collection[str]) -> No
         await session.execute(select(func.pg_advisory_xact_lock(_PLAYER_NAME_LOCK_NAMESPACE, key)))
 
 
+async def count_players(session: AsyncSession) -> int:
+    return int(await session.scalar(select(func.count()).select_from(orm.Player)) or 0)
+
+
 async def get_existing_player_ids(
     session: AsyncSession, player_ids: Collection[PlayerId]
 ) -> set[PlayerId]:

@@ -3,7 +3,7 @@ from typing import Literal
 from pydantic import Field
 
 from bracket.models.db.match import MAX_MINUTES
-from bracket.models.db.shared import BaseModelORM
+from bracket.models.db.shared import BaseModelORM, RequestModel
 from bracket.utils.id_types import StageId, TournamentId
 from bracket.utils.pydantic import Name
 from bracket.utils.types import UtcDatetime
@@ -21,12 +21,12 @@ class Stage(StageInsertable):
     id: StageId
 
 
-class StageUpdateBody(BaseModelORM):
+class StageUpdateBody(RequestModel):
     name: Name
     custom_duration_minutes: int | None = Field(default=None, ge=1, le=MAX_MINUTES)
 
 
-class StageActivateBody(BaseModelORM):
+class StageActivateBody(RequestModel):
     direction: Literal["next", "previous"] = "next"
     # Going back a stage discards the results of the stage that is left. A stage with results
     # only goes back when this says so, so that one click can't erase them.

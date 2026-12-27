@@ -14,6 +14,8 @@ test('the page gets the API origin it was started with, and may connect to it', 
   const headers = (await request.get('/')).headers();
   expect(headers['content-security-policy']).toContain(`connect-src 'self' ${baseURL};`);
   expect(headers['content-security-policy']).toContain("script-src 'self';");
+  expect(headers['cross-origin-opener-policy']).toBe('same-origin');
+  expect(headers['cross-origin-resource-policy']).toBe('same-origin');
   expect(headers['x-frame-options']).toBe('DENY');
 });
 

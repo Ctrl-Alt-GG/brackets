@@ -4,7 +4,6 @@ import hashlib
 import hmac
 from dataclasses import dataclass
 from datetime import timedelta
-from functools import cache
 from typing import Annotated, Literal
 from uuid import uuid4
 
@@ -22,7 +21,11 @@ from bracket.sql.users import (
     update_user_password,
 )
 from bracket.utils.id_types import UserId
-from bracket.utils.security import hash_password, normalize_email, verify_password_in_thread
+from bracket.utils.security import (
+    get_dummy_password_hash,
+    normalize_email,
+    verify_password_in_thread,
+)
 from bracket.utils.types import UtcDatetime, assert_some, utc_now
 
 ALGORITHM = "HS256"
@@ -61,15 +64,6 @@ class SessionClaims(BaseModel):
     auth_hash: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     expires: Annotated[UtcDatetime, Field(alias="exp")]
     type: Literal["access"]
-
-
-@cache
-def get_dummy_password_hash() -> str:
-    """
-    Checked against when the email is unknown, so that a failed login takes as long whether or
-    not the account exists, and the response time doesn't reveal which emails have an account.
-    """
-    return hash_password("password of an account that does not exist")
 
 
 def get_auth_hash(password_hash: str) -> str:

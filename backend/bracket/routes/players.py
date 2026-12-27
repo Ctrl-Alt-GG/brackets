@@ -3,7 +3,7 @@ Players, which every organizer shares. The players of one tournament are in
 `bracket.routes.participation`.
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from bracket.config import config
 from bracket.database import DbSession
@@ -13,6 +13,7 @@ from bracket.routes.access import AuthenticatedUser
 from bracket.routes.models import PlayersResponse, SinglePlayerResponse, SuccessResponse
 from bracket.sql.players import get_players
 from bracket.utils.id_types import PlayerId
+from bracket.utils.rate_limit import rate_limit
 
 router = APIRouter(prefix=config.api_prefix)
 
@@ -34,7 +35,11 @@ async def create_player(
     return SinglePlayerResponse(data=await player_logic.create_player(session, body, user.id))
 
 
-@router.post("/players_multi", response_model=SuccessResponse)
+@router.post(
+    "/players_multi",
+    response_model=SuccessResponse,
+    dependencies=[Depends(rate_limit("30/5minutes"))],
+)
 async def create_players(
     session: DbSession, body: PlayerMultiBody, _: AuthenticatedUser
 ) -> SuccessResponse:

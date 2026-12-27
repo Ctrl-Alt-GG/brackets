@@ -1,10 +1,23 @@
 import logging
+import re
 
 from bracket.config import environment
 
+_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
+
+
+class SanitizedLogFormatter(logging.Formatter):
+    """Sanitize message text to a single clean line while preserving multiline tracebacks."""
+
+    def formatMessage(self, record: logging.LogRecord) -> str:
+        record.message = _CONTROL_CHARS.sub(" ", record.message)
+        return super().formatMessage(record)
+
 
 def create_logger(level: int) -> logging.Logger:
-    log_formatter = logging.Formatter(fmt="[%(asctime)s] [%(name)s] [%(levelname)s] %(message)s")
+    log_formatter = SanitizedLogFormatter(
+        fmt="[%(asctime)s] [%(name)s] [%(levelname)s] %(message)s"
+    )
 
     logger = logging.getLogger("bracket")  # pylint: disable=redefined-outer-name
     logger.setLevel(level)

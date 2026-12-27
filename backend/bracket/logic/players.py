@@ -4,10 +4,12 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
+from bracket.logic.limits import Limit, check_limit
 from bracket.models.db.player import PlayerBody, PlayerEntry, PlayerWithSteamId
 from bracket.models.enums import TournamentStatus
 from bracket.sql.organizers import get_organized_tournament_ids
 from bracket.sql.players import (
+    count_players,
     get_player,
     get_player_open_team_tournament_ids,
     get_player_participations,
@@ -31,6 +33,7 @@ from bracket.utils.types import assert_some
 
 async def create_players(session: AsyncSession, players: list[PlayerEntry]) -> list[PlayerId]:
     """Add players to the shared directory. A SteamID can belong to one player only."""
+    check_limit(Limit.DIRECTORY_PLAYERS, await count_players(session), additions=len(players))
     with check_unique_constraint_violation({UniqueIndex.uq_players_steam_id64}):
         return await insert_players(session, players)
 
@@ -55,10 +58,11 @@ async def update_player(
         )
 
     participations = await get_player_participations(session, player_id)
+    open_team_tournaments = await get_player_open_team_tournament_ids(session, player_id)
     open_tournament_ids = {
         p.tournament_id for p in participations if p.status is TournamentStatus.OPEN
-    }
-    all_tournament_ids = {p.tournament_id for p in participations}
+    } | open_team_tournaments
+    all_tournament_ids = {p.tournament_id for p in participations} | open_team_tournaments
 
     if open_tournament_ids or (
         locked.has_steam_id and body.changes_steam_id and all_tournament_ids

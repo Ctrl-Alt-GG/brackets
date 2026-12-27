@@ -16,13 +16,13 @@ from bracket.models.db.tournament import (
 )
 from bracket.models.db.tournament_details import TournamentAccess
 from bracket.models.db.user import UserPublic
+from bracket.models.enums import TournamentStatus
 from bracket.routes.access import (
     AuthenticatedUser,
     CredentialsDependency,
     authenticate_tournament_or_public,
     user_authenticated_for_cached_dashboard,
     user_authenticated_for_tournament,
-    user_authenticated_or_public_dashboard,
     user_authenticated_or_rate_limited_list_visitor,
     user_authenticated_or_rate_limited_visitor,
     user_owns_tournament,
@@ -60,7 +60,9 @@ router = APIRouter(prefix=config.api_prefix)
 
 TournamentOrganizer = Annotated[UserPublic, Depends(user_authenticated_for_tournament)]
 TournamentOwner = Annotated[UserPublic, Depends(user_owns_tournament)]
-OrganizerOrVisitor = Annotated[UserPublic | None, Depends(user_authenticated_or_public_dashboard)]
+CachedOrganizerOrVisitor = Annotated[
+    UserPublic | None, Depends(user_authenticated_for_cached_dashboard)
+]
 RateLimitedOrganizerOrVisitor = Annotated[
     UserPublic | None, Depends(user_authenticated_or_rate_limited_visitor)
 ]
@@ -140,7 +142,9 @@ async def get_tournament_workspace(
 
 
 @router.get("/tournaments/{tournament_id}/access", response_model=TournamentAccessResponse)
-async def get_tournament_access(user: OrganizerOrVisitor) -> TournamentAccessResponse:
+async def get_tournament_access(
+    user: RateLimitedOrganizerOrVisitor,
+) -> TournamentAccessResponse:
     """Whether whoever asks can manage the tournament, or only follow it."""
     return TournamentAccessResponse(data=TournamentAccess(can_manage=user is not None))
 
@@ -262,7 +266,10 @@ async def upload_logo(
 
 @router.get("/tournaments/{tournament_id}/logo")
 async def get_tournament_logo(
-    session: DbSession, tournament_id: TournamentId, _: OrganizerOrVisitor
+    session: DbSession, tournament_id: TournamentId, _: CachedOrganizerOrVisitor
 ) -> FileResponse:
     tournament = await sql_get_tournament(session, tournament_id)
-    return await get_logo_response(UploadFolder.TOURNAMENT_LOGOS, tournament.logo_path)
+    is_public = tournament.dashboard_public or tournament.status is TournamentStatus.OPEN
+    return await get_logo_response(
+        UploadFolder.TOURNAMENT_LOGOS, tournament.logo_path, public=is_public
+    )

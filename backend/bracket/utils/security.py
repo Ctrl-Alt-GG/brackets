@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from functools import cache
 
 from anyio import CapacityLimiter, to_thread
 from email_validator import EmailNotValidError, validate_email
@@ -11,6 +12,7 @@ from bracket.utils.i18n import gettext
 
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_MAX_LENGTH = 72
+PASSWORD_INPUT_MAX_LENGTH = 1024
 
 # New passwords are hashed with Argon2. Older bcrypt hashes still verify, and are replaced by an
 # Argon2 hash on the next login.
@@ -27,9 +29,27 @@ def hash_password(password: str) -> str:
     return password_hash.hash(password)
 
 
+@cache
+def get_dummy_password_hash() -> str:
+    """
+    Checked against when the email is unknown or an input exceeds the allowed password length, so
+    response timing does not reveal which emails have an account or which hash algorithm is stored.
+    """
+    return hash_password("password of an account that does not exist")
+
+
 def verify_password(plain_password: str, hashed_password: str) -> tuple[bool, str | None]:
     """Whether the password is correct, and its new hash if the stored one is outdated."""
-    return password_hash.verify_and_update(plain_password, hashed_password)
+    if len(plain_password) > PASSWORD_MAX_LENGTH:
+        password_hash.verify(plain_password[:PASSWORD_MAX_LENGTH], get_dummy_password_hash())
+        return False, None
+
+    try:
+        return password_hash.verify_and_update(plain_password, hashed_password)
+    except ValueError:
+        # Multi-byte UTF-8 inputs <= 72 chars can exceed bcrypt's 72-byte limit on legacy hashes.
+        password_hash.verify(plain_password, get_dummy_password_hash())
+        return False, None
 
 
 async def hash_password_in_thread(password: str) -> str:

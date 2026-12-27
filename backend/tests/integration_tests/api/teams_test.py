@@ -200,12 +200,23 @@ async def test_team_upload_and_remove_logo(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_only_organizers_of_open_tournaments_can_edit_team_or_logo(
-    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+    startup_and_shutdown_uvicorn_server: None,
+    auth_context: AuthContext,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from bracket.utils import uploads
+
     async with (
         inserted_team(DUMMY_TEAM1, auth_context.tournament.id) as team,
         inserted_auth_context() as other_organizer,
     ):
+
+        def should_not_decode(_content: bytes) -> None:
+            raise AssertionError("normalize_image ran before team authorization checked")
+
+        monkeypatch.setattr(uploads, "normalize_image", should_not_decode)
+        bad_logo = aiohttp.FormData()
+        bad_logo.add_field("file", BytesIO(b"untrusted-image-bytes"), filename="x.png")
         async with aiohttp.ClientSession() as client:
             async with client.put(
                 f"{get_root_uvicorn_url()}teams/{team.id}",
@@ -213,9 +224,10 @@ async def test_only_organizers_of_open_tournaments_can_edit_team_or_logo(
                 headers=other_organizer.headers,
             ) as edit_response:
                 assert edit_response.status == 403
+                assert edit_response.headers["Cache-Control"] == "no-store"
             async with client.post(
                 f"{get_root_uvicorn_url()}teams/{team.id}/logo",
-                data=aiohttp.FormData(),
+                data=bad_logo,
                 headers=other_organizer.headers,
             ) as logo_response:
                 assert logo_response.status == 403

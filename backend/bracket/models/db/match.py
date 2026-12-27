@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     Field,
     StringConstraints,
@@ -13,11 +14,12 @@ from pydantic import (
     model_validator,
 )
 
-from bracket.models.db.shared import BaseModelORM
+from bracket.models.db.shared import BaseModelORM, RequestModel
 from bracket.models.db.stage_item_inputs import StageItemInput
 from bracket.models.enums import ResultChange
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import MatchId, RoundId, StageItemInputId
+from bracket.utils.pydantic import validate_single_line_text
 from bracket.utils.types import UtcDatetime
 
 # The longest series a match can be.
@@ -26,10 +28,16 @@ MAX_BEST_OF = 9
 MAX_GAME_SCORE = 1000
 
 # A game's map as the organizer names it, such as "de_nuke".
-MapName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+MapName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=64),
+    AfterValidator(validate_single_line_text),
+]
 # Why an organizer corrected a result, kept with the correction.
 CorrectionReason = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=500),
+    AfterValidator(validate_single_line_text),
 ]
 SeriesLength = Annotated[int, Field(ge=1, le=MAX_BEST_OF)]
 
@@ -198,7 +206,7 @@ MAX_SCORE = 100_000
 MAX_MINUTES = 24 * 60
 
 
-class MatchBody(BaseModelORM):
+class MatchBody(RequestModel):
     # Score editors leave timing untouched. Legacy combined writes can still reset it with null.
     score_only: bool = False
     stage_item_input1_score: int = Field(default=0, ge=0, le=MAX_SCORE)
@@ -229,7 +237,7 @@ class MatchBody(BaseModelORM):
         )
 
 
-class MatchGameBody(BaseModelORM):
+class MatchGameBody(RequestModel):
     """A game's final score, for the match's first slot and its second."""
 
     score1: int = Field(ge=0, le=MAX_GAME_SCORE)
@@ -242,14 +250,14 @@ class MatchGameBody(BaseModelORM):
     reason: CorrectionReason | None = None
 
 
-class MatchSeriesBody(BaseModelORM):
+class MatchSeriesBody(RequestModel):
     """The match's own series length, or `None` to play its stage item's."""
 
     best_of: SeriesLength | None
     expected_revision: int
 
 
-class ScheduleDelayBody(BaseModelORM):
+class ScheduleDelayBody(RequestModel):
     minutes: int = Field(ge=-MAX_MINUTES, le=MAX_MINUTES)
 
     @field_validator("minutes")
@@ -260,7 +268,7 @@ class ScheduleDelayBody(BaseModelORM):
         return value
 
 
-class MatchCreateBodyFrontend(BaseModelORM):
+class MatchCreateBodyFrontend(RequestModel):
     round_id: RoundId
     stage_item_input1_id: StageItemInputId | None = None
     stage_item_input2_id: StageItemInputId | None = None
@@ -300,7 +308,7 @@ class MatchResultChangeRecord(BaseModelORM):
     after_map_name: str | None = None
 
 
-class SwissPairSwapBody(BaseModelORM):
+class SwissPairSwapBody(RequestModel):
     """Swap two teams between two matches in a draft Swiss round."""
 
     match1_id: MatchId

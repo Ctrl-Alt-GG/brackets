@@ -726,6 +726,7 @@
         "type": "object"
       },
       "MatchBody": {
+        "additionalProperties": false,
         "properties": {
           "acknowledged_impact": {
             "anyOf": [
@@ -822,6 +823,7 @@
         "type": "object"
       },
       "MatchCreateBodyFrontend": {
+        "additionalProperties": false,
         "properties": {
           "round_id": {
             "title": "Round Id",
@@ -921,6 +923,7 @@
         "type": "object"
       },
       "MatchGameBody": {
+        "additionalProperties": false,
         "description": "A game's final score, for the match's first slot and its second.",
         "properties": {
           "acknowledged_impact": {
@@ -1244,6 +1247,7 @@
         "type": "object"
       },
       "MatchSeriesBody": {
+        "additionalProperties": false,
         "description": "The match's own series length, or `None` to play its stage item's.",
         "properties": {
           "best_of": {
@@ -2029,6 +2033,7 @@
         "type": "object"
       },
       "MatchZyRunBody": {
+        "additionalProperties": false,
         "description": "Issue the config that was reviewed, or replace the current one with it.",
         "properties": {
           "expected_digest": {
@@ -2170,6 +2175,7 @@
         "type": "object"
       },
       "MatchZySettingsBody": {
+        "additionalProperties": false,
         "description": "How the tournament's matches are set up on MatchZy servers.",
         "properties": {
           "map_pool": {
@@ -2331,6 +2337,7 @@
         "type": "object"
       },
       "OrganizerCreateBody": {
+        "additionalProperties": false,
         "properties": {
           "email": {
             "format": "email",
@@ -2361,6 +2368,7 @@
         "type": "object"
       },
       "OwnerUpdateBody": {
+        "additionalProperties": false,
         "properties": {
           "user_id": {
             "title": "User Id",
@@ -2441,6 +2449,7 @@
         "type": "object"
       },
       "PlayerBody": {
+        "additionalProperties": false,
         "properties": {
           "name": {
             "maxLength": 30,
@@ -2495,6 +2504,7 @@
         "type": "object"
       },
       "PlayerMultiBody": {
+        "additionalProperties": false,
         "properties": {
           "names": {
             "minLength": 1,
@@ -2720,6 +2730,7 @@
         "type": "object"
       },
       "RankingBody": {
+        "additionalProperties": false,
         "properties": {
           "add_score_points": {
             "title": "Add Score Points",
@@ -2781,6 +2792,7 @@
         "type": "object"
       },
       "RankingCreateBody": {
+        "additionalProperties": false,
         "properties": {
           "add_score_points": {
             "default": false,
@@ -2945,6 +2957,7 @@
         "type": "object"
       },
       "RoundCreateBody": {
+        "additionalProperties": false,
         "properties": {
           "name": {
             "anyOf": [
@@ -2971,6 +2984,7 @@
         "type": "object"
       },
       "RoundUpdateBody": {
+        "additionalProperties": false,
         "properties": {
           "is_draft": {
             "title": "Is Draft",
@@ -3122,6 +3136,7 @@
         "type": "object"
       },
       "ScheduleDelayBody": {
+        "additionalProperties": false,
         "properties": {
           "minutes": {
             "maximum": 1440.0,
@@ -3402,6 +3417,7 @@
         "type": "object"
       },
       "StageActivateBody": {
+        "additionalProperties": false,
         "properties": {
           "direction": {
             "default": "next",
@@ -3422,6 +3438,7 @@
         "type": "object"
       },
       "StageItemCreateBody": {
+        "additionalProperties": false,
         "properties": {
           "best_of": {
             "default": 1,
@@ -3866,6 +3883,7 @@
         "type": "object"
       },
       "StageItemInputUpdateBodyEmpty": {
+        "additionalProperties": false,
         "properties": {
           "team_id": {
             "title": "Team Id",
@@ -3884,6 +3902,7 @@
         "type": "object"
       },
       "StageItemInputUpdateBodyFinal": {
+        "additionalProperties": false,
         "properties": {
           "team_id": {
             "title": "Team Id",
@@ -3897,6 +3916,7 @@
         "type": "object"
       },
       "StageItemInputUpdateBodyTentative": {
+        "additionalProperties": false,
         "properties": {
           "winner_from_stage_item_id": {
             "title": "Winner From Stage Item Id",
@@ -3916,6 +3936,7 @@
         "type": "object"
       },
       "StageItemUpdateBody": {
+        "additionalProperties": false,
         "properties": {
           "best_of": {
             "anyOf": [
@@ -4072,6 +4093,7 @@
         "type": "string"
       },
       "StageUpdateBody": {
+        "additionalProperties": false,
         "properties": {
           "custom_duration_minutes": {
             "anyOf": [
@@ -4291,6 +4313,7 @@
         "type": "object"
       },
       "SwissPairSwapBody": {
+        "additionalProperties": false,
         "description": "Swap two teams between two matches in a draft Swiss round.",
         "properties": {
           "match1_id": {
@@ -4328,6 +4351,7 @@
         "type": "object"
       },
       "TeamBody": {
+        "additionalProperties": false,
         "properties": {
           "members": {
             "items": {
@@ -4368,6 +4392,7 @@
         "type": "object"
       },
       "TeamMemberBody": {
+        "additionalProperties": false,
         "properties": {
           "active": {
             "default": true,
@@ -4386,6 +4411,7 @@
         "type": "object"
       },
       "TeamMultiBody": {
+        "additionalProperties": false,
         "properties": {
           "names": {
             "minLength": 1,
@@ -4670,6 +4696,7 @@
         "type": "object"
       },
       "TournamentBody": {
+        "additionalProperties": false,
         "description": "A tournament's settings, when it is created and when they change.",
         "properties": {
           "dashboard_endpoint": {
@@ -4722,6 +4749,7 @@
         "type": "object"
       },
       "TournamentChangeStatusBody": {
+        "additionalProperties": false,
         "properties": {
           "status": {
             "$ref": "#/components/schemas/TournamentStatus"
@@ -4980,6 +5008,7 @@
         "type": "object"
       },
       "TournamentTeamBody": {
+        "additionalProperties": false,
         "properties": {
           "active": {
             "title": "Active",
@@ -5090,6 +5119,7 @@
         "type": "object"
       },
       "TournamentTeamsBody": {
+        "additionalProperties": false,
         "description": "Teams to take part in a tournament.",
         "properties": {
           "team_ids": {
@@ -5358,8 +5388,10 @@
         "type": "object"
       },
       "UserPasswordToUpdate": {
+        "additionalProperties": false,
         "properties": {
           "current_password": {
+            "maxLength": 1024,
             "title": "Current Password",
             "type": "string"
           },
@@ -5420,6 +5452,7 @@
         "type": "object"
       },
       "UserToRegister": {
+        "additionalProperties": false,
         "properties": {
           "email": {
             "format": "email",
@@ -5446,10 +5479,12 @@
         "type": "object"
       },
       "UserToUpdate": {
+        "additionalProperties": false,
         "properties": {
           "current_password": {
             "anyOf": [
               {
+                "maxLength": 1024,
                 "type": "string"
               },
               {

@@ -3,7 +3,7 @@
 from pydantic import AliasPath, ConfigDict, Field
 
 from bracket.models.db.player import Player
-from bracket.models.db.shared import BaseModelORM
+from bracket.models.db.shared import BaseModelORM, RequestModel
 from bracket.models.results import ResultTotals
 from bracket.utils.id_types import PlayerId, TeamId, TournamentId
 from bracket.utils.types import UtcDatetime
@@ -45,11 +45,11 @@ class TournamentPlayer(Player, ResultTotals):
     team_id: TeamId
 
 
-class TournamentTeamsBody(BaseModelORM):
+class TournamentTeamsBody(RequestModel):
     """Teams to take part in a tournament."""
 
     team_ids: set[TeamId] = Field(min_length=1)
 
 
-class TournamentTeamBody(BaseModelORM):
+class TournamentTeamBody(RequestModel):
     active: bool

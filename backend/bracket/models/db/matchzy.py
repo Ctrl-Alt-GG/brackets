@@ -3,11 +3,11 @@
 from enum import StrEnum
 from typing import Annotated, Self
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import ConfigDict, Field, StringConstraints, model_validator
 
 from bracket.models.db.match import MatchGameBody
 from bracket.models.db.player import SteamId64
-from bracket.models.db.shared import ApiModel, BaseModelORM
+from bracket.models.db.shared import ApiModel, RequestModel
 from bracket.models.enums import RunRetirement, SideType, VetoFirst
 from bracket.models.problems import Problem
 from bracket.utils.i18n import gettext
@@ -21,7 +21,7 @@ MAX_MAP_POOL = 20
 SERVER_KEY_HEADER = "X-Bracket-Key"
 
 
-class MatchZySettingsBody(BaseModelORM):
+class MatchZySettingsBody(RequestModel):
     """How the tournament's matches are set up on MatchZy servers."""
 
     # The maps to play or veto from, in order. A pool as long as a series plays it in order.
@@ -42,6 +42,8 @@ class MatchZySettingsBody(BaseModelORM):
 
 
 class MatchZySettings(MatchZySettingsBody):
+    model_config = ConfigDict(from_attributes=True, extra="ignore")
+
     tournament_id: TournamentId
     # Whether game servers can load configs and send statistics. Disabling MatchZy revokes every
     # credential, and enabling it again issues new ones.
@@ -152,6 +154,9 @@ class MatchZyConfirmBody(MatchGameBody):
     the file replaces them on purpose (`replace`).
     """
 
+    # FastAPI injects sibling multipart `UploadFile` fields when validating `Form()` models.
+    model_config = ConfigDict(extra="ignore")
+
     replace: bool = False
 
 
@@ -171,7 +176,7 @@ class MatchZyPreparation(ApiModel):
     current_run: MatchZyRun | None
 
 
-class MatchZyRunBody(BaseModelORM):
+class MatchZyRunBody(RequestModel):
     """Issue the config that was reviewed, or replace the current one with it."""
 
     expected_digest: str

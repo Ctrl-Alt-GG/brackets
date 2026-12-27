@@ -27,9 +27,11 @@ from bracket.sql.users import (
 from bracket.utils.errors import UniqueIndex, check_unique_constraint_violation
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import UserId
+from bracket.utils.logging import logger
 from bracket.utils.rate_limit import (
     enforce_account_lockout,
     get_account_lockout_key,
+    get_remote_address,
     rate_limit,
     record_account_failure,
     reset_account_failures,
@@ -77,7 +79,11 @@ async def get_me(user_id: UserId, user_public: AuthenticatedUser) -> UserPublicR
     return UserPublicResponse(data=user_public)
 
 
-@router.put("/users/{user_id}", response_model=UserPublicResponse)
+@router.put(
+    "/users/{user_id}",
+    response_model=UserPublicResponse,
+    dependencies=[Depends(rate_limit("60/5minutes"))],
+)
 async def update_user_details(
     session: DbSession,
     request: Request,
@@ -99,6 +105,13 @@ async def update_user_details(
 
     with check_unique_constraint_violation(EMAIL_UNIQUE_INDEXES):
         await update_user(session, user_public.id, user_to_update)
+
+    if user_to_update.email != user_public.email:
+        logger.info(
+            "Security event: user %s changed email from %s",
+            user_public.id,
+            get_remote_address(request),
+        )
 
     user_updated = await get_user_by_id(session, user_id)
     return UserPublicResponse(data=assert_some(user_updated))
@@ -139,6 +152,11 @@ async def put_user_password(
 
     password_hash = await hash_password_in_thread(user_to_update.password)
     await update_user_password(session, user.id, password_hash)
+    logger.info(
+        "Security event: user %s updated password from %s",
+        user.id,
+        get_remote_address(request),
+    )
     issue_token(response, user.id, user.name, password_hash)
     return SuccessResponse()
 
@@ -156,17 +174,23 @@ async def register_user(
             status.HTTP_403_FORBIDDEN, gettext("Account creation is unavailable for now")
         )
 
+    if await check_whether_email_is_in_use(session, user_to_register.email):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, gettext("Email address already in use"))
+
     user = UserInsertable(
         email=user_to_register.email,
         password_hash=await hash_password_in_thread(user_to_register.password),
         name=user_to_register.name,
         created=utc_now(),
     )
-    if await check_whether_email_is_in_use(session, user.email):
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, gettext("Email address already in use"))
 
     with check_unique_constraint_violation(EMAIL_UNIQUE_INDEXES):
         user_created = await create_user(session, user)
+    logger.info(
+        "Security event: registered new user %s from %s",
+        user_created.id,
+        get_remote_address(request),
+    )
 
     return TokenResponse(
         data=issue_token(

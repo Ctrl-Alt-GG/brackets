@@ -164,12 +164,16 @@ async def test_only_organizers_of_open_tournaments_can_edit_player(
     async with (
         inserted_team(DUMMY_TEAM1, auth_context.tournament.id) as team,
         inserted_player_in_team(DUMMY_PLAYER1, team.id) as player,
+        inserted_player_in_team(
+            DUMMY_PLAYER1.model_copy(update={"name": "Reserve"}), team.id, active=False
+        ) as reserve,
         inserted_auth_context() as other_organizer,
     ):
         async with aiohttp.ClientSession() as client:
-            async with client.put(
-                f"{get_root_uvicorn_url()}players/{player.id}",
-                json={"name": "Hijacked", "steam_id64": ""},
-                headers=other_organizer.headers,
-            ) as response:
-                assert response.status == 403
+            for target_id in (player.id, reserve.id):
+                async with client.put(
+                    f"{get_root_uvicorn_url()}players/{target_id}",
+                    json={"name": "Hijacked", "steam_id64": ""},
+                    headers=other_organizer.headers,
+                ) as response:
+                    assert response.status == 403

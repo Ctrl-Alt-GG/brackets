@@ -33,6 +33,7 @@ from bracket.routes.resources import disallow_archived_tournament, tournament_te
 from bracket.sql.tournaments import count_tournament_records
 from bracket.utils.id_types import TournamentId
 from bracket.utils.pagination import PlayerPagination, TeamPagination
+from bracket.utils.rate_limit import rate_limit
 
 router = APIRouter(prefix=config.api_prefix)
 
@@ -77,7 +78,11 @@ async def add_tournament_teams(
     return SuccessResponse()
 
 
-@router.post("/tournaments/{tournament_id}/teams_multi", response_model=SuccessResponse)
+@router.post(
+    "/tournaments/{tournament_id}/teams_multi",
+    response_model=SuccessResponse,
+    dependencies=[Depends(rate_limit("30/5minutes"))],
+)
 async def create_tournament_teams(
     session: DbSession,
     body: TeamMultiBody,

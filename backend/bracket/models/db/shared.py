@@ -12,5 +12,11 @@ class ApiModel(BaseModel):
     model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
 
+class RequestModel(ApiModel):
+    """The base of JSON request bodies, refusing unexpected fields."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class BaseModelORM(ApiModel):
     model_config = ConfigDict(from_attributes=True)

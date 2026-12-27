@@ -7,7 +7,7 @@ roster change has to reach the lineups of the team's tournaments: see `bracket.l
 
 from collections.abc import Collection, Sequence
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -64,6 +64,10 @@ async def roster_members(session: AsyncSession, team_id: TeamId) -> dict[PlayerI
         )
     )
     return {PlayerId(player_id): active for player_id, active in rows}
+
+
+async def count_teams(session: AsyncSession) -> int:
+    return int(await session.scalar(select(func.count()).select_from(orm.Team)) or 0)
 
 
 async def get_existing_team_ids(session: AsyncSession, team_ids: Collection[TeamId]) -> set[TeamId]:

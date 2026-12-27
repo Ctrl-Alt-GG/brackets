@@ -652,8 +652,14 @@ function RoundMatchZyOps({ context, round }: { context: RoundContext; round: Rou
                 throwOnError: true,
               },
             );
-          const team1 = inputLabel(match.stage_item_input1, context.stageItemsById, shared);
-          const team2 = inputLabel(match.stage_item_input2, context.stageItemsById, shared);
+          const team1 = inputLabel(match.stage_item_input1, context.stageItemsById, shared).replace(
+            /[\r\n\u2028\u2029]+/g,
+            ' ',
+          );
+          const team2 = inputLabel(match.stage_item_input2, context.stageItemsById, shared).replace(
+            /[\r\n\u2028\u2029]+/g,
+            ' ',
+          );
           return `// ${team1} vs ${team2}\n${data.data.command}`;
         }),
       );

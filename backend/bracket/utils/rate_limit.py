@@ -10,7 +10,7 @@ from time import time
 from fastapi import HTTPException
 from limits import RateLimitItem, RateLimitItemPerMinute, parse
 from limits.aio.storage import Storage
-from limits.aio.strategies import FixedWindowRateLimiter
+from limits.aio.strategies import MovingWindowRateLimiter
 from limits.storage import storage_from_string
 from starlette import status
 from starlette.requests import Request
@@ -18,6 +18,7 @@ from starlette.responses import Response
 
 from bracket.config import config
 from bracket.utils.i18n import gettext
+from bracket.utils.logging import logger
 
 
 def _async_storage_uri(uri: str) -> str:
@@ -27,16 +28,21 @@ def _async_storage_uri(uri: str) -> str:
 
 def _create_storage() -> Storage:
     # The asyncio client of the `redis` package, which is installed anyway, for a Redis storage.
-    storage = storage_from_string(
-        _async_storage_uri(config.rate_limit_storage_uri), implementation="redispy"
-    )
+    async_uri = _async_storage_uri(config.rate_limit_storage_uri)
+    options: dict[str, float] = {}
+    if config.rate_limit_storage_uri.startswith(("redis://", "rediss://", "async+redis")):
+        options = {"socket_connect_timeout": 1.0, "socket_timeout": 1.0}
+    storage = storage_from_string(async_uri, implementation="redispy", **options)
     assert isinstance(storage, Storage)
     return storage
 
 
 rate_limit_storage = _create_storage()
-rate_limiter = FixedWindowRateLimiter(rate_limit_storage)
+rate_limiter = MovingWindowRateLimiter(rate_limit_storage)
 ACCOUNT_LOCKOUT_LIMIT = RateLimitItemPerMinute(5, 15, namespace="account_lockout")
+# Alert threshold across all source addresses for one account (distributed brute-force signal);
+# alerting without locking the account globally ensures attackers cannot lock out organizers.
+DISTRIBUTED_FAILURE_ALERT_LIMIT = RateLimitItemPerMinute(25, 15, namespace="account_failure_alert")
 # Every visitor's pages read the Details answer, which is cached. The other public reads replay a
 # tournament's matches or aggregate progress on every request, so a visitor who keeps asking for
 # them could keep the server busy for everyone else.
@@ -90,9 +96,21 @@ async def enforce_account_lockout(identifier: str) -> None:
 
 
 async def record_account_failure(identifier: str) -> int | None:
+    email, _, address = identifier.rpartition("|")
+    if email and not await rate_limiter.hit(DISTRIBUTED_FAILURE_ALERT_LIMIT, email):
+        logger.warning(
+            "Security alert: high volume of failed password attempts for account %s (latest IP %s)",
+            email,
+            address or "unknown",
+        )
     if await rate_limiter.hit(ACCOUNT_LOCKOUT_LIMIT, identifier):
         return None
 
+    logger.warning(
+        "Security event: locked password attempts for account %s from IP %s",
+        email or identifier,
+        address or "unknown",
+    )
     return await get_retry_after(ACCOUNT_LOCKOUT_LIMIT, identifier)
 
 

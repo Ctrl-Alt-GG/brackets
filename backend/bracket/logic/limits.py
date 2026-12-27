@@ -38,16 +38,24 @@ class Limit(StrEnum):
     RANKINGS = gettext_noop(
         "That would be more than the {maximum} rankings in a tournament that are allowed."
     )
+    DIRECTORY_TEAMS = gettext_noop(
+        "That would be more than the {maximum} shared teams that are allowed."
+    )
+    DIRECTORY_PLAYERS = gettext_noop(
+        "That would be more than the {maximum} shared players that are allowed."
+    )
 
 
 LIMITS: dict[Limit, int] = {
     Limit.TEAMS: 128,
     Limit.PLAYERS: 64,
-    Limit.TOURNAMENTS: 1024,
+    Limit.TOURNAMENTS: 128,
     Limit.STAGES: 16,
     Limit.STAGE_ITEMS: 64,
     Limit.ROUNDS: 64,
     Limit.RANKINGS: 16,
+    Limit.DIRECTORY_TEAMS: 2048,
+    Limit.DIRECTORY_PLAYERS: 8192,
 }
 
 

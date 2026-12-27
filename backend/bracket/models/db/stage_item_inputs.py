@@ -3,7 +3,7 @@ from decimal import Decimal
 from pydantic import Field
 
 from bracket.models.db.participation import TournamentTeam
-from bracket.models.db.shared import ApiModel, BaseModelORM
+from bracket.models.db.shared import ApiModel, BaseModelORM, RequestModel
 from bracket.utils.id_types import StageItemId, StageItemInputId, TeamId, TournamentId
 
 
@@ -75,16 +75,16 @@ StageItemInputCreateBody = (
 )
 
 
-class StageItemInputUpdateBodyTentative(BaseModelORM):
+class StageItemInputUpdateBodyTentative(RequestModel):
     winner_from_stage_item_id: StageItemId
     winner_position: int = Field(ge=1)
 
 
-class StageItemInputUpdateBodyFinal(BaseModelORM):
+class StageItemInputUpdateBodyFinal(RequestModel):
     team_id: TeamId
 
 
-class StageItemInputUpdateBodyEmpty(BaseModelORM):
+class StageItemInputUpdateBodyEmpty(RequestModel):
     team_id: None = None
     winner_from_stage_item_id: None = None
     winner_position: None = None
