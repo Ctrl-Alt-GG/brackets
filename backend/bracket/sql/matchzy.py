@@ -210,7 +210,7 @@ async def get_loadable_config(
     session: AsyncSession, tournament_id: TournamentId, run_id: int
 ) -> dict[str, Any] | None:
     """Only a current run for an open event with no result or confirmed game may restart."""
-    return await session.scalar(
+    config = await session.scalar(
         select(orm.MatchZyRun.config)
         .join(orm.Tournament, orm.Tournament.id == orm.MatchZyRun.tournament_id)
         .join(orm.Match, orm.Match.id == orm.MatchZyRun.match_id)
@@ -224,6 +224,7 @@ async def get_loadable_config(
             ~exists().where(orm.MatchGame.match_id == orm.Match.id),
         )
     )
+    return dict(config) if config is not None else None
 
 
 async def get_current_run(session: AsyncSession, match_id: MatchId) -> StoredRun | None:

@@ -57,11 +57,13 @@ class TournamentFlow:
         return list((await self.call(HTTPMethod.GET, "stages"))["data"])
 
     async def stage_item(self, stage_item_id: int) -> JsonDict:
-        return next(
-            stage_item
-            for stage in await self.stages()
-            for stage_item in stage["stage_items"]
-            if stage_item["id"] == stage_item_id
+        return JsonDict(
+            next(
+                stage_item
+                for stage in await self.stages()
+                for stage_item in stage["stage_items"]
+                if stage_item["id"] == stage_item_id
+            )
         )
 
     async def matches(self, stage_item_id: int) -> list[list[JsonDict]]:

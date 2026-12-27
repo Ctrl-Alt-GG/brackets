@@ -54,9 +54,12 @@ jobs:
 
       - name: Audit production Python dependencies
         shell: bash
+        # CVE-2026-137940 affects PIL.ImageMath integer division/modulo on signed 32-bit TIFF
+        # mode-I images in Pillow <= 13.0.0 and has no PyPI fix release yet. Bracket never imports
+        # ImageMath and restricts Pillow decoding to PNG and JPEG only.
         run: |
           uv export --frozen --no-dev --no-emit-project --output-file /tmp/prod-requirements.txt
-          uvx pip-audit --requirement /tmp/prod-requirements.txt --disable-pip --no-deps
+          uvx pip-audit --requirement /tmp/prod-requirements.txt --disable-pip --no-deps --ignore-vuln CVE-2026-137940
 
       - name: Compile the translation catalog
         run: uv run pybabel compile -d bracket/locale -D messages

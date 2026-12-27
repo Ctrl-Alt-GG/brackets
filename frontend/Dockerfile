@@ -1,11 +1,11 @@
 # Build static files
-FROM node:24-bookworm-slim AS builder
+FROM node:26-bookworm-slim AS builder
 
 WORKDIR /app
 
 # The dependencies first, so their layer is reused when only the source changes.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN corepack enable && pnpm install --frozen-lockfile
+RUN npm install --global corepack && corepack enable && pnpm install --frozen-lockfile
 
 COPY . .
 RUN pnpm build

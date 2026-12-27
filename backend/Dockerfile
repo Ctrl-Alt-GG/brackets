@@ -1,4 +1,4 @@
-FROM python:3.14-slim AS builder
+FROM python:3.15-slim AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -6,15 +6,20 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /build
 
-RUN python -m pip install --no-cache-dir uv==0.11.32
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends cargo gcc libc6-dev rustc \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -m pip install --no-cache-dir uv==0.11.32
 
 COPY pyproject.toml uv.lock ./
 COPY bracket/locale ./bracket/locale
 RUN uv export --frozen --no-dev --no-emit-project --output-file /tmp/requirements.txt \
+    && PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1 uv pip install --prefix /install --require-hashes --no-cache \
+        --python /usr/local/bin/python --requirement /tmp/requirements.txt \
     && uv sync --frozen --only-group dev --no-install-project \
     && .venv/bin/pybabel compile --directory bracket/locale --domain messages
 
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 LABEL org.opencontainers.image.description="Bracket backend for the Ctrl-Alt-GG LAN tournament system: FastAPI application with Alembic migrations."
 
@@ -25,14 +30,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 RUN groupadd --gid 10001 app \
-    && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app \
-    && python -m pip install --no-cache-dir uv==0.11.32
+    && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
 
-COPY --from=builder /tmp/requirements.txt /tmp/requirements.txt
-RUN uv pip install --system --require-hashes --no-cache \
-        --python /usr/local/bin/python --requirement /tmp/requirements.txt \
-    && python -m pip uninstall --yes uv \
-    && rm -rf /root/.cache /tmp/requirements.txt
+COPY --from=builder /install /usr/local
 
 # The code stays owned by root, so the app can't modify it. Uploaded logos are its only writes.
 COPY alembic.ini cli.py ./
