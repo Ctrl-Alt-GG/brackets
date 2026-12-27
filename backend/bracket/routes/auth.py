@@ -16,7 +16,7 @@ from bracket.models.db.user import Token
 from bracket.routes.access import CredentialsDependency, reject_cross_site_request
 from bracket.utils.errors import unauthorized
 from bracket.utils.i18n import gettext
-from bracket.utils.logging import logger
+from bracket.utils.logging import log_value, logger
 from bracket.utils.rate_limit import (
     enforce_account_lockout,
     get_account_lockout_key,
@@ -56,8 +56,8 @@ async def login_for_access_token(
         retry_after = await record_account_failure(lockout_key)
         logger.info(
             "Security event: failed login attempt for %s from %s",
-            normalized_email,
-            get_remote_address(request),
+            log_value(normalized_email),
+            log_value(get_remote_address(request)),
         )
         if retry_after is not None:
             raise HTTPException(
@@ -68,7 +68,11 @@ async def login_for_access_token(
         raise unauthorized(gettext("Incorrect email or password"))
 
     await reset_account_failures(lockout_key)
-    logger.info("Security event: user %s signed in from %s", user.id, get_remote_address(request))
+    logger.info(
+        "Security event: user %s signed in from %s",
+        user.id,
+        log_value(get_remote_address(request)),
+    )
     return issue_token(
         response,
         user.id,

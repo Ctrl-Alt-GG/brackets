@@ -1,22 +1,31 @@
 import logging
 import pickle
 import time
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from bcrypt import gensalt, hashpw
 from cashews import Cache
+from fastapi import HTTPException, Request
 from pydantic import SecretStr, TypeAdapter, ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from bracket.config import Config
+from bracket.logic.matchzy import configs
 from bracket.logic.matchzy.stats_file import parse_stats_file
 from bracket.models.db.match import CorrectionReason, MapName, MatchBody
 from bracket.models.db.matchzy import MatchZyConfirmBody
+from bracket.models.db.organizer import OrganizerCreateBody
 from bracket.models.db.player import PlayerMultiBody, parse_player_lines
 from bracket.models.db.team import TeamMultiBody
+from bracket.models.db.user import UserPublic
+from bracket.routes import matchzy, organizers
 from bracket.utils.cache import cache
+from bracket.utils.id_types import TournamentId, UserId
 from bracket.utils.logging import SanitizedLogFormatter
 from bracket.utils.pydantic import Name, ParticipantName
 from bracket.utils.security import verify_password
+from bracket.utils.types import utc_now
 from tests.matchzy_files import NATIVE_STEAM_IDS, player_row, stats_file
 
 
@@ -172,3 +181,39 @@ def test_sanitized_log_formatter_strips_newlines_and_control_chars() -> None:
     assert "\r" not in formatted
     assert "\x1b" not in formatted
     assert "forged-entry" in formatted
+
+
+@pytest.mark.parametrize("separator", ["\r\n", "\r", "\n", "\x1b", "\x85", "\u2028", "\u2029"])
+async def test_matchzy_refusal_is_single_line_before_formatting(
+    caplog: pytest.LogCaptureFixture, separator: str
+) -> None:
+    request = Request({"type": "http", "client": (f"192.0.2.1{separator}extra", 1234)})
+    with (
+        patch.object(configs, "load_config_for_server", side_effect=HTTPException(403)),
+        pytest.raises(HTTPException) as refused,
+    ):
+        await matchzy.load_matchzy_config(
+            request, AsyncMock(spec=AsyncSession), TournamentId(42), 7, "private-key"
+        )
+
+    assert refused.value.status_code == 403
+    assert caplog.messages == [
+        "Security event: refused MatchZy config load for tournament 42 run 7 from 192.0.2.1 extra"
+    ]
+
+
+async def test_organizer_log_sanitizes_only_the_logged_email(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    owner = UserPublic(id=UserId(5), email="owner@example.org", name="Owner", created=utc_now())
+    session = AsyncMock(spec=AsyncSession)
+    # Exercise the logging boundary independently of EmailStr validation.
+    email = "helper\r\nextra\u2028line@example.org"
+    body = OrganizerCreateBody.model_construct(email=email)
+    with patch.object(organizers, "add_organizer", return_value=[]) as add:
+        await organizers.add_tournament_organizer(session, TournamentId(42), body, owner)
+
+    add.assert_awaited_once_with(session, 42, email)
+    assert caplog.messages == [
+        "Security event: owner 5 added organizer helper extra line@example.org to tournament 42"
+    ]

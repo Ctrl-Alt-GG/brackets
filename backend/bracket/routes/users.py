@@ -27,7 +27,7 @@ from bracket.sql.users import (
 from bracket.utils.errors import UniqueIndex, check_unique_constraint_violation
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import UserId
-from bracket.utils.logging import logger
+from bracket.utils.logging import log_value, logger
 from bracket.utils.rate_limit import (
     enforce_account_lockout,
     get_account_lockout_key,
@@ -110,7 +110,7 @@ async def update_user_details(
         logger.info(
             "Security event: user %s changed email from %s",
             user_public.id,
-            get_remote_address(request),
+            log_value(get_remote_address(request)),
         )
 
     user_updated = await get_user_by_id(session, user_id)
@@ -155,7 +155,7 @@ async def put_user_password(
     logger.info(
         "Security event: user %s updated password from %s",
         user.id,
-        get_remote_address(request),
+        log_value(get_remote_address(request)),
     )
     issue_token(response, user.id, user.name, password_hash)
     return SuccessResponse()
@@ -189,7 +189,7 @@ async def register_user(
     logger.info(
         "Security event: registered new user %s from %s",
         user_created.id,
-        get_remote_address(request),
+        log_value(get_remote_address(request)),
     )
 
     return TokenResponse(

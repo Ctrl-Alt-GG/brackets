@@ -18,7 +18,7 @@ from starlette.responses import Response
 
 from bracket.config import config
 from bracket.utils.i18n import gettext
-from bracket.utils.logging import logger
+from bracket.utils.logging import log_value, logger
 
 
 def _async_storage_uri(uri: str) -> str:
@@ -100,16 +100,16 @@ async def record_account_failure(identifier: str) -> int | None:
     if email and not await rate_limiter.hit(DISTRIBUTED_FAILURE_ALERT_LIMIT, email):
         logger.warning(
             "Security alert: high volume of failed password attempts for account %s (latest IP %s)",
-            email,
-            address or "unknown",
+            log_value(email),
+            log_value(address or "unknown"),
         )
     if await rate_limiter.hit(ACCOUNT_LOCKOUT_LIMIT, identifier):
         return None
 
     logger.warning(
         "Security event: locked password attempts for account %s from IP %s",
-        email or identifier,
-        address or "unknown",
+        log_value(email or identifier),
+        log_value(address or "unknown"),
     )
     return await get_retry_after(ACCOUNT_LOCKOUT_LIMIT, identifier)
 

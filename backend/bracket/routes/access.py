@@ -28,7 +28,7 @@ from bracket.sql.tournaments import lock_tournament
 from bracket.utils.errors import forbidden, unauthorized
 from bracket.utils.i18n import gettext
 from bracket.utils.id_types import TournamentId
-from bracket.utils.logging import logger
+from bracket.utils.logging import log_value, logger
 from bracket.utils.rate_limit import (
     enforce_cached_visitor_read_limit,
     enforce_visitor_read_limit,
@@ -69,10 +69,10 @@ async def protect_session_from_csrf(request: Request) -> None:
     ):
         logger.warning(
             "Security event: rejected cookie-authenticated %s %s without %s header from %s",
-            request.method,
-            request.url.path,
+            log_value(request.method),
+            log_value(request.url.path),
             CSRF_HEADER,
-            get_remote_address(request),
+            log_value(get_remote_address(request)),
         )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -113,12 +113,12 @@ async def reject_cross_site_request(request: Request) -> None:
     origin = request.headers.get("Origin")
     if fetch_site == "cross-site" or (origin is not None and not is_own_origin(origin)):
         logger.warning(
-            "Security event: rejected cross-site %s %s (Origin=%r, Sec-Fetch-Site=%r) from %s",
-            request.method,
-            request.url.path,
-            origin,
-            fetch_site,
-            get_remote_address(request),
+            "Security event: rejected cross-site %s %s (Origin=%s, Sec-Fetch-Site=%s) from %s",
+            log_value(request.method),
+            log_value(request.url.path),
+            log_value(repr(origin)),
+            log_value(repr(fetch_site)),
+            log_value(get_remote_address(request)),
         )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

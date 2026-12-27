@@ -44,7 +44,7 @@ from bracket.routes import (
 from bracket.utils.alembic import alembic_run_migrations
 from bracket.utils.cache import close_cache, setup_cache
 from bracket.utils.i18n import LanguageMiddleware, gettext
-from bracket.utils.logging import logger
+from bracket.utils.logging import log_value, logger
 from bracket.utils.proxy_headers import UntrustedProxyWarning
 from bracket.utils.request_size import RequestSizeLimitMiddleware
 from bracket.utils.validation_errors import explain_validation_errors
@@ -187,7 +187,10 @@ app.add_middleware(
 @app.exception_handler(Exception)
 async def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     logger.exception(
-        "Unhandled request error for %s %s", request.method, request.url.path, exc_info=exc
+        "Unhandled request error for %s %s",
+        log_value(request.method),
+        log_value(request.url.path),
+        exc_info=exc,
     )
     return JSONResponse({"detail": gettext("Internal server error")}, status_code=500)
 

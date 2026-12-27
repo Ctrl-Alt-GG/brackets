@@ -3,7 +3,7 @@ from time import monotonic
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from bracket.utils.logging import logger
+from bracket.utils.logging import log_value, logger
 
 # Log at most once per interval per untrusted source IP so a single stray header cannot permanently
 # mute warnings for a real misconfigured reverse proxy, while floods cannot spam logs.
@@ -54,7 +54,7 @@ class UntrustedProxyWarning:
                     "Ignoring X-Forwarded-For from %s, which FORWARDED_ALLOW_IPS doesn't list. "
                     "Every client behind that proxy shares one rate limit. See 'Reverse proxy' "
                     "in the README.",
-                    client[0],
+                    log_value(client[0]),
                 )
 
         await self.app(scope, receive, send)

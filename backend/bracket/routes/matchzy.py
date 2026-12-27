@@ -59,7 +59,7 @@ from bracket.sql.tournaments import lock_tournament
 from bracket.utils.cache import cache
 from bracket.utils.i18n import gettext_noop
 from bracket.utils.id_types import MatchId, TournamentId
-from bracket.utils.logging import logger
+from bracket.utils.logging import log_value, logger
 from bracket.utils.rate_limit import get_remote_address, rate_limit
 
 router = APIRouter(prefix=config.api_prefix)
@@ -152,7 +152,7 @@ async def rotate_matchzy_server_key(
     logger.info(
         "Security event: user %s rotated MatchZy server keys for tournament %s",
         user.id,
-        tournament_id,
+        log_value(tournament_id),
     )
     return MatchZyServerKeyResponse(data=rotated)
 
@@ -255,9 +255,9 @@ async def load_matchzy_config(
     except HTTPException:
         logger.info(
             "Security event: refused MatchZy config load for tournament %s run %s from %s",
-            tournament_id,
-            run_id,
-            get_remote_address(request),
+            log_value(tournament_id),
+            log_value(run_id),
+            log_value(get_remote_address(request)),
         )
         raise
     return JSONResponse(loaded, headers=PRIVATE)
@@ -275,8 +275,8 @@ async def stats_server(
     ):
         logger.info(
             "Security event: refused MatchZy stats upload for tournament %s from %s",
-            tournament_id,
-            get_remote_address(request),
+            log_value(tournament_id),
+            log_value(get_remote_address(request)),
         )
         raise configs.refused_to_server()
 

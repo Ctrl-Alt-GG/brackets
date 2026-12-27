@@ -11,7 +11,7 @@ from bracket.routes.access import user_authenticated_for_tournament, user_owns_t
 from bracket.routes.models import OrganizersResponse
 from bracket.sql.organizers import get_organizers
 from bracket.utils.id_types import TournamentId, UserId
-from bracket.utils.logging import logger
+from bracket.utils.logging import log_value, logger
 from bracket.utils.rate_limit import rate_limit
 
 router = APIRouter(prefix=config.api_prefix)
@@ -44,8 +44,8 @@ async def add_tournament_organizer(
     logger.info(
         "Security event: owner %s added organizer %s to tournament %s",
         owner.id,
-        body.email,
-        tournament_id,
+        log_value(body.email),
+        log_value(tournament_id),
     )
     return OrganizersResponse(data=organizers)
 
@@ -61,8 +61,8 @@ async def remove_tournament_organizer(
     logger.info(
         "Security event: user %s removed organizer %s from tournament %s",
         user.id,
-        user_id,
-        tournament_id,
+        log_value(user_id),
+        log_value(tournament_id),
     )
     return OrganizersResponse(data=organizers)
 
@@ -79,7 +79,7 @@ async def transfer_tournament_ownership(
     logger.info(
         "Security event: owner %s transferred ownership of tournament %s to user %s",
         owner.id,
-        tournament_id,
-        body.user_id,
+        log_value(tournament_id),
+        log_value(body.user_id),
     )
     return OrganizersResponse(data=organizers)
