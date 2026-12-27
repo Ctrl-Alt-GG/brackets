@@ -208,7 +208,6 @@ async def test_update_match(
         body = {
             "stage_item_input1_score": 42,
             "stage_item_input2_score": 24,
-            "round_id": round_inserted.id,
             "expected_revision": match_inserted.revision,
         }
         assert (
@@ -283,7 +282,6 @@ async def test_update_endpoint_custom_duration_margin(
         ) as match_inserted,
     ):
         body = {
-            "round_id": round_inserted.id,
             "custom_duration_minutes": 30,
             "custom_margin_minutes": 20,
             "expected_revision": match_inserted.revision,
@@ -410,7 +408,6 @@ async def test_update_match_of_other_tournament(
             f"matches/{match.id}",
             auth_context,
             json={
-                "round_id": round_.id,
                 "stage_item_input1_score": 99,
                 "expected_revision": match.revision,
             },

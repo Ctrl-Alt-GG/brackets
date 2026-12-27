@@ -87,7 +87,6 @@ async def test_standings_and_player_statistics(
                     continue
 
                 body = {
-                    "round_id": round_.id,
                     "stage_item_input1_score": match_scores[input1.team_id],
                     "stage_item_input2_score": match_scores[input2.team_id],
                     "expected_revision": match.revision,

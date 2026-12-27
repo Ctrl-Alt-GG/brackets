@@ -4,7 +4,6 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bracket import orm
-from bracket.models.db.stage_item_inputs import StageItemInputCreateBodyFinal
 from bracket.models.enums import StageType, TournamentStatus
 from bracket.sql.stage_items import get_stage_item
 from tests.dummy_records import (
@@ -38,14 +37,7 @@ async def test_create_stage_item(
         inserted_stage(
             DUMMY_STAGE2.model_copy(update={"tournament_id": auth_context.tournament.id})
         ) as stage_inserted_1,
-        inserted_team(DUMMY_TEAM1, auth_context.tournament.id) as team_inserted_1,
-        inserted_team(DUMMY_TEAM1, auth_context.tournament.id) as team_inserted_2,
     ):
-        assert team_inserted_1.id and team_inserted_2.id
-        inputs = [
-            StageItemInputCreateBodyFinal(slot=1, team_id=team_inserted_1.id).model_dump(),
-            StageItemInputCreateBodyFinal(slot=2, team_id=team_inserted_2.id).model_dump(),
-        ]
         assert (
             await send_tournament_request(
                 HTTPMethod.POST,
@@ -55,7 +47,6 @@ async def test_create_stage_item(
                     "type": StageType.SINGLE_ELIMINATION.value,
                     "team_count": 2,
                     "stage_id": stage_inserted_1.id,
-                    "inputs": inputs,
                 },
             )
             == SUCCESS_RESPONSE
@@ -95,7 +86,7 @@ async def test_delete_stage_item(
 async def test_update_stage_item(
     session: AsyncSession, startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
 ) -> None:
-    body = {"name": "Optimus", "ranking_id": auth_context.ranking.id}
+    body = {"name": "Optimus"}
     async with (
         inserted_stage(
             DUMMY_STAGE1.model_copy(update={"tournament_id": auth_context.tournament.id})

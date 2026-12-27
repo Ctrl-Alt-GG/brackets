@@ -135,7 +135,7 @@ async def test_custom_details_resolves_the_public_link_even_with_cached_details(
     ):
         link = "tournaments/by-link/Summer-Cup/details"
         missing = {"detail": 'No tournament has the Details link "Summer-Cup"'}
-        settings = (await first.tournament()) | {"dashboard_endpoint": "summer-cup"}
+        settings = (await first.settings()) | {"dashboard_endpoint": "summer-cup"}
         await first.call(HTTPMethod.PUT, json=settings)
         assert await send_request(HTTPMethod.GET, link) == missing
         settings["dashboard_public"] = True

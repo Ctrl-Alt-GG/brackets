@@ -738,7 +738,7 @@ async def test_only_the_final_competitors_and_timing_are_scheduled(
             await session.execute(
                 update(orm.Match).where(orm.Match.id == final["id"]).values(start_time=None)
             )
-        settings = await flow.tournament()
+        settings = await flow.settings()
         assert (
             await flow.call(HTTPMethod.PUT, json=settings | {"name": "New Cup"}) == SUCCESS_RESPONSE
         )

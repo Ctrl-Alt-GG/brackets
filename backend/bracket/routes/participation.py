@@ -81,7 +81,7 @@ async def add_tournament_teams(
 @router.post(
     "/tournaments/{tournament_id}/teams_multi",
     response_model=SuccessResponse,
-    dependencies=[Depends(rate_limit("30/5minutes"))],
+    dependencies=[Depends(rate_limit("120/minute"))],
 )
 async def create_tournament_teams(
     session: DbSession,

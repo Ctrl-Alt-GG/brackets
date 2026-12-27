@@ -58,11 +58,9 @@ async def test_field_checks_are_in_the_language_of_the_request(
 ) -> None:
     # The API's own check, and one that comes with Pydantic.
     own = await tournament_request(
-        auth_context, HTTPMethod.POST, "teams_multi", {"names": " \n ", "active": True}, HUNGARIAN
+        auth_context, HTTPMethod.POST, "teams_multi", {"names": " \n "}, HUNGARIAN
     )
-    missing = await tournament_request(
-        auth_context, HTTPMethod.POST, "teams_multi", {"active": True}, HUNGARIAN
-    )
+    missing = await tournament_request(auth_context, HTTPMethod.POST, "teams_multi", {}, HUNGARIAN)
 
     assert own[0] == missing[0] == 422
     assert [error["msg"] for error in own[2]["detail"]] == [

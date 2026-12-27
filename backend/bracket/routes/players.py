@@ -38,7 +38,7 @@ async def create_player(
 @router.post(
     "/players_multi",
     response_model=SuccessResponse,
-    dependencies=[Depends(rate_limit("30/5minutes"))],
+    dependencies=[Depends(rate_limit("120/minute"))],
 )
 async def create_players(
     session: DbSession, body: PlayerMultiBody, _: AuthenticatedUser

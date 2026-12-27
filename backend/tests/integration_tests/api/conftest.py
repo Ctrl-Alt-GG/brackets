@@ -21,3 +21,14 @@ async def startup_and_shutdown_uvicorn_server() -> AsyncIterator[None]:
         yield
     finally:
         await server.down()
+
+
+@pytest_asyncio.fixture(loop_scope="session", autouse=True)
+async def reset_rate_limits() -> AsyncIterator[None]:
+    """Keep per-address rate-limit counters isolated between API integration tests."""
+    from bracket.utils.rate_limit import (  # pylint: disable=import-outside-toplevel
+        rate_limit_storage,
+    )
+
+    await rate_limit_storage.reset()
+    yield

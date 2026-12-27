@@ -149,9 +149,7 @@ async def test_regeneration_keeps_the_draft_when_pairing_or_inserting_fails(
         before = (await flow.stage_item(item))["rounds"][0]
         endpoint = f"rounds/{before['id']}/regenerate"
 
-        await flow.call(
-            HTTPMethod.PUT, f"teams/{teams['B']}", {"name": "B", "active": False, "player_ids": []}
-        )
+        await flow.call(HTTPMethod.PUT, f"teams/{teams['B']}", {"active": False})
         invalid = await flow.call(HTTPMethod.POST, endpoint)
         retained = (await flow.stage_item(item))["rounds"][0]
         assert retained["id"] == before["id"] and retained["name"] == before["name"]
@@ -161,9 +159,7 @@ async def test_regeneration_keeps_the_draft_when_pairing_or_inserting_fails(
         assert [names(match) for match in retained["matches"]] == [
             names(match) for match in before["matches"]
         ]
-        await flow.call(
-            HTTPMethod.PUT, f"teams/{teams['B']}", {"name": "B", "active": True, "player_ids": []}
-        )
+        await flow.call(HTTPMethod.PUT, f"teams/{teams['B']}", {"active": True})
 
         async def fail_after_insert(*args, **kwargs):  # type: ignore[no-untyped-def]
             await sql_create_matches(*args, **kwargs)

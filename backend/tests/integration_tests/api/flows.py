@@ -53,6 +53,21 @@ class TournamentFlow:
     async def tournament(self) -> JsonDict:
         return JsonDict((await self.call(HTTPMethod.GET))["data"])
 
+    async def settings(self) -> JsonDict:
+        """The editable settings fields accepted by `PUT /tournaments/{id}`."""
+        tournament = await self.tournament()
+        return {
+            key: tournament[key]
+            for key in (
+                "name",
+                "start_time",
+                "duration_minutes",
+                "margin_minutes",
+                "dashboard_public",
+                "dashboard_endpoint",
+            )
+        }
+
     async def stages(self) -> list[JsonDict]:
         return list((await self.call(HTTPMethod.GET, "stages"))["data"])
 
