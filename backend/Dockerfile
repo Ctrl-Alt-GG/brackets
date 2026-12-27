@@ -1,4 +1,4 @@
-FROM python:3.14-slim AS builder
+FROM python:3.15-slim AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -14,7 +14,7 @@ RUN uv export --frozen --no-dev --no-emit-project --output-file /tmp/requirement
     && uv sync --frozen --only-group dev --no-install-project \
     && .venv/bin/pybabel compile --directory bracket/locale --domain messages
 
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 LABEL org.opencontainers.image.description="Bracket backend for the Ctrl-Alt-GG LAN tournament system: FastAPI application with Alembic migrations."
 
