@@ -14,7 +14,7 @@ import {
   updatePlayerApiPlayersPlayerIdPutMutation,
 } from '../../openapi/@tanstack/react-query.gen';
 import { confirm } from '../confirm';
-import { getErrorMessage } from '../errors';
+import { getErrorMessage, showRequestError } from '../errors';
 import { formatDateTime } from '../format';
 import { useOrganizerTranslation } from '../organizer-locales';
 import { copyText, saveFile } from '../share';
@@ -115,7 +115,7 @@ function CurrentRun({
         );
       await copyText(data.data.command, t('matchzy.copied'));
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      showRequestError(error);
     }
   };
   const download = async () => {
@@ -129,7 +129,7 @@ function CurrentRun({
         `match_${run.run_id}.json`,
       );
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      showRequestError(error);
     }
   };
 

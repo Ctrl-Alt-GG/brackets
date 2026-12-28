@@ -1,4 +1,5 @@
 import { getI18n } from 'react-i18next';
+import { toast } from 'sonner';
 
 /** A change the organizer decided against, when asked to review it: nothing went wrong. */
 export class Cancelled extends Error {}
@@ -10,7 +11,7 @@ type ErrorBody = { detail?: string | ProblemDetail | Array<{ loc: string[]; msg:
 
 /** Structured HTTP or timeout error thrown by the Fetch API client. */
 export class ApiError extends Error {
-  readonly code: 'http' | 'timeout';
+  readonly code: 'http' | 'timeout' | 'sessionExpired';
   readonly data: unknown;
   readonly headers: Headers | undefined;
   readonly status: number | undefined;
@@ -22,7 +23,7 @@ export class ApiError extends Error {
     message,
     status,
   }: {
-    code?: 'http' | 'timeout';
+    code?: ApiError['code'];
     data?: unknown;
     headers?: Headers;
     message?: string;
@@ -42,6 +43,17 @@ export class ApiError extends Error {
     this.headers = headers;
     this.status = status;
   }
+}
+
+/** Session expiry has its own recovery UI, including when a save discovers it. */
+export function showRequestError(error: unknown) {
+  if (
+    error instanceof Cancelled ||
+    (error instanceof ApiError && error.code === 'sessionExpired')
+  ) {
+    return;
+  }
+  toast.error(getErrorMessage(error));
 }
 
 export function getResponseStatus(error: unknown): number | undefined {

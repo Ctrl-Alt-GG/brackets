@@ -5,6 +5,7 @@ import {
   bracket,
   deferred,
   ORIGIN,
+  refresh,
   signIn,
   stage,
   teams,
@@ -86,6 +87,117 @@ test('a session that ended on another device leaves the tournaments visible', as
     false,
   );
   await Promise.all(contexts.map((context) => context.close()));
+});
+
+test('an expired session leaves the public dashboard usable without an error toast', async ({
+  page,
+}) => {
+  await signIn(page.context());
+  const { state, writes } = await tournamentApi(page);
+  const checkSession = deferred();
+  await page.route('**/api/users/me', async (route) => {
+    await checkSession.promise;
+    await route.fulfill({ status: 401, json: { detail: 'Could not validate credentials' } });
+  });
+  await page.goto('/tournaments/7/dashboard');
+  await expect(page.getByRole('link', { name: 'Organizer view' })).toBeVisible();
+
+  // The visitor's request starts as the signed-in queries are being cleared.
+  state.tournament = { ...state.tournament, name: 'Updated Cup' };
+  checkSession.release();
+  await expect(page.getByRole('heading', { name: 'Updated Cup' })).toBeVisible();
+  await expect(page.getByText('Loading tournament...')).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Organizer view' })).toBeHidden();
+  const notice = page.getByRole('status').filter({ hasText: 'Your session expired' });
+  await expect(notice.getByRole('link', { name: 'Log in' })).toHaveAttribute(
+    'href',
+    '/login?next=%2Ftournaments%2F7%2Fdashboard',
+  );
+  await expect(page.locator('[data-sonner-toast][data-type="error"]')).toHaveCount(0);
+  await expect.poll(() => logouts(writes)).toHaveLength(1);
+  await notice.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(notice).toBeHidden();
+  await page.getByRole('link', { name: 'Schedule', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\/schedule$/);
+});
+
+test('expiry during a refresh closes pending confirmations and opens login', async ({ page }) => {
+  await signIn(page.context());
+  const { writes } = await tournamentApi(page);
+  await page.goto('/tournaments/7/settings');
+  await page.getByRole('button', { name: 'Archive tournament' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.route('**/api/tournaments/7/workspace', (route) =>
+    route.fulfill({ status: 401, json: { detail: 'Could not validate credentials' } }),
+  );
+  await refresh(page);
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL('/login?next=%2Ftournaments%2F7%2Fsettings');
+  await expect(page.getByLabel('Password')).toBeEditable();
+  expect(writes.map((write) => write.path)).toEqual(['/api/logout']);
+});
+
+test('expiry on the venue screen keeps the schedule visible without a login prompt', async ({
+  page,
+}) => {
+  await signIn(page.context());
+  const { state } = await tournamentApi(page);
+  await page.goto('/tournaments/summer-cup/dashboard/present/schedule');
+  await expect(page.getByRole('button', { name: 'Exit big screen' })).toBeVisible();
+  state.tournament = { ...state.tournament, name: 'Updated Cup' };
+  await page.route('**/api/users/me', (route) =>
+    route.fulfill({ status: 401, json: { detail: 'Could not validate credentials' } }),
+  );
+  await refresh(page);
+  await expect.poll(() => storedSession(page)).toBeNull();
+  await expect(page.getByRole('heading', { name: /Updated Cup/ })).toBeVisible();
+  await expect(page.getByText('Your session expired')).toBeHidden();
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+});
+
+test('an expired save opens login and returns to the same organizer page without replaying it', async ({
+  page,
+}) => {
+  await signIn(page.context());
+  const cleanup = deferred();
+  const aborted: string[] = [];
+  page.on('requestfailed', (request) => {
+    if (request.url().endsWith('/api/logout')) aborted.push(request.url());
+  });
+  const { writes } = await tournamentApi(page, {}, async (write) => {
+    if (write.path === '/api/logout') await cleanup.promise;
+    if (write.path === '/api/tournaments/7/rankings') {
+      return { status: 401, json: { detail: 'Could not validate credentials' } };
+    }
+    if (write.path === '/api/token') {
+      return {
+        json: {
+          access_token: '',
+          name: user.name,
+          token_type: 'bearer',
+          user_id: user.id,
+        } satisfies OpenApi.Token,
+      };
+    }
+    return undefined;
+  });
+  const path = '/tournaments/7/rankings?view=points#rules';
+  await page.goto(path);
+  const cleanupStarted = page.waitForRequest('**/api/logout');
+  await page.getByRole('button', { name: 'Create rule' }).click();
+  await cleanupStarted;
+  await expect(page.getByRole('heading', { name: 'Organizer login' })).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Your session expired. Please log in again.');
+  await expect(page.locator('[data-sonner-toast][data-type="error"]')).toHaveCount(0);
+  expect(await storedSession(page)).toBeNull();
+  await logIn(page, 'correct-horse-battery-staple');
+  await expect(page).toHaveURL(path);
+  // A slow logout response must not be able to delete the new session cookie.
+  await expect.poll(() => aborted).toHaveLength(1);
+  cleanup.release();
+  await expect(page.getByRole('button', { name: 'Create rule' })).toBeVisible();
+  await expect(page.getByText('Your session expired', { exact: false })).toBeHidden();
+  expect(writes.filter((write) => write.path === '/api/tournaments/7/rankings')).toHaveLength(1);
 });
 
 test('a wrong password typed while signed in keeps the session', async ({ page }) => {

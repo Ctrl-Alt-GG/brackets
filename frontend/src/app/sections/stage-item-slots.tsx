@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import * as OpenApi from '../../openapi';
 import { updateStageItemInputApiTournamentsTournamentIdStageItemsStageItemIdInputsStageItemInputIdPutMutation } from '../../openapi/@tanstack/react-query.gen';
 import { confirm } from '../confirm';
-import { getErrorMessage } from '../errors';
+import { showRequestError } from '../errors';
 import { isBracket, isEmptySlot, stageItemName } from '../matches';
 import { useOrganizerTranslation } from '../organizer-locales';
 import { queryClient } from '../query-client';
@@ -110,7 +110,7 @@ export function StageItemSlots({
       }, Promise.resolve());
       toast.success(t('slots.seeded', { count: assigned }));
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      showRequestError(error);
     } finally {
       setSeeding(false);
       await queryClient.invalidateQueries();

@@ -51,17 +51,20 @@ export function useLocalStorage<T>(key: string, defaultValue: T) {
 
   const setValue = useCallback(
     (next: T | ((previous: T) => T)) => {
-      setValueState((previous) => {
-        const resolved = typeof next === 'function' ? (next as (prev: T) => T)(previous) : next;
-        try {
-          if (resolved === undefined) window.localStorage.removeItem(key);
-          else window.localStorage.setItem(key, JSON.stringify(resolved));
-        } catch {
-          // Storage may be unavailable in private browsing or full quota.
-        }
-        window.dispatchEvent(new CustomEvent(LOCAL_STORAGE_EVENT, { detail: key }));
-        return resolved;
-      });
+      // Publish before React renders. Other requests can finish in the same tick, and a state
+      // updater may run during render when notifying other components would be unsafe.
+      const resolved =
+        typeof next === 'function'
+          ? (next as (previous: T) => T)(readLocalStorageValue(key, defaultRef.current))
+          : next;
+      try {
+        if (resolved === undefined) window.localStorage.removeItem(key);
+        else window.localStorage.setItem(key, JSON.stringify(resolved));
+      } catch {
+        // Storage may be unavailable in private browsing or full quota.
+      }
+      setValueState(resolved);
+      window.dispatchEvent(new CustomEvent(LOCAL_STORAGE_EVENT, { detail: key }));
     },
     [key],
   );

@@ -33,6 +33,8 @@ const en = {
   session: {
     loggedOut: 'Logged out successfully.',
     expired: 'Your session expired. Please log in again.',
+    expiredPublic: 'Your session expired. You can still view public tournaments.',
+    dismiss: 'Dismiss',
     logoutFailedTitle: 'Log out failed',
     logoutFailedText:
       'You are still signed in on this browser. Check your connection and try again before leaving this device.',
@@ -363,6 +365,8 @@ const hu: Translated<typeof en> = {
   session: {
     loggedOut: 'Sikeres kijelentkezés.',
     expired: 'A munkameneted lejárt. Lépj be újra.',
+    expiredPublic: 'A munkameneted lejárt. A nyilvános versenyeket továbbra is megnézheted.',
+    dismiss: 'Bezárás',
     logoutFailedTitle: 'A kijelentkezés nem sikerült',
     logoutFailedText:
       'Ebben a böngészőben még be vagy jelentkezve. Ellenőrizd a kapcsolatot, és próbáld újra, mielőtt otthagyod az eszközt.',

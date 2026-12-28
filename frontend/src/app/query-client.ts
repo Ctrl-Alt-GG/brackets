@@ -9,7 +9,7 @@ import {
   getTournamentsApiTournamentsGetQueryKey,
   getUserApiUsersMeGetQueryKey,
 } from '../openapi/@tanstack/react-query.gen';
-import { Cancelled, getErrorMessage, getProblem } from './errors';
+import { getProblem, getResponseStatus, showRequestError } from './errors';
 import { TOURNAMENT_BUNDLE_QUERY_KEY } from './api';
 import type { TournamentBundle } from './types';
 
@@ -34,14 +34,15 @@ function matchesAny(queryKeys: QueryKey[]) {
 }
 
 export const queryClient: QueryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1 } },
+  defaultOptions: {
+    queries: { retry: (count, error) => count < 1 && getResponseStatus(error) !== 401 },
+  },
   // A change can show up on any page, so by default every query is refreshed after it. The change
   // is done once the server has saved it; the refresh follows in the background. A page whose
   // refresh fails keeps its data and says that it may be out of date.
   mutationCache: new MutationCache({
     onError: (error) => {
-      if (error instanceof Cancelled) return;
-      toast.error(getErrorMessage(error));
+      showRequestError(error);
       // Someone else changed it meanwhile, or a game server sent the game's statistics: the page
       // shows what is there now, to edit again.
       const code = getProblem(error)?.code;

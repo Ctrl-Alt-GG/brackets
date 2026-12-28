@@ -1,18 +1,20 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   createBrowserRouter,
+  createPath,
   isRouteErrorResponse,
+  Link,
   Navigate,
   Outlet,
   ScrollRestoration,
   useLocation,
+  useMatches,
   useRouteError,
 } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Toaster, toast } from 'sonner';
+import { Toaster } from 'sonner';
 
-import * as OpenApi from './openapi';
 import { setUnauthorizedHandler } from './app/api';
 import { ConfirmDialogHost } from './app/confirm';
 import { useSession } from './app/hooks';
@@ -25,6 +27,7 @@ import {
 } from './openapi/@tanstack/react-query.gen';
 import { tournamentPages, tournamentSections } from './app/tournament-pages';
 import { ErrorState, LoadingState, TopNav } from './app/ui';
+import { loginPath } from './app/urls';
 import { cx } from './app/utils';
 
 // Visitors only need the tournament pages, so the account pages load when someone opens them.
@@ -44,9 +47,14 @@ const UserPage = lazy(() =>
 function RootLayout() {
   const { t } = useTranslation();
   const [session, setSession] = useSession();
+  const [expired, setExpired] = useState(false);
+  if (expired && session) setExpired(false);
   const location = useLocation();
+  const view = useMatches().at(-1)?.handle;
   // A big screen at the venue shows the tournament only, without the site's navigation.
-  const isBigScreen = location.pathname.includes('/dashboard/present/');
+  const isBigScreen = view === 'screen';
+  const showExpiry = expired && !session && !isBigScreen;
+  const login = loginPath(createPath(location));
   // Only the API can remove the HttpOnly cookie. A failed request leaves the browser signed in.
   const logout = useMutation({
     ...logoutApiLogoutPostMutation(),
@@ -58,12 +66,9 @@ function RootLayout() {
     () =>
       setUnauthorizedHandler(() => {
         setSession(null);
-        toast.error(t('session.expired'));
-        // The browser would keep sending the session cookie, which the page can't remove, until
-        // it expires. Logging out needs no valid session and always removes it.
-        OpenApi.logoutApiLogoutPost().catch(() => {});
+        setExpired(true);
       }),
-    [setSession, t],
+    [setSession],
   );
 
   // The page only remembers who signed in. The session itself is a cookie, which can end without
@@ -85,18 +90,22 @@ function RootLayout() {
     }
   }, [currentName, session, setSession]);
 
-  // Only wipe cached data on logout. Clearing on mount would also drop the
-  // anonymous queries that are already in flight, leaving them stuck pending.
+  // The visitor's queries can already be in flight when this effect runs. Resetting clears
+  // signed-in data and refetches active queries without detaching their observers.
   const hadSession = useRef(Boolean(session));
   useEffect(() => {
-    if (hadSession.current && !session) queryClient.clear();
+    if (hadSession.current && !session) {
+      queryClient.getMutationCache().clear();
+      queryClient.removeQueries({ predicate: (query) => query.getObserversCount() === 0 });
+      void queryClient.resetQueries();
+    }
     hadSession.current = Boolean(session);
   }, [session]);
 
   return (
     <div className="min-h-screen">
       <Toaster closeButton position="bottom-right" richColors theme="dark" />
-      <ConfirmDialogHost />
+      <ConfirmDialogHost key={session?.started ?? session?.user_id ?? 'visitor'} />
       {isBigScreen ? null : (
         <TopNav
           currentUserName={session?.name ?? null}
@@ -111,6 +120,27 @@ function RootLayout() {
           isBigScreen ? 'max-w-[110rem]' : 'max-w-7xl',
         )}
       >
+        {showExpiry && view !== 'workspace' ? (
+          <div className="alert alert-info alert-soft flex flex-wrap gap-3" role="status">
+            {location.pathname === '/login' ? (
+              t('session.expired')
+            ) : (
+              <>
+                <span className="grow basis-72">{t('session.expiredPublic')}</span>
+                <Link className="btn btn-primary btn-sm" to={login}>
+                  {t('login.logIn')}
+                </Link>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setExpired(false)}
+                  type="button"
+                >
+                  {t('session.dismiss')}
+                </button>
+              </>
+            )}
+          </div>
+        ) : null}
         {session && logout.isError ? (
           <ErrorState
             action={
@@ -128,7 +158,7 @@ function RootLayout() {
           />
         ) : null}
         <Suspense fallback={<LoadingState title={t('common.loading')} />}>
-          <Outlet />
+          {showExpiry && view === 'workspace' ? <Navigate replace to={login} /> : <Outlet />}
         </Suspense>
       </main>
       {/* Also scrolls to the element a link's hash names, such as a group in the standings. */}
@@ -170,12 +200,13 @@ export const router = createBrowserRouter([
           { element: <HomePage />, path: '/' },
           { element: <LoginPage />, path: '/login' },
           { element: <RegisterPage />, path: '/create-account' },
-          { element: <RosterPage />, path: '/roster' },
-          { element: <UserPage />, path: '/user' },
+          { element: <RosterPage />, handle: 'workspace', path: '/roster' },
+          { element: <UserPage />, handle: 'workspace', path: '/user' },
           ...tournamentSections.map((section) => {
             const { view, suffix } = tournamentPages[section];
             return {
               element: <TournamentPage section={section} />,
+              handle: view,
               path: `/tournaments/:tournamentKey${view === 'workspace' ? '' : '/dashboard'}${suffix}`,
             };
           }),

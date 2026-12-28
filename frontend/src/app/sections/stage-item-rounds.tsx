@@ -18,7 +18,7 @@ import {
 import { MatchScoreEditor } from '../components/match-score-editor';
 import { confirm } from '../confirm';
 import { useCreateForm } from '../create-form';
-import { getErrorMessage } from '../errors';
+import { showRequestError } from '../errors';
 import { formatDateTime } from '../format';
 import {
   activeTeamInputs,
@@ -610,7 +610,7 @@ function RoundMatchZyOps({ context, round }: { context: RoundContext; round: Rou
         toast.success(t('matchzy.preparedAll', { count: preparedCount }));
       }
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      showRequestError(error);
     } finally {
       setPreparingAll(false);
       await queryClient.invalidateQueries();
@@ -628,7 +628,7 @@ function RoundMatchZyOps({ context, round }: { context: RoundContext; round: Rou
         );
       await copyText(data.data.command, t('matchzy.copied'));
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      showRequestError(error);
     }
   };
 
@@ -667,7 +667,7 @@ function RoundMatchZyOps({ context, round }: { context: RoundContext; round: Rou
         await copyText(lines.join('\n\n'), t('matchzy.allCommandsCopied', { count: lines.length }));
       }
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      showRequestError(error);
     } finally {
       setCopyingAll(false);
     }

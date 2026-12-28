@@ -40,20 +40,15 @@ function sessionMarker(session: Session) {
   return session == null ? null : (session.started ?? 0);
 }
 
-/**
- * Whether a refused request means that the session this page has now has ended. An answer to a
- * request of an earlier session, which arrives after logging in again, doesn't end the new one.
- */
-function endsCurrentSession(error: ApiError, request: Request | undefined) {
-  if (error.status !== 401 || request == null) return false;
-  if (CREDENTIAL_SUBMISSIONS.has(new URL(request.url, window.location.origin).pathname)) {
-    return false;
-  }
-  const sentInSession = requestSessions.get(request);
-  return sentInSession != null && sentInSession === sessionMarker(readSession());
-}
-
 export function configureApiClient() {
+  let expiredLogout: AbortController | undefined;
+
+  // Only the API can remove the HttpOnly cookie. Recovery needn't wait for it.
+  function clearExpiredCookie() {
+    expiredLogout = new AbortController();
+    OpenApi.logoutApiLogoutPost({ signal: expiredLogout.signal }).catch(() => {});
+  }
+
   client.setConfig({
     baseUrl: getApiBaseUrl(),
     // The session is an HttpOnly cookie. Requests to the page's own origin always carry it; this
@@ -76,7 +71,12 @@ export function configureApiClient() {
     // The API writes its messages in the language of the page.
     const language = getI18n().resolvedLanguage;
     if (language) next.headers.set('Accept-Language', language);
-    requestSessions.set(next, sessionMarker(readSession()));
+    if (CREDENTIAL_SUBMISSIONS.has(new URL(next.url).pathname)) {
+      // A late Set-Cookie from the old logout could erase the new session.
+      expiredLogout?.abort();
+    } else {
+      requestSessions.set(next, sessionMarker(readSession()));
+    }
     return next;
   });
 
@@ -88,13 +88,20 @@ export function configureApiClient() {
   client.interceptors.error.use((error, response, request) => {
     if (response) {
       syncClock(response.headers.get('Date'));
-      const apiError = new ApiError({
+      const refusedSession =
+        response.status === 401 && request ? requestSessions.get(request) : null;
+      // A late refusal from a previous session must neither sign the organizer out again
+      // nor show a second error for an expiry the page already handled.
+      if (refusedSession != null && refusedSession === sessionMarker(readSession())) {
+        unauthorizedHandler?.();
+        clearExpiredCookie();
+      }
+      return new ApiError({
+        code: refusedSession != null ? 'sessionExpired' : 'http',
         data: error,
         headers: response.headers,
         status: response.status,
       });
-      if (endsCurrentSession(apiError, request)) unauthorizedHandler?.();
-      return apiError;
     }
     if (error instanceof DOMException && error.name === 'TimeoutError') {
       return new ApiError({ code: 'timeout' });
