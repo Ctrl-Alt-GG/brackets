@@ -51,7 +51,7 @@ dev = [
     "pytest-xdist==3.9.0",
     "pytest==9.2.0",
     "ruff==0.17.5",
-    "types-networkx==3.6.1.20261108",
+    "types-networkx==3.7.0.20261227",
 ]
 
 [tool.mypy]
