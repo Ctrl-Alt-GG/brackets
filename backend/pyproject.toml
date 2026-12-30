@@ -18,7 +18,7 @@ dependencies = [
     "pyjwt==2.15.1",
     "python-multipart==0.0.33",
     "redis==8.2.1",
-    "secure==2.0.1",
+    "secure==2.0.2",
     "sqlalchemy[asyncio]==2.1.8",
     "uvicorn==0.54.0",
     "zxcvbn-rs-py==0.3.0",
