@@ -14,7 +14,7 @@ dependencies = [
     "pillow==13.0.0",
     "pwdlib[argon2,bcrypt]==0.3.1",
     "pydantic==2.14.4",
-    "pydantic-settings==2.16.2",
+    "pydantic-settings==2.16.4",
     "pyjwt==2.15.1",
     "python-multipart==0.0.33",
     "redis==8.2.1",
